@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.11</title>
+<title>地圖製作 v2.11.1</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.11</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.11.1</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -203,18 +203,20 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>引線</label><select id="coLeader"><option value="curve">弧線</option><option value="line">直線</option><option value="elbow">折線</option><option value="mark">對應記號</option><option value="none">不顯示</option></select><label>記號</label><input type="text" id="coMark" style="width:50px"></div>
   <div class="row"><label>引線粗 mm</label><input type="range" id="coLw" min="0.3" max="2" step="0.1"><span class="val" id="coLwV"></span><input type="color" id="coLColor" title="引線顏色"></div>
   <div class="row"><label>彎曲程度</label><input type="range" id="coBend" min="-0.8" max="0.8" step="0.05"><span class="val" id="coBendV"></span></div>
-  <div class="row"><label><input type="checkbox" id="coArrow"> 弧線末端加箭頭</label></div>
+  <div class="row"><label><input type="checkbox" id="coArrow"> 弧線末端加箭頭</label><label><input type="checkbox" id="coToShop"> 引線直接接到平面圖裡的店</label></div>
   <div class="hint">引線會連到勾選「我的店」的景點（老街陶館）。彎曲程度往負值是反方向彎。</div>
   <div class="row" style="margin-top:8px"><label><input type="checkbox" id="infOn"> 店家資訊＋QR Code 框</label><button id="bInfReset">放回預設位置</button></div>
   <div class="row"><label>店名</label><input type="text" id="infName" style="flex:1"></div>
   <div class="row"><label>地址</label><input type="text" id="infAddr" style="flex:1"></div>
   <div class="row"><label>電話</label><input type="text" id="infPhone" style="flex:1" placeholder="例：02-2678-xxxx"></div>
+  <div class="row"><label>營業時間</label><input type="text" id="infHours" style="flex:1"></div>
   <div class="row"><label>介紹</label><textarea id="infIntro" rows="3" style="flex:1;min-height:54px" placeholder="幾句話的店家介紹，可按 Enter 換行"></textarea></div>
   <div class="row"><label>QR 1 網址</label><input type="text" id="infQ0Url" style="flex:1" placeholder="Google 地圖分享連結"></div>
   <div class="row"><label>QR 1 說明</label><textarea id="infQ0Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
   <div class="row"><label>QR 2 網址</label><input type="text" id="infQ1Url" style="flex:1" placeholder="官方 LINE 加好友連結"></div>
   <div class="row"><label>QR 2 說明</label><textarea id="infQ1Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
   <div class="row"><label>文字 mm</label><input type="range" id="infFs" min="2.6" max="5" step="0.1"><span class="val" id="infFsV"></span></div>
+  <div class="row"><label>QR 位置</label><select id="infQrAlign"><option value="left">緊接在文字右邊（右側留空）</option><option value="right">靠框的右邊</option></select></div>
   <div class="row"><label>QR 大小</label><input type="range" id="infQs" min="18" max="32" step="1"><span class="val" id="infQsV"></span></div>
   <div class="hint">「🗂 版面」模式可拖曳這個框、拖右下角圓點縮放。QR Code 建議至少 20 mm；網址空白時顯示虛線框。說明文字第一行是粗體。</div>
   <div class="row"><button id="bPrint" class="pri" style="flex:1">列印測試（A4）</button><button id="bPreviewPng2" style="flex:1">成品預覽 PNG</button></div>
@@ -383,7 +385,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.11',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.11.1',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1589,9 +1591,9 @@ function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new I
   img.onerror=()=>{busy(false);msg('PNG 產生失敗',true)};img.src=url}
 
 // ---------- shop info block + QR codes (v2.11) ----------
-function infoDefaults(){return {on:true,x:null,y:null,w:null,h:null,fs:3.6,qs:22,name:'仙道木雕坊',addr:'新北市鶯歌區重慶街99號2樓（老街陶館內）',phone:'',intro:'',
+function infoDefaults(){return {on:true,x:null,y:null,w:null,h:null,fs:3.6,qs:22,name:'仙道木雕坊',addr:'新北市鶯歌區重慶街99號2樓（老街陶館內）',phone:'',hours:'11:00～18:00（週二公休）',intro:'',
   qr:[{url:'',cap:'Google 地圖\n歡迎留下評論'},{url:'',cap:'官方 LINE\n網購與最新消息'}]}}
-function INF(){const l=L();if(!l.info)l.info=infoDefaults();return l.info}
+function INF(){const l=L();if(!l.info)l.info=infoDefaults();if(l.info.hours==null)l.info.hours='11:00～18:00（週二公休）';return l.info}
 function defaultInfoBox(){const pr=panelRect(),c=L().callout,side=L().panel.side,M=PAGE.bleed+5;
   if(pr&&side==='bottom'){const x=(c&&c.on&&c.x!=null?c.x+c.w+6:M+3);const y=pr.y+5;return {x,y,w:Math.max(60,PAGE.bw-M-3-x),h:Math.max(30,PAGE.bh-M-y)}}
   if(pr){const x=c&&c.x!=null?c.x:pr.x+5,w=c&&c.w?c.w:Math.min(pr.w-PAGE.bleed-10,78);const y=c&&c.on&&c.y!=null?c.y+c.h+5:PAGE.bleed+30;return {x,y,w,h:Math.max(40,PAGE.bh-M-y)}}
@@ -1608,25 +1610,30 @@ function infoSVG(P,interactive){const I=INF();if(!I.on)return '';if(I.x==null)Ob
   h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="#fffdf8" stroke="#b9a58c" stroke-width="${0.4*u}"/>`;
   const qrs=(I.qr||[]).filter(q=>q&&(q.url||q.cap));const capFs=fs*0.72;
   const capLines=Math.max(1,...qrs.map(q=>String(q.cap||'').split('\n').length));
-  let qs=Math.min(I.qs||22,bh-pad*2-capLines*capFs*1.3-1);const qg=4;const qW=qrs.length?qrs.length*qs+(qrs.length-1)*qg:0;
-  const qx0=bx+bw-pad-qW,qy=by+pad;
-  qrs.forEach((q,i)=>{const x=qx0+i*(qs+qg);h+=qrSVG(X,Y,u,x,qy,qs,q.url);
+  let qs=Math.min(I.qs||22,bh-pad*2-capLines*capFs*1.3-1);const qg=4;const colW=qrs.map(q=>Math.max(qs,...String(q.cap||'').split('\n').map((l,k)=>txtW(l,capFs)*(k===0?1.06:1)+1)));const qW=qrs.length?colW.reduce((a,b)=>a+b,0)+(qrs.length-1)*qg:0;
+  const lab=[I.addr&&'地址｜'+I.addr,I.phone&&'電話｜'+I.phone,I.hours&&'營業｜'+I.hours].filter(x=>x&&String(x).trim());
+  const needT=Math.max(txtW(I.name||'',fs*1.55),...lab.map(t=>txtW(t,fs)),20)+1;const maxT=Math.max(20,bw-pad*2-(qW?qW+5:0));
+  const twFit=I.qrAlign==='right'?maxT:Math.min(maxT,needT);
+  const qx0=I.qrAlign==='right'?bx+bw-pad-qW:bx+pad+1+twFit+5,qy=by+pad;
+  let qcx=qx0;qrs.forEach((q,i)=>{const cw=colW[i];const x=qcx+(cw-qs)/2;qcx+=cw+qg;h+=qrSVG(X,Y,u,x,qy,qs,q.url);
     String(q.cap||'').split('\n').forEach((line,k)=>{h+=`<text x="${X(x+qs/2)}" y="${Y(qy+qs+1+(k+0.85)*capFs*1.25)}" text-anchor="middle" font-size="${capFs*u}" font-weight="${k===0?700:500}" fill="${k===0?'#4a3424':'#7a6a56'}">${esc(line)}</text>`})});
-  const tw=Math.max(20,bw-pad*2-(qW?qW+5:0));const tx=bx+pad+1;let ty=by+pad;
+  const tw=twFit;const tx=bx+pad+1;let ty=by+pad;
   if(String(I.name||'').trim()){const nf=fitTxt(I.name,fs*1.55,tw,fs*2,false);ty+=nf.size*1.05;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${nf.size*u}" font-weight="800" fill="#8e2a1e">${esc(I.name)}</text>`;ty+=nf.size*0.45}
   const line=(t,sz,col,wt)=>{for(const l of wrapText(t,sz,tw)){ty+=sz*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${sz*u}" font-weight="${wt}" fill="${col}">${esc(l)}</text>`}};
   if(String(I.addr||'').trim())line('地址｜'+I.addr,fs,'#3a2a1e',600);
   if(String(I.phone||'').trim())line('電話｜'+I.phone,fs,'#3a2a1e',600);
+  if(String(I.hours||'').trim())line('營業｜'+I.hours,fs,'#3a2a1e',600);
   if(String(I.intro||'').trim()){ty+=fs*0.5;const room=by+bh-pad-ty;const W=fitWrap(I.intro,fs*0.95,tw,Math.max(fs,room));W.lines.forEach(l=>{ty+=W.size*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${W.size*u}" font-weight="500" fill="#4a3a2c">${esc(l)}</text>`})}
   h+='</g>';
   if(interactive)h+=`<circle cx="${X(bx+bw)}" cy="${Y(by+bh)}" r="${8/view.s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-inf="resize" style="cursor:nwse-resize"/>`;
   return h}
-function syncInfoUI(){if(!$('infOn'))return;const I=INF();$('infOn').checked=!!I.on;$('infName').value=I.name||'';$('infAddr').value=I.addr||'';$('infPhone').value=I.phone||'';$('infIntro').value=I.intro||'';
+function syncInfoUI(){if(!$('infOn'))return;const I=INF();$('infOn').checked=!!I.on;$('infName').value=I.name||'';$('infQrAlign').value=I.qrAlign||'left';$('infAddr').value=I.addr||'';$('infPhone').value=I.phone||'';$('infHours').value=I.hours||'';$('infIntro').value=I.intro||'';
   for(const i of [0,1]){const q=(I.qr||[])[i]||{};$('infQ'+i+'Url').value=q.url||'';$('infQ'+i+'Cap').value=q.cap||''}$('infFs')._sync&&$('infFs')._sync();$('infQs')._sync&&$('infQs')._sync()}
 function initInfoUI(){const I=()=>INF();
   $('infOn').onchange=()=>{I().on=$('infOn').checked;commit();refresh()};
-  for(const [id,k] of [['infName','name'],['infAddr','addr'],['infPhone','phone'],['infIntro','intro']]){$(id).oninput=()=>{I()[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
+  for(const [id,k] of [['infName','name'],['infAddr','addr'],['infPhone','phone'],['infHours','hours'],['infIntro','intro']]){$(id).oninput=()=>{I()[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
   for(const i of [0,1])for(const [s,k] of [['Url','url'],['Cap','cap']]){const id='infQ'+i+s;$(id).oninput=()=>{const q=I().qr=I().qr||[{},{}];q[i]=q[i]||{};q[i][k]=k==='url'?$(id).value.trim():$(id).value;refresh()};$(id).onchange=()=>commit()}
+  $('infQrAlign').onchange=()=>{I().qrAlign=$('infQrAlign').value;commit();refresh()};
   $('bInfReset').onclick=()=>{Object.assign(I(),defaultInfoBox());commit();refresh()};
   bindRange('infFs',()=>I().fs||3.6,x=>I().fs=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
   bindRange('infQs',()=>I().qs||22,x=>I().qs=x,x=>x.toFixed(0)+' mm')}
@@ -2124,7 +2131,8 @@ function mtxtSVG(X,Y,u,cx,cy,t,size,col,wt,maxW,maxH,allowV){
 }
 function wrapText(t,size,maxW){const out=[];const W=maxW-size*0.6;const PUN=/[，。、！？：；）」』,.!?:;)]/;for(const line of String(t||'').split('\n')){if(!line){out.push('');continue}let cur='';for(const ch of line){if(cur&&txtW(cur+ch,size)>W&&!PUN.test(ch)){out.push(cur);cur=ch.trim()?ch:''}else cur+=ch}out.push(cur)}return out}
 function fitWrap(t,size,maxW,maxH){let sz=size;for(let k=0;k<14;k++){const ls=wrapText(t,sz,maxW);if(ls.length*sz*1.35<=maxH||sz<=size*0.55)return {lines:ls,size:sz};sz*=0.94}return {lines:wrapText(t,sz,maxW),size:sz}}
-function calloutSVG(c,P){
+let coShopRect=null;
+function calloutSVG(c,P){coShopRect=null;
   const X=P.X,Y=P.Y,u=P.u,fs=c.fs;let h='';
   const bx=c.x,by=c.y,bw=c.w,bh=c.h,pad=3;
   h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="#fffdf8" stroke="#b9a58c" stroke-width="${0.4*u}"/>`;
@@ -2157,7 +2165,7 @@ function calloutSVG(c,P){
     const corLabelX=mx+mW+(lpw-(mx-lx)-mW)/2;if(lpw-(mx-lx)-mW>txtW('走廊',fs*0.8)+1)h+=txtSVG(X,Y,u,Math.min(corLabelX,lx+lpw-txtW('走廊',fs*0.8)/2-1),corY+corH/2,'走廊',fs*0.8,E?'#aaa49a':'#9a8a74',500,lpw,corH,false);
     if(c.shadow)h+=`<rect x="${X(mx+0.9)}" y="${Y(py+0.9)}" width="${mW*u}" height="${topH*u}" rx="${1.2*u}" fill="#000" opacity="0.2"/>`;
     h+=E?R(mx,py,mW,topH,'#a8301f','#7a1f14',0.6):R(mx,py,mW,topH,'#fbe3df','#c0392b',0.6);
-    let t0=py,tH=topH;
+    coShopRect={x:mx,y:py,w:mW,h:topH};let t0=py,tH=topH;
     if(plqOn){let pH=Math.min(topH*0.36*(c.plqS||1),topH*0.6);let pW=pH*100/40;if(pW>mW-2){pW=mW-2;pH=pW*0.40}const sc=pW/100;
       if(E&&c.plqBg!=='red')h+=`<rect x="${X(mx+0.35)}" y="${Y(py+0.35)}" width="${(mW-0.7)*u}" height="${(pH+1.2)*u}" rx="${0.9*u}" fill="#fbf1df"/>`;
       h+=`<g transform="translate(${X(mx+mW/2-pW/2)} ${Y(py+0.8)}) scale(${(sc*u).toFixed(4)}) translate(0 -30)" stroke-linejoin="round">${ILLU.plaque.replace(/<ellipse[^>]*\/>/,'')}</g>`;
@@ -2183,7 +2191,7 @@ function leaderSVG(c,P,g){
   const it=g.pois.find(x=>c.anchor?x.p.id===c.anchor:x.p.mine);if(!it)return '';
   const u=P.u,p=it.pos;const r=S.poiStyle.icon/2*1.6*u;const col=c.lColor||'#c0392b',lw=(c.lw||0.9)*u;
   if(c.leader==='mark'){const mx=p[0]+r*1.1,my=p[1]+r*1.1;return `<circle cx="${mx}" cy="${my}" r="${2.6*u}" fill="#8e2a1e" stroke="#fff" stroke-width="${0.4*u}"/><text x="${mx}" y="${my+1.1*u}" text-anchor="middle" font-size="${3.2*u}" font-weight="900" fill="#fff">${esc(c.mark||'A')}</text>`}
-  const bx=P.X(c.x),by=P.Y(c.y),bw=c.w*u,bh=c.h*u;
+  const T=(c.toShop!==false&&coShopRect)?coShopRect:c;const bx=P.X(T.x),by=P.Y(T.y),bw=T.w*u,bh=T.h*u;
   let ex,ey;if(p[0]<bx||p[0]>bx+bw){ex=p[0]<bx?bx:bx+bw;ey=Math.max(by+bh*0.15,Math.min(by+bh*0.85,p[1]))}else{ex=Math.max(bx,Math.min(bx+bw,p[0]));ey=p[1]<by?by:by+bh}
   const dx=ex-p[0],dy=ey-p[1];const d=Math.hypot(dx,dy)||1;const sx=p[0]+dx/d*r*1.05,sy=p[1]+dy/d*r*1.05;
   let path,tx,ty;
@@ -2205,8 +2213,10 @@ function layoutSVG(g,interactive){
   h+=guidesSVG(g,P,lite);
   const c=l.callout;
   if(c.on){if(c.x==null){Object.assign(c,defaultCallout())}
-    h+=leaderSVG(c,P,g);
-    h+=`<g${interactive?' data-co="move" style="cursor:move"':''}>`+calloutSVG(c,P)+'</g>';
+    const coBody=calloutSVG(c,P);const ld=leaderSVG(c,P,g);
+    if(c.toShop===false)h+=ld;
+    h+=`<g${interactive?' data-co="move" style="cursor:move"':''}>`+coBody+'</g>';
+    if(c.toShop!==false)h+=`<g pointer-events="none">${ld}</g>`;
     if(interactive)h+=`<circle cx="${P.X(c.x+c.w)}" cy="${P.Y(c.y+c.h)}" r="${8/view.s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-co="resize" style="cursor:nwse-resize"/>`;
   }
   h+=infoSVG(P,interactive);
@@ -2216,7 +2226,7 @@ function layoutSVG(g,interactive){
 function syncLayoutUI(){const l=L();syncInfoUI();$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
   {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
-  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
+  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coToShop').checked=c.toShop!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 function initLayoutUI(){
   const l=()=>L();
   $('lpOn').onchange=()=>{l().panel.on=$('lpOn').checked;commit();refresh()};
@@ -2241,6 +2251,7 @@ function initLayoutUI(){
   for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coHere','here'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark'],['coLName','lName'],['coLNote','lNote']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
   $('coLeader').onchange=()=>{l().callout.leader=$('coLeader').value;commit();refresh()};
   $('coLColor').oninput=()=>{l().callout.lColor=$('coLColor').value;refresh()};$('coLColor').onchange=()=>commit();
+  $('coToShop').onchange=()=>{l().callout.toShop=$('coToShop').checked;commit();refresh()};
   $('coArrow').onchange=()=>{l().callout.arrow=$('coArrow').checked;commit();refresh()};
   $('bCoReset').onclick=()=>{Object.assign(l().callout,defaultCallout());commit();refresh()};
   $('bPrint').onclick=printTest;
