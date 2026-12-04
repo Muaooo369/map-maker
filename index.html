@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.12</title>
+<title>地圖製作 v2.12.1</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.12</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.12.1</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -387,7 +387,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.12',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.12.1',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1661,11 +1661,17 @@ function pdfPrepSVG(str){const d=new DOMParser().parseFromString(str,'image/svg+
   root.setAttribute('font-family','MMSans');
   root.querySelectorAll('[font-family]').forEach(el=>{const f=el.getAttribute('font-family');el.setAttribute('font-family',/kai|楷/i.test(f)?'MMKai':'MMSans')});
   root.querySelectorAll('[font-weight]').forEach(el=>{const w=el.getAttribute('font-weight');el.setAttribute('font-weight',(w==='bold'||w==='bolder'||+w>=600)?'bold':'normal')});
-  // white halo: stroke-only copy under the text (svg2pdf ignores paint-order)
-  root.querySelectorAll('text').forEach(t=>{const po=t.closest('[paint-order]');if(!po||!/stroke/.test(po.getAttribute('paint-order')||''))return;const st=t.closest('[stroke]');const sv=st&&st.getAttribute('stroke');if(!sv||sv==='none')return;
-    const c=t.cloneNode(true);c.setAttribute('fill','none');c.setAttribute('stroke',sv);t.parentNode.insertBefore(c,t);t.setAttribute('stroke','none')});
-  root.querySelectorAll('[paint-order]').forEach(e=>e.removeAttribute('paint-order'));
   return root}
+// white halos (svg2pdf ignores paint-order and does not scale text outline width): run on the live, attached SVG.
+// All halos of one group go first, then the letters, so a halo never covers a neighbouring character.
+function pdfHalos(svgEl,pxW){const mmPerPx=PAGE.bw/pxW;const groups=new Map();
+  svgEl.querySelectorAll('text').forEach(t=>{const po=t.closest('[paint-order]');if(!po||!/stroke/.test(po.getAttribute('paint-order')||''))return;const st=t.closest('[stroke]');const sv=st&&st.getAttribute('stroke');if(!sv||sv==='none')return;
+    const sw=parseFloat(getComputedStyle(t).strokeWidth)||0;if(!(sw>0)){t.setAttribute('stroke','none');return}
+    const m=t.getCTM();const k=m?Math.sqrt(Math.abs(m.a*m.d-m.b*m.c)):1;
+    const c=t.cloneNode(true);c.setAttribute('fill','none');c.setAttribute('stroke',sv);c.setAttribute('stroke-width',String(sw*k*mmPerPx));c.setAttribute('stroke-linejoin','round');
+    const key=t.parentNode;if(!groups.has(key))groups.set(key,[]);groups.get(key).push([t,c]);t.setAttribute('stroke','none')});
+  for(const [par,list] of groups){const first=list[0][0];for(const [t,c] of list)par.insertBefore(c,first)}
+  svgEl.querySelectorAll('[paint-order]').forEach(e=>e.removeAttribute('paint-order'))}
 function pdfCropMarks(pdf,m){const B=PAGE.bleed,x0=m+B,y0=m+B,x1=x0+PAGE.tw,y1=y0+PAGE.th,a=B+1,b=m+B-0.5;pdf.setDrawColor(0,0,0,1);pdf.setLineWidth(0.1);
   for(const [x,sx] of [[x0,-1],[x1,1]])for(const [y,sy] of [[y0,-1],[y1,1]]){pdf.line(x+sx*a,y,x+sx*b,y);pdf.line(x,y+sy*a,x,y+sy*b)}}
 async function exportPDF(){const str=exportPreviewString();if(!str){msg('請先載入資料',true);return}
@@ -1680,7 +1686,7 @@ async function exportPDF(){const str=exportPreviewString();if(!str){msg('請先�
     const miss=new Set();const has=(fam,ch)=>{try{const f=pdf.internal.getFont(fam,'normal');const cm=f&&f.metadata&&f.metadata.cmap&&f.metadata.cmap.unicode&&f.metadata.cmap.unicode.codeMap;return !cm||cm[ch.codePointAt(0)]!=null}catch(e){return true}};
     root.querySelectorAll('text').forEach(t=>{const fam=(t.closest('[font-family]')||root).getAttribute('font-family');for(const ch of t.textContent)if(ch.trim()&&!has(fam,ch))miss.add(ch)});
     pdf.setFillColor(S.style.bg||'#ffffff');pdf.rect(m,m,PAGE.bw,PAGE.bh,'F');
-    host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:10px;height:10px;overflow:hidden';host.appendChild(document.importNode(root,true));document.body.appendChild(host);
+    host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:10px;height:10px;overflow:hidden';host.appendChild(document.importNode(root,true));document.body.appendChild(host);pdfHalos(host.firstChild,+root.getAttribute('width')||PAGE.pxW);
     await pdf.svg(host.firstChild,{x:m,y:m,width:PAGE.bw,height:PAGE.bh});
     if(marks)pdfCropMarks(pdf,m);
     pdf.setProperties({title:'map-maker',creator:'map-maker v'+APP.ver});
@@ -2175,10 +2181,10 @@ function calloutSVG(c,P){coShopRect=null;
     if(c.shadow)h+=`<rect x="${X(mx+0.9)}" y="${Y(py+0.9)}" width="${mW*u}" height="${topH*u}" rx="${1.2*u}" fill="#000" opacity="0.2"/>`;
     h+=E?R(mx,py,mW,topH,'#a8301f','#7a1f14',0.6):R(mx,py,mW,topH,'#fbe3df','#c0392b',0.6);
     coShopRect={x:mx,y:py,w:mW,h:topH};let t0=py,tH=topH;
-    if(plqOn){let pH=Math.min(topH*0.36*(c.plqS||1),topH*0.6);let pW=pH*100/40;if(pW>mW-2){pW=mW-2;pH=pW*0.40}const sc=pW/100;
+    if(plqOn){let pH=Math.max(2,Math.min(topH*0.36*(c.plqS||1),topH*0.6,topH-fs*1.25-2.4));let pW=pH*100/40;if(pW>mW-2){pW=mW-2;pH=pW*0.40}const sc=pW/100;
       if(E&&c.plqBg!=='red')h+=`<rect x="${X(mx+0.35)}" y="${Y(py+0.35)}" width="${(mW-0.7)*u}" height="${(pH+1.2)*u}" rx="${0.9*u}" fill="#fbf1df"/>`;
       h+=`<g transform="translate(${X(mx+mW/2-pW/2)} ${Y(py+0.8)}) scale(${(sc*u).toFixed(4)}) translate(0 -30)" stroke-linejoin="round">${ILLU.plaque.replace(/<ellipse[^>]*\/>/,'')}</g>`;
-      t0=py+0.8+pH;tH=py+topH-t0}
+      t0=py+pH+(E&&c.plqBg!=='red'?2:1);tH=py+topH-t0}
     const hereT=c.here!=null?c.here:'我們在這裡';const hasHere=String(hereT).trim().length>0;
     h+=mtxtSVG(X,Y,u,mx+mW/2,t0+tH*(hasHere?0.4:0.5),c.shop,fs,E?'#fff':'#a8301f',800,mW-1.5,tH*(hasHere?0.6:0.85),false);
     if(hasHere)h+=txtSVG(X,Y,u,mx+mW/2,t0+tH*0.82,hereT,fs*0.7,E?'#ffd9cf':'#c0392b',600,mW-1.5,tH*0.3,false);
