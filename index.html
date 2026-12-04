@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.13.4</title>
+<title>地圖製作 v2.13.5</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.13.4</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.13.5</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -397,7 +397,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.13.4',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.13.5',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1459,6 +1459,40 @@ function autoPlaceLabels(){
   return changed;
 }
 
+// ---------- resolve overlaps (v2.13.5): move only labels that overlap something; prefer moving left / down ----------
+function resolveOverlaps(){const g=computeGeom({forceFish:true,noHidden:true});if(!g)return 0;const u=upm(),st=S.poiStyle;const items=g.pois;
+  const fixed=[];for(const l of g.labels||[])for(const c of l.chars)fixed.push([c.x-l.zs*0.5,c.y-l.zs*0.5,c.x+l.zs*0.5,c.y+l.zs*0.5]);
+  const icons=items.map(it=>{const gg=poiGeom(it.p,it.pos);return [it.pos[0]-gg.r,it.pos[1]-gg.r,it.pos[0]+gg.r,it.pos[1]+gg.r]});
+  const P=pgMM();const avoid=[];
+  if(P){const pr=panelRect();if(pr)avoid.push([P.X(pr.x),P.Y(pr.y),P.X(pr.x+pr.w),P.Y(pr.y+pr.h)]);const c=L().callout;if(c&&c.on&&c.x!=null)avoid.push([P.X(c.x),P.Y(c.y),P.X(c.x+c.w),P.Y(c.y+c.h)]);
+    const I=L().info;if(I&&I.on&&I.x!=null)avoid.push([P.X(I.x),P.Y(I.y),P.X(I.x+I.w),P.Y(I.y+I.h)]);
+    const cp=L().compass;if(cp&&cp.on){const q=compassPos();avoid.push([P.X(q.x),P.Y(q.y),P.X(q.x+cp.size),P.Y(q.y+cp.size*1.25)])}
+    for(const b of [...(lastGuideBoxes||[]),...(lastArrowBoxes||[]),...(lastStickerBoxes||[]),...(lastTextBoxes||[]),...(lastZoneTagBoxes||[])])avoid.push(b);
+    const B=PAGE.bleed+4,W=PAGE.bw,H=PAGE.bh;avoid.push([P.X(-50),P.Y(-50),P.X(B),P.Y(H+50)],[P.X(W-B),P.Y(-50),P.X(W+50),P.Y(H+50)],[P.X(-50),P.Y(-50),P.X(W+50),P.Y(B)],[P.X(-50),P.Y(H-B),P.X(W+50),P.Y(H+50)])}
+  const order=items.map((it,i)=>i).sort((a,b)=>{const k=p=>p.mine?0:p.station?1:(CATS[p.cat]||{}).size?2:3;return k(items[a].p)-k(items[b].p)});
+  const boxes=items.map(it=>poiGeom(it.p,it.pos).box);
+  const cost=(b,i)=>{let c=0;for(let j=0;j<boxes.length;j++)if(j!==i)c+=boxOverlap(b,boxes[j])*3;for(let j=0;j<icons.length;j++)c+=boxOverlap(b,icons[j])*(j===i?6:4);for(const q of fixed)c+=boxOverlap(b,q)*1.5;for(const q of avoid)c+=boxOverlap(b,q)*6;return c};
+  let moved=0;const tiny=0.4*u*u;
+  for(const i of order){const it=items[i],p=it.p;const b0=boxes[i];const c0=cost(b0,i);
+    if(c0<=tiny)continue;
+    const fs=st.font*u*(p.fsz||1)*(p.mine?1.25:1);const x=it.pos[0],y=it.pos[1];const step=Math.max(fs*0.55,1*u);
+    const sv={lx:p.lx,ly:p.ly,side:p.side};let best=null,bc=c0*1.0001;
+    const tryCand=(lx,ly,side,pen)=>{p.lx=lx;p.ly=ly;if(side!=null)p.side=side;const b=poiGeom(p,it.pos).box;const c=cost(b,i)+pen;if(c<bc){bc=c;best={lx,ly,side:side!=null?side:sv.side,b}}p.lx=sv.lx;p.ly=sv.ly;p.side=sv.side};
+    for(const s of SIDES)tryCand(null,null,s,(s===(sv.side||'r')&&sv.lx==null?0:0.15*u*u));
+    const bx0=b0[0],by0=b0[1];
+    for(let kx=0;kx<=10;kx++)for(let ky=0;ky<=8;ky++){if(!kx&&!ky)continue;
+      for(const [sx,sy,w] of [[-1,1,1],[-1,-1,1.4],[1,1,1.4],[1,-1,1.8]]){const dx=sx*kx*step,dy=sy*ky*step;
+        tryCand((bx0+dx-x)/u,(by0+dy+fs*0.86-y)/u,null,(Math.hypot(dx,dy)/u)*w*0.05*u*u)}}
+    if(best){p.lx=best.lx;p.ly=best.ly;if(best.side!=null)p.side=best.side;boxes[i]=best.b;moved++}}
+  // title: nudge left / up if it overlaps
+  const t=L().title;if(t&&t.on&&t.text&&P){const m=titleMetrics(),q=titlePos();const M=PAGE.bleed+5;const A=mapAreaMM();
+    const obs=[...boxes,...icons,...fixed,...(lastGuideBoxes||[]),...(lastArrowBoxes||[]),...(lastZoneTagBoxes||[]),...(lastTextBoxes||[]).slice(1)];
+    const ov=(x0,y0)=>{const b=[P.X(x0),P.Y(y0),P.X(x0+m.w),P.Y(y0+m.h)];let c=0;for(const o of obs)c+=boxOverlap(b,o);return c};
+    if(ov(q.x,q.y)>tiny){let bx=null,bcost=ov(q.x,q.y);
+      for(let k=1;k<=40&&bcost>tiny;k++)for(const [dx,dy] of [[-k*2,0],[0,-k*2],[-k*2,-k*2]]){const nx=Math.max(Math.max(M,A.x0+2),Math.min(Math.min(PAGE.bw-M,A.x1-2)-m.w,q.x+dx)),ny=Math.max(Math.max(M,A.y0+2),Math.min(Math.min(PAGE.bh-M,A.y1-2)-m.h,q.y+dy));const c=ov(nx,ny)+Math.hypot(dx,dy)*0.01*u*u;if(c<bcost){bcost=c;bx=[nx,ny]}}
+      if(bx){t.x=bx[0];t.y=bx[1];moved++}}}
+  return moved}
+
 // ----- POI fetch -----
 function poiQuery(b){const bb=`${b[0]},${b[1]},${b[2]},${b[3]}`;
   return `[out:json][timeout:90];(nwr["amenity"~"^(parking|toilets|restaurant|cafe|fast_food|ice_cream|school|kindergarten|place_of_worship|post_office|townhall|library|community_centre)$"](${bb});nwr["shop"~"^(convenience|supermarket|bakery|gift|pottery|art|craft|tea)$"](${bb});nwr["tourism"~"^(museum|gallery|attraction|viewpoint|artwork)$"](${bb});nwr["leisure"~"^(park|playground)$"]["name"](${bb});nwr["building"]["name"](${bb}););out center tags;`}
@@ -1713,7 +1747,7 @@ function setLang(nl){const ol=curLang();if(nl===ol)return;
   const swap=(o,keys)=>{if(!o)return;o.LP=o.LP||{};const sv={};for(const k of keys)sv[k]=o[k];o.LP[ol]=sv;const q=o.LP[nl];if(q)for(const k of keys){if(q[k]==null)delete o[k];else o[k]=q[k]}};
   swap(L().title,['x','y']);swap(L().credit,['x','y']);for(const z of S.zones||[])swap(z,['ldx','ldy']);for(const it of (S.outGuides&&S.outGuides.items)||[])swap(it,['dx','dy']);
   const first=nl!=='zh'&&!(S.langVisited||[]).includes(nl);S.lang=nl;
-  if(first){S.langVisited=(S.langVisited||[]).concat(nl);try{withLang(()=>autoPlaceLabels())}catch(e){console.warn(e)}}
+  if(first){S.langVisited=(S.langVisited||[]).concat(nl);try{withLang(()=>{autoPlaceLabels();renderMap0();resolveOverlaps()})}catch(e){console.warn(e)}}
   commit();refreshAll();syncLangUI();msg('顯示語言：'+langName(nl)+(nl==='zh'?'':'（文字位置與中文版分開記錄，可以拖曳調整）'))}
 // suggested translations (main roads and landmarks only); the user should check them
 const TR_SUGGEST={
@@ -1764,7 +1798,7 @@ function renderLangList(){const el=$('lgList');if(!el)return;const L=curLang();
 function initLangUI(){if(!$('lgSel'))return;
   $('lgSel').onchange=()=>setLang($('lgSel').value);
   $('lgFb').onchange=()=>{S.trHide=$('lgFb').value==='hide';commit();refresh();renderLangList()};
-  $('lgAuto').onclick=()=>{withLang(()=>autoPlaceLabels());commit();refresh()};
+  $('lgAuto').onclick=()=>{let n=0;withLang(()=>{autoPlaceLabels();renderMap0();n=resolveOverlaps()});commit();refresh();msg(n?`已移開 ${n} 處重疊（優先往左、往下）`:'沒有找到需要移開的重疊')};
   $('lgWrap').onchange=()=>{const v=Math.max(0,Math.min(40,Math.round(+$('lgWrap').value||0)));S.trWrap=v;$('lgWrap').value=v;commit();refresh()};
   $('lgFilter').onchange=()=>{lgFilter=$('lgFilter').value;renderLangList()};
   $('lgList').oninput=e=>{const k=e.target.dataset.k;if(!k)return;const L=curLang();S.tr=S.tr||{};const t=S.tr[L]||(S.tr[L]={});const v=e.target.value;if(v.trim()==='')delete t[k];else t[k]=v;refresh();
@@ -1774,7 +1808,7 @@ function initLangUI(){if(!$('lgSel'))return;
     if(c==='zh'||langs().some(x=>x.code===c)){msg('這個代碼已經有了',true);return}langs().push({code:c,name:name.trim()});commit();setLang(c)};
   $('lgPrefill').onclick=()=>{const L=curLang();if(L==='zh'){msg('請先切換到外語',true);return}S.tr=S.tr||{};const t=S.tr[L]||(S.tr[L]={});let n=0;
     for(const it of trItems()){if(t[it.key]!=null&&String(t[it.key]).trim()!=='')continue;const v=trSuggest(it,L);if(v){t[it.key]=v;n++}}
-    if(n){try{withLang(()=>autoPlaceLabels())}catch(e){console.warn(e)}}
+    if(n){try{withLang(()=>{autoPlaceLabels();renderMap0();resolveOverlaps()})}catch(e){console.warn(e)}}
     commit();refresh();renderLangList();msg(n?`已填入 ${n} 項建議翻譯，並重新排了文字位置（只填空白的；請檢查是否正確）`:'沒有可以填入的建議（英文、日文以外的語言沒有內建建議）')};
   const csvEsc=v=>{v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   $('lgCsvOut').onclick=()=>{const codes=langs().map(x=>x.code);const items=trItems();const rows=[['key','group','zh',...codes]];
@@ -2002,7 +2036,7 @@ function zoneShape(g,z){
 }
 const ZDASH={dash:[2.4,1.4],dot:[0.01,1.3],dashdot:[2.4,1,0.01,1],solid:null};
 function zoneSVG(g,interactive){
-  const zs=(S.zones||[]).filter(z=>z.on!==false);if(!zs.length&&!zoneEdit)return '';const u=upm();let fills='',lines='',tags='',edit='';
+  lastZoneTagBoxes=[];const zs=(S.zones||[]).filter(z=>z.on!==false);if(!zs.length&&!zoneEdit)return '';const u=upm();let fills='',lines='',tags='',edit='';
   for(const z of zs){
     if(!z.anchors&&z.roads&&z.roads.length&&!zt(z).tried){zt(z).tried=true;const err=buildZoneAuto(z,g);zt(z).err=err;if(!err){scheduleSave();setTimeout(renderZoneList,0)}}
     const sh=zoneShape(g,z);if(!sh)continue;const d=polyD(sh.ring,true);
@@ -2011,7 +2045,7 @@ function zoneSVG(g,interactive){
     lines+=`<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="${lw*2.2}" stroke-linejoin="round"/>`;
     lines+=`<path d="${d}" fill="none" stroke="${z.color}" stroke-width="${lw}" stroke-linejoin="round" stroke-linecap="round"${da?` stroke-dasharray="${da.map(x=>f1(x*u*Math.max(1,(z.lw||0.6)/0.6))).join(' ')}"`:''}/>`;
     if(z.lbl!==false&&z.name){let my=Infinity;for(const p of sh.ring)my=Math.min(my,p[1]);const tol=4*u;let x0=Infinity,x1=-Infinity;for(const p of sh.ring)if(p[1]<=my+tol){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])}const top=[(x0+x1)/2,my];
-      const fs=(z.lfs||3)*u;const w=txtW(z.name,fs)+fs*1.1,h=fs*1.55;const cx=top[0]+(z.ldx||0)*u,cy=top[1]+h/2+0.8*u+(z.ldy||0)*u;
+      const fs=(z.lfs||3)*u;const w=txtW(z.name,fs)+fs*1.1,h=fs*1.55;const cx=top[0]+(z.ldx||0)*u,cy=top[1]+h/2+0.8*u+(z.ldy||0)*u;lastZoneTagBoxes.push([cx-w/2,cy-h/2,cx+w/2,cy+h/2]);
       tags+=`<g${interactive?` data-zl="${z.id}" style="cursor:move"`:''}><rect x="${f1(cx-w/2)}" y="${f1(cy-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h/2)}" fill="${z.color}" stroke="#fff" stroke-width="${0.35*u}"/><text x="${f1(cx)}" y="${f1(cy+fs*0.36)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="700" fill="#fff" font-family="${POI_FONT}">${esc(z.name)}</text>${interactive&&zoneSel===z.id?`<rect x="${f1(cx-w/2-1.2*u)}" y="${f1(cy-h/2-1.2*u)}" width="${f1(w+2.4*u)}" height="${f1(h+2.4*u)}" rx="${f1(h/2+u)}" fill="none" stroke="#ffd166" stroke-width="${2/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`:''}</g>`}
   }
   if(interactive&&zoneEdit){const z=zoneById(zoneEdit);const s=view.s;
@@ -2091,7 +2125,7 @@ function defaultGuides(){return {on:true,fs:3.0,items:[
   {kind:'metro',name:'永吉公園站',ref:'LB11',time:'',on:true,dx:0,dy:0},
   {kind:'rail',name:'台鐵 往台北',bear:[1,-0.8],time:'',on:false,dx:0,dy:0},
   {kind:'rail',name:'台鐵 往桃園',bear:[-1,0.4],time:'',on:false,dx:0,dy:0}]}}
-let lastGuideBoxes=[];
+let lastGuideBoxes=[],lastZoneTagBoxes=[];
 function refNum(r){const m=/(\d+)/.exec(r||'');return m?+m[1]:null}
 function mapAreaMM(){const pr=panelRect(),sd=L().panel.side;let x0=PAGE.bleed,x1=PAGE.bw-PAGE.bleed,y0=PAGE.bleed,y1=PAGE.bh-PAGE.bleed;
   if(pr){if(sd==='left')x0=pr.x+pr.w;else if(sd==='right')x1=pr.x;else y1=pr.y}return {x0,x1,y0,y1}}
