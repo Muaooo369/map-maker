@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.13.1</title>
+<title>地圖製作 v2.13.2</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.13.1</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.13.2</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -396,7 +396,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.13.1',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.13.2',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1717,9 +1717,9 @@ const TR_SUGGEST={
  '中正一路':['Zhongzheng 1st Rd.','中正一路'],'中正二路':['Zhongzheng 2nd Rd.','中正二路'],'中正一路137巷':['Ln. 137, Zhongzheng 1st Rd.','中正一路137巷'],'建國路':['Jianguo Rd.','建国路'],
  '南雅路':['Nanya Rd.','南雅路'],'尖山路':['Jianshan Rd.','尖山路'],'三鶯大橋':['Sanying Bridge','三鶯大橋'],'八德路':['Bade Rd.','八徳路'],'尖山埔路二段':['Jianshanpu Rd. Sec. 2','尖山埔路二段'],'國華路':['Guohua Rd.','国華路'],'中山路':['Zhongshan Rd.','中山路'],'大湖路':['Dahu Rd.','大湖路'],'中山高架橋':['Zhongshan Viaduct','中山高架橋'],'國慶街':['Guoqing St.','国慶街'],'館前路':['Guanqian Rd.','館前路'],'育智路':['Yuzhi Rd.','育智路'],
  '老街陶館':['Old Street\nCeramics Mall','老街陶館'],'大型商場':['Shopping mall','ショッピングモール'],'鶯歌陶瓷博物館':['Yingge Ceramics\nMuseum','鶯歌陶磁博物館'],
- '新北市美術館':['New Taipei City\nArt Museum','新北市美術館'],'四周是大型公園':['Surrounded by a large park','周りは大きな公園'],'鶯歌光點':['Yingge Guangdian','鶯歌光点'],
+ '新北市美術館':['New Taipei City\nArt Museum','新北市美術館'],'四周是大型公園':['Surrounded by a large park','周りは大きな公園'],'鶯歌光點':['Spot Handcraft\nGallery','鶯歌光点美学館'],'鶯歌光點美學館':['Spot Handcraft\nGallery','鶯歌光点美学館'],'學校':['School','学校'],
  '三號公園':['No. 3 Park','三号公園'],'古鐘樓公園':['Old Bell Tower Park','古鐘楼公園'],'很高的溜滑梯':['Very tall slide','高い滑り台'],'鶯歌郵局':['Yingge Post Office','鶯歌郵便局'],
- '鶯歌國小':['Yingge Elementary School','鶯歌小学校'],'星巴克':['Starbucks','スターバックス'],'7-11':['7-Eleven','セブン-イレブン'],'全家便利店':['FamilyMart','ファミリーマート'],
+ '鶯歌國小':['School','学校'],'星巴克':['Starbucks','スターバックス'],'7-11':['7-Eleven','セブン-イレブン'],'全家便利店':['FamilyMart','ファミリーマート'],
  '鐵橋(拍火車)':['Railway Bridge\n(train photos)','鉄橋（列車撮影）'],'國小停車場':['Parking','駐車場'],'水廣場(6~8月)':['Water Plaza\n(Jun–Aug)','水広場（6〜8月）'],'活動中心':['Community Center','コミュニティセンター'],
  '寶雅':['POYA','POYA'],'周一公休':['Closed Mon.','月曜定休'],'僅供外帶':['Takeout only','テイクアウトのみ'],'24小時營業':['Open 24 hours','24時間営業'],'周一二不開放':['Closed Mon. & Tue.','月・火曜休み'],
  '茶家食堂':['Tea restaurant','お茶料理の食堂'],'老街商圈':['Old Street Area','老街エリア'],'餐飲商家':['Restaurants','グルメエリア'],'鶯歌散步地圖':['Yingge Walking Map','鶯歌さんぽマップ'],
@@ -1729,7 +1729,7 @@ const TR_SUGGEST={
  '新北市鶯歌區重慶街99號2樓（老街陶館內）':['2F, No. 99, Chongqing St., Yingge Dist., New Taipei City (in Old Street Ceramics Mall)','新北市鶯歌区重慶街99号2階（老街陶館内）'],
  'Google 地圖\n歡迎留下評論':['Google Maps\nLeave us a review','Googleマップ\nレビューお願いします'],'官方 LINE\n網購與最新消息':['LINE Official\nOnline shop & news','LINE公式\n通販・最新情報'],
  '台北大學站':["Nat'l Taipei Univ.",'台北大学駅'],'永吉公園站':['Yongji Park','永吉公園駅'],'往三峽老街':['To Sanxia Old Street','三峡老街方面'],'1月底花季':['Flowers in late Jan.','1月下旬は花見'],
- '捷運 {n} 站':['MRT {n} stops','MRT {n}駅'],'往三峽':['To Sanxia','三峡方面'],'台鐵鶯歌站':['Yingge Station (TRA)','台湾鉄道 鶯歌駅'],'陶瓷老街站':['Taoci Old Street','陶瓷老街駅'],'鶯歌車站':['Yingge Station','鶯歌駅']};
+ '捷運 {n} 站':['MRT {n} stops','MRT {n}駅'],'往三峽':['To Sanxia','三峡方面'],'台鐵鶯歌站':['Yingge Station (TRA)','台湾鉄道 鶯歌駅'],'陶瓷老街站':['Ceramics Old Street','陶瓷老街駅'],'鶯歌車站':['Yingge Station','鶯歌駅']};
 function trSuggest(it,L){const zh=it.zh;const k=zh.replace(/\n/g,'');const ix=L==='en'?0:L==='ja'?1:-1;if(ix<0)return null;
   if(/:note$/.test(it.key)){const p=(S.pois||[]).find(q=>'poi:'+q.id+':note'===it.key);if(p&&/素食/.test(p.name||'')){const b=TR_SUGGEST[k]?TR_SUGGEST[k][ix]:null;return (ix===0?'Vegan':'ヴィーガン')+(b?(ix===0?' · ':'・')+b:'')}}
   if(it.base&&TR_SUGGEST[it.base]){const v=TR_SUGGEST[it.base][ix];const rev=t=>[...t].reverse().join('');
