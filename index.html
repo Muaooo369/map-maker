@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.8</title>
+<title>地圖製作 v2.8.1</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -62,7 +62,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.8</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.8.1</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -181,6 +181,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label><input type="checkbox" id="coOn"> 二樓平面圖說明框</label><button id="bCoReset">放回資訊區</button></div>
   <div class="row"><label>標題</label><input type="text" id="coTitle" style="flex:1"></div>
   <div class="row"><label>我的店</label><textarea id="coShop" rows="2" style="flex:1;min-height:34px"></textarea></div>
+  <div class="row"><label>店名下小字</label><input type="text" id="coHere" style="flex:1" placeholder="清空就不顯示"></div>
   <div class="row"><label>對面餐廳</label><textarea id="coRest" rows="2" style="flex:1;min-height:34px"></textarea></div>
   <div class="row"><label><input type="checkbox" id="coLOn"> 左側店家</label><textarea id="coLName" rows="2" style="flex:1;min-height:34px" placeholder="店名，可換行"></textarea></div>
   <div class="row"><label>左側備註</label><input type="text" id="coLNote" style="flex:1" placeholder="例：出電梯左轉"></div>
@@ -359,7 +360,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.8',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.8.1',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -2035,14 +2036,14 @@ function calloutSVG(c,P){
     const eW=Math.max(lpw*0.13,Math.min(lpw*0.3,eV?fs*0.8+2.6:elevNeed));
     const nW=Math.min(9,lpw*0.12);
     const ml=t=>Math.max(...String(t||'').split('\n').map(l=>txtW(l,1)));
-    const mainNeed=Math.max(ml(c.shop)*fs+3,txtW('我們在這裡',fs*0.7)+3,ml(c.rest)*fs*0.95+3,txtW(c.restNote||'',fs*0.7)+3);
+    const mainNeed=Math.max(ml(c.shop)*fs+3,txtW(c.here!=null?c.here:'我們在這裡',fs*0.7)+3,ml(c.rest)*fs*0.95+3,txtW(c.restNote||'',fs*0.7)+3);
     const mW=Math.max(lpw*0.34,Math.min(lpw-eW-gap-nW,mainNeed));const mx=lx+eW+gap;
     const topH=ph*0.36,corY=py+ph*0.40,corH=ph*0.18,botY=py+ph*0.62,botH=ph*0.38;
     h+=R(lx,corY,lpw,corH,'#efe6d6','#cbbba3');
     const corLabelX=mx+mW+(lpw-(mx-lx)-mW)/2;if(lpw-(mx-lx)-mW>txtW('走廊',fs*0.8)+1)h+=txtSVG(X,Y,u,Math.min(corLabelX,lx+lpw-txtW('走廊',fs*0.8)/2-1),corY+corH/2,'走廊',fs*0.8,'#9a8a74',500,lpw,corH,false);
     h+=R(mx,py,mW,topH,'#fbe3df','#c0392b',0.6);
     h+=mtxtSVG(X,Y,u,mx+mW/2,py+topH*0.4,c.shop,fs,'#a8301f',800,mW-1.5,topH*0.6,false);
-    h+=txtSVG(X,Y,u,mx+mW/2,py+topH*0.82,'我們在這裡',fs*0.7,'#c0392b',600,mW-1.5,topH*0.3,false);
+    h+=txtSVG(X,Y,u,mx+mW/2,py+topH*0.82,c.here!=null?c.here:'我們在這裡',fs*0.7,'#c0392b',600,mW-1.5,topH*0.3,false);
     h+=R(lx,botY,eW,botH*0.8,'#dff0ee','#3b9a8e');h+=txtSVG(X,Y,u,lx+eW/2,botY+botH*0.4,c.elev,fs*0.8,'#2a7a70',700,eW-1.2,botH*0.8-1.2,true);
     h+=R(mx,botY,mW,botH,'#f8e9cc','#d08a1e');
     h+=mtxtSVG(X,Y,u,mx+mW/2,botY+botH*(c.restNote?0.38:0.5),c.rest,fs*0.95,'#8a5410',800,mW-1.5,botH*(c.restNote?0.55:0.8),false);
@@ -2095,7 +2096,7 @@ function layoutSVG(g,interactive){
 function syncLayoutUI(){const l=L();$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
   {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
-  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
+  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 function initLayoutUI(){
   const l=()=>L();
   $('lpOn').onchange=()=>{l().panel.on=$('lpOn').checked;commit();refresh()};
@@ -2113,7 +2114,7 @@ function initLayoutUI(){
   $('bTtReset').onclick=()=>{tt().x=tt().y=null;commit();refresh()};$('bCrReset').onclick=()=>{cr().x=cr().y=null;commit();refresh()};
   $('cmpOn').onchange=()=>{l().compass.on=$('cmpOn').checked;commit();refresh()};
   $('bCmpReset').onclick=()=>{l().compass.x=l().compass.y=null;commit();refresh()};
-  for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark'],['coLName','lName'],['coLNote','lNote']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
+  for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coHere','here'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark'],['coLName','lName'],['coLNote','lNote']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
   $('coLeader').onchange=()=>{l().callout.leader=$('coLeader').value;commit();refresh()};
   $('coLColor').oninput=()=>{l().callout.lColor=$('coLColor').value;refresh()};$('coLColor').onchange=()=>commit();
   $('coArrow').onchange=()=>{l().callout.arrow=$('coArrow').checked;commit();refresh()};
