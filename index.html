@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v1.2</title>
+<title>地圖製作 v1.3</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -38,6 +38,7 @@ textarea{width:100%;min-height:150px;font-size:12.5px;line-height:1.5}
 .rl .lv{font-size:11.5px;color:var(--muted)}
 .rl select{padding:2px 4px;font-size:12.5px}
 .rl.off .nm{color:#6d727b;text-decoration:line-through}
+.rl.sel{background:#3a3020}
 #selPanel{border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none}
 main{position:relative;overflow:hidden;background:#2a2d33}
 #tools{position:absolute;top:10px;left:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px)}
@@ -60,7 +61,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.2</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.3</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -145,6 +146,35 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row" style="justify-content:space-between"><b>AI 美化提示詞</b><button id="bCopyPrompt">複製</button></div>
   <textarea id="aiPrompt"></textarea>
 </div></details>
+<details open id="d7"><summary>7. 景點與商家</summary><div class="sec">
+  <div class="row"><button id="bPoiFetch" class="pri" style="flex:1">下載景點資料</button></div>
+  <div class="stat" id="poiPoolTxt">尚未下載景點資料</div>
+  <div id="poiImport" style="display:none">
+    <div class="hint">勾選要加入地圖的分類（已加入的不會重複）：</div>
+    <div id="poiCats" class="colors"></div>
+    <div class="row"><button id="bPoiAddCats" style="flex:1">加入勾選的分類</button></div>
+  </div>
+  <div class="row" style="justify-content:space-between"><b>店家清單比對</b><button id="bWish">比對並加入</button></div>
+  <div class="hint">一行一個名稱。連鎖店（7-ELEVEN、全家、星巴克）會加入範圍內所有分店。</div>
+  <textarea id="wishList" style="min-height:120px"></textarea>
+  <div class="hint" id="wishResult"></div>
+  <div class="hint">工具列「📍 景點」：點空白處新增景點、點圖示編輯、拖曳圖示或文字微調位置、雙擊圖示還原。</div>
+  <div class="row"><input type="text" id="qPoi" placeholder="篩選景點" style="flex:1"><span class="stat" id="poiCount"></span></div>
+  <div id="poiList" style="max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
+  <div id="poiPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
+    <div class="row"><label>名稱</label><input type="text" id="pName" style="flex:1"></div>
+    <div class="row"><label>分類</label><select id="pCat" style="flex:1"></select></div>
+    <div class="row"><label>備註</label><input type="text" id="pNote" placeholder="例：周一公休" style="flex:1"></div>
+    <div class="row"><label><input type="checkbox" id="pMine"> 我的店</label><label><input type="checkbox" id="pRec"> 推薦</label><label><input type="checkbox" id="pHide"> 隱藏</label></div>
+    <div class="row"><button id="pLocate">在地圖上找</button><button id="pReset">還原位置</button><button id="pDel" style="color:var(--danger)">刪除</button></div>
+  </div>
+  <div class="row"><label>圖示大小 mm</label><input type="range" id="poiIcon" min="3" max="9" step="0.5"><span class="val" id="poiIconV"></span></div>
+  <div class="row"><label>文字大小 mm</label><input type="range" id="poiFont" min="2" max="6" step="0.1"><span class="val" id="poiFontV"></span></div>
+  <div class="hint">文字 3 mm 約 8.5 pt；給長者看建議 3.5 mm（約 10 pt）以上。</div>
+  <div class="row"><label><input type="checkbox" id="poiNotes"> 顯示備註（公休等）</label></div>
+  <div class="row"><button id="bPreviewPng" style="flex:1">輸出成品預覽 PNG</button></div>
+  <div class="hint">成品預覽包含道路、鐵道、車站與景點，用來檢查排版；正式印刷檔之後由 PDF 輸出。</div>
+</div></details>
 </aside>
 
 <main>
@@ -156,6 +186,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <button data-mode="node">⬤ 拖曳節點</button>
     <button data-mode="core">◎ 核心區</button>
     <button data-mode="frame">▣ 頁面框</button>
+    <button data-mode="poi">📍 景點</button>
     <button id="bFit">⤢ 全圖</button>
   </div>
   <div id="banner"></div>
@@ -174,7 +205,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'1.2',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'1.3',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -222,6 +253,7 @@ function defaultState(){
     style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#5fb0dc',railOp:0.55,wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
+    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true},
     savedAt:null
   };
 }
@@ -246,7 +278,7 @@ function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.g
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 
 // ---------- undo ----------
-const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style'];
+const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle'];
 let undoStack=[],redoStack=[];
 function snap(){const o={};UNDO_KEYS.forEach(k=>o[k]=S[k]);return JSON.stringify(o)}
 let lastSnap=null;
@@ -457,6 +489,7 @@ function computeGeom(opt={}){
           for(const m of a){const d2=(m[0]-x)**2+(m[1]-y)**2;if(d2>R*R)continue;const w=1/(d2+eps);sw+=w;sx+=w*m[2];sy+=w*m[3];if(d2<dmin)dmin=d2}}
         if(!sw)return [x,y];const f=Math.max(0,1-Math.sqrt(dmin)/R);return [x+sx/sw*f,y+sy/sw*f]};
     }
+    c.D=D;
     const mv=pts=>D?pts.map(p=>D(p[0],p[1])):pts;
     c.out={
       hidden:c.hiddenP.map(h=>({r:h.r,d:polyD(mv(h.pts))})),
@@ -467,7 +500,7 @@ function computeGeom(opt={}){
     };
   }
   const o=c.out;
-  return {roads,hidden:o.hidden,areas:o.areas,wl:o.wl,rails:o.rails,stations:o.stations,pre:c.pre,fin,imp:c.imp,kept:c.kept,fish};
+  return {roads,hidden:o.hidden,areas:o.areas,wl:o.wl,rails:o.rails,stations:o.stations,pois:placePois(c,fin,fish),pre:c.pre,fin,imp:c.imp,kept:c.kept,fish};
 }
 function computeBase(opt,fish,md){
   const N=S.osm.nodes,mpu=mPerUnit();
@@ -542,7 +575,7 @@ function mapSVG(g,opt){
 }
 let rafPending=false;
 function refresh(){if(rafPending)return;rafPending=true;requestAnimationFrame(()=>{rafPending=false;renderMap();renderOverlay()})}
-function refreshAll(){buildFeaturesIfNeeded();renderRoadList();refresh();renderTiles();updStats()}
+function refreshAll(){buildFeaturesIfNeeded();renderRoadList();renderPoiList();refresh();renderTiles();updStats()}
 let featuresFor=null;
 function buildFeaturesIfNeeded(){if(featuresFor!==S.osm){buildFeatures();featuresFor=S.osm}}
 function renderMap(){
@@ -552,10 +585,6 @@ function renderMap(){
   tileOpacity();
   let h=`<g opacity="${tileSrc()!=='none'&&S.tileOp>0.01?0.92:1}">`+mapSVG(g,{rails:true,bgRect:b})+'</g>';
   const s=view.s,u=upm();
-  // stations
-  for(const t of g.stations){const st=stationInfo(t.s);const x=f1(t.p[0]),y=f1(t.p[1]);
-    h+=st.metro?`<circle cx="${x}" cy="${y}" r="${7/s}" fill="#fff" stroke="${S.style.metro}" stroke-width="${3/s}"/>`:`<rect x="${t.p[0]-9/s}" y="${t.p[1]-6/s}" width="${18/s}" height="${12/s}" rx="${3/s}" fill="#fff" stroke="#222" stroke-width="${2.5/s}"/><path d="M${t.p[0]} ${t.p[1]-6/s}V${t.p[1]+6/s}" stroke="#222" stroke-width="${2/s}"/>`;
-    h+=`<text x="${f1(t.p[0]+11/s)}" y="${f1(t.p[1]-9/s)}" font-size="${13/s}" fill="${st.metro?'#1d5f80':'#222'}" stroke="#fff" stroke-width="${3/s}" paint-order="stroke" font-weight="700">${esc(st.label)}${st.ref?' '+esc(st.ref):''}</text>`}
   const pick=mode==='toggle'||mode==='select';
   if(pick||mode==='view'){
     const hd=g.hidden.map(x=>x.d).join('');
@@ -568,6 +597,7 @@ function renderMap(){
     for(const x of g.hidden)h+=`<path data-w="${x.r.id}" d="${x.d}" stroke-width="${hw}" style="cursor:pointer"/>`;
     h+='</g>';
   }
+  h+=poiSVG(g.pois,mode==='poi');
   gMap.innerHTML=h;
 }
 function groupD(key){if(!lastGeom||!key)return '';return lastGeom.roads.filter(x=>x.r.key===key).map(x=>x.d).concat(lastGeom.hidden.filter(x=>x.r.key===key).map(x=>x.d)).join('')}
@@ -670,7 +700,7 @@ function toWorld(ev){const r=svg.getBoundingClientRect();return [(ev.clientX-r.l
 function setMode(m){
   mode=m;document.querySelectorAll('#tools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   svg.className.baseVal=(m==='bbox'||m==='core')?'cross':'pan';
-  const hints={view:'拖曳平移、滾輪縮放',bbox:'按住左鍵拖出要下載資料的範圍',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放'};
+  const hints={view:'拖曳平移、滾輪縮放',bbox:'按住左鍵拖出要下載資料的範圍',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
   msg(hints[m]||'');
   if(m!=='select'){selKey=null;showSel()}
   refresh();
@@ -681,6 +711,10 @@ svg.addEventListener('pointerdown',e=>{
   const w=toWorld(e);svg.setPointerCapture(e.pointerId);
   const startPan=()=>{drag={type:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty,moved:false,target:e.target,alt:e.altKey}};
   if(e.button===2||e.button===1||spaceDown){startPan();return}
+  if(mode==='poi'){const ic=e.target.closest&&e.target.closest('[data-p]'),lb=e.target.closest&&e.target.closest('[data-pl]');
+    if(ic){const p=poiById(ic.dataset.p);drag={type:'poiIcon',p,w0:w,o0:[p.dx||0,p.dy||0]};return}
+    if(lb){const p=poiById(lb.dataset.pl);const it=lastGeom.pois.find(x=>x.p===p);const cat=CATS[p.cat]||CATS.other;const r=S.poiStyle.icon/2*(cat.size||1)*(p.mine?1.25:1);
+      drag={type:'poiLabel',p,w0:w,l0:[p.lx!=null?p.lx:r+1,p.ly!=null?p.ly:S.poiStyle.font*0.35]};return}}
   if(mode==='bbox'){dragRect={x0:w[0],y0:w[1],x1:w[0],y1:w[1]};drag={type:'bbox'};return}
   if(mode==='core'){dragEll={x0:w[0],y0:w[1],x1:w[0],y1:w[1]};drag={type:'core'};return}
   if(mode==='node'&&e.target.dataset&&e.target.dataset.n){const id=e.target.dataset.n;const md=S.simplify.mode;const pre=lastGeom.pre.get(+id)||lastGeom.pre.get(id);drag={type:'node',id,md,pre,w0:w,o0:(S.offsets[md][id]||[0,0]).slice()};return}
@@ -693,6 +727,8 @@ svg.addEventListener('pointermove',e=>{
     if(mode==='toggle'||mode==='select'){const t=e.target.closest&&e.target.closest('[data-w]');const k=t&&F.byId[t.dataset.w]?F.byId[t.dataset.w].key:null;if(k!==hoverKey){hoverKey=k;renderOverlay()}}
     return;
   }
+  if(drag.type==='poiIcon'){const u=upm();drag.p.dx=drag.o0[0]+(w[0]-drag.w0[0])/u;drag.p.dy=drag.o0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
+  if(drag.type==='poiLabel'){const u=upm();drag.p.lx=drag.l0[0]+(w[0]-drag.w0[0])/u;drag.p.ly=drag.l0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='pan'){const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;view.tx=drag.tx+dx;view.ty=drag.ty+dy;applyView();if(drag.moved)renderTiles();return}
   if(drag.type==='bbox'){dragRect.x1=w[0];dragRect.y1=w[1];renderOverlay();return}
   if(drag.type==='core'){dragEll.x1=w[0];dragEll.y1=w[1];renderOverlay();return}
@@ -702,6 +738,10 @@ svg.addEventListener('pointermove',e=>{
 });
 svg.addEventListener('pointerup',e=>{
   const d=drag;drag=null;if(!d)return;
+  if(d.type==='poiIcon'||d.type==='poiLabel'){if(d.moved)commit();else selectPoi(d.p.id);refresh();return}
+  if(d.type==='pan'&&!d.moved&&mode==='poi'&&S.osm){const w=toWorld(e);const q=invFish(w);const ll=unproj(q[0],q[1]);
+    const p={id:newPid(),name:'新景點',cat:'other',note:'',lat:+ll[0].toFixed(7),lon:+ll[1].toFixed(7),dx:0,dy:0,lx:null,ly:null,mine:false,rec:false,hidden:false};
+    S.pois=S.pois||[];S.pois.push(p);commit();selectPoi(p.id);setTimeout(()=>{$('pName').focus();$('pName').select()},50);msg('已新增景點，請在左側輸入名稱和分類');return}
   if(d.type==='pan'){
     if(!d.moved&&(mode==='toggle'||mode==='select')){
       const t=d.target.closest&&d.target.closest('[data-w]');
@@ -720,7 +760,7 @@ svg.addEventListener('pointerup',e=>{
     refresh();return}
   if(d.type==='node'||d.type==='move'||d.type==='resize'){if(d.moved){commit();updStats()}refresh();return}
 });
-svg.addEventListener('dblclick',e=>{if(mode==='node'&&e.target.dataset&&e.target.dataset.n){delete S.offsets[S.simplify.mode][e.target.dataset.n];commit();refresh()}});
+svg.addEventListener('dblclick',e=>{const ic=e.target.closest&&e.target.closest('[data-p]');if(mode==='poi'&&ic){const p=poiById(ic.dataset.p);if(p){p.dx=p.dy=0;p.lx=p.ly=null;commit();refresh()}return}if(mode==='node'&&e.target.dataset&&e.target.dataset.n){delete S.offsets[S.simplify.mode][e.target.dataset.n];commit();refresh()}});
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
   if(e.code==='Space'){spaceDown=true;e.preventDefault()}
@@ -768,6 +808,9 @@ bindRange('tolStrong',()=>S.simplify.tolStrong,x=>S.simplify.tolStrong=x,x=>x+' 
 bindRange('coreMag',()=>S.core.mag,x=>S.core.mag=x,x=>'×'+x.toFixed(2));
 bindRange('coreBand',()=>S.core.band,x=>S.core.band=x,x=>x.toFixed(2));
 bindRange('tileOp',()=>S.tileOp,x=>{S.tileOp=x;renderTiles()},x=>Math.round(x*100)+'%');
+bindRange('poiIcon',()=>S.poiStyle.icon,x=>S.poiStyle.icon=x,x=>x.toFixed(1));
+bindRange('poiFont',()=>S.poiStyle.font,x=>S.poiStyle.font=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
+$('poiNotes').onchange=()=>{S.poiStyle.notes=$('poiNotes').checked;commit();refresh()};
 bindRange('railOp',()=>S.style.railOp,x=>S.style.railOp=x,x=>Math.round(x*100)+'%');
 for(const k of ['wL','wM','wS','wC'])bindRange(k,()=>S.style[k],x=>S.style[k]=x,x=>x.toFixed(2));
 const colorMap={cBg:'bg',cRoad:'road',cCasing:'casing',cPark:'park',cWater:'water',cRail:'rail',cMetro:'metro'};
@@ -783,7 +826,8 @@ $('bFrameFit').onclick=()=>{fitFrame();commit();refresh();updStats();fitTo(frame
 $('aiPrompt').oninput=()=>{S.prompt=$('aiPrompt').value;scheduleSave()};
 $('bCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);msg('提示詞已複製')}catch(e){$('aiPrompt').select();document.execCommand('copy');msg('提示詞已複製')}};
 function syncUI(){
-  ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC'].forEach(id=>$(id)._sync());
+  ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC','poiIcon','poiFont'].forEach(id=>$(id)._sync());
+  $('poiNotes').checked=S.poiStyle.notes;$('wishList').value=S.wish||WISH_DEFAULT;showImport();
   for(const [id,k] of Object.entries(colorMap))$(id).value=S.style[k];
   $('simMode').value=S.simplify.mode;$('coreOn').checked=S.core.enabled;$('corePrev').checked=S.core.preview;
   $('outRail').checked=S.style.outRail;$('outMarks').checked=S.style.marks;$('tileSrc').value=S.tiles;$('aiPrompt').value=S.prompt||DEFAULT_PROMPT;
@@ -860,7 +904,7 @@ $('bPng').onclick=()=>{const s=exportSVGString(true);if(!s){msg('請先載入資
 function saveProject(){S.savedAt=new Date().toISOString();download(new Blob([JSON.stringify(S)],{type:'application/json'}),`mapmaker_project_${stamp()}.json`);msg('專案已儲存（下載的 .json 檔）')}
 function loadProject(obj){
   if(!obj||obj.app!=='mapmaker')throw new Error('不是地圖製作的專案檔');
-  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
+  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.pois=obj.pois||[];S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
   featuresFor=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
 }
 $('bSave').onclick=saveProject;
@@ -872,12 +916,238 @@ $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 // ---------- init ----------
 function initView(){const R=svg.getBoundingClientRect();view.s=0.6;view.tx=R.width/2;view.ty=R.height/2;applyView();refresh();renderTiles()}
 async function init(){
-  syncUI();setMode('view');initView();lastSnap=snap();updUndo();
+  initPoiUI();syncUI();setMode('view');initView();lastSnap=snap();updUndo();
   try{const raw=await idbGet('autosave');if(raw){const o=JSON.parse(raw);if(o&&o.app==='mapmaker'&&(o.osm||o.bbox)){loadProject(o);const t=o.savedAt?new Date(o.savedAt).toLocaleString('zh-TW'):'';const bn=$('banner');bn.innerHTML=`已自動載入上次的進度（${t}）　<button id="bnOk">好</button>`;bn.style.display='block';$('bnOk').onclick=()=>bn.style.display='none';setTimeout(()=>bn.style.display='none',8000)}}}catch(e){console.warn(e)}
   updStats();
   if(!S.osm)msg('第一步：按「使用預設範圍」或「框選範圍」，再按「下載地圖資料」');
 }
-window.__mm={get S(){return S},get F(){return F},loadOsm,ingest,computeGeom,exportSVGString,setMode,fitTo,frameRect,bboxLocal,commit,refreshAll};
+// ---------- POI layer ----------
+const CATS={
+  taoguan:{n:'老街陶館',color:'#a8452c',g:'vase',size:1.35},
+  museum:{n:'博物館',color:'#7b5ea7',g:'museum',size:1.25},
+  art:{n:'美術館',color:'#7b5ea7',g:'art',size:1.25},
+  sushi:{n:'壽司',color:'#e0674a',g:'sushi'},
+  food:{n:'餐廳',color:'#e0674a',g:'fork'},
+  cafe:{n:'咖啡',color:'#8b5e3c',g:'cup'},
+  conv:{n:'便利商店',color:'#3a9a5b',g:'store'},
+  toilet:{n:'洗手間',color:'#3d7fc4',g:'wc'},
+  metro:{n:'捷運站',color:'#3fa3d8',g:'metro'},
+  train:{n:'火車站',color:'#4a4a4a',g:'train'},
+  park:{n:'公園',color:'#5c9e3c',g:'tree'},
+  school:{n:'學校',color:'#e39a2b',g:'school'},
+  temple:{n:'廟宇',color:'#c4473a',g:'temple'},
+  sight:{n:'景點',color:'#d08a1e',g:'camera'},
+  post:{n:'郵局',color:'#2e8b57',g:'mail'},
+  shop:{n:'商店',color:'#b0703a',g:'bag'},
+  other:{n:'其他',color:'#7a7a7a',g:'dot'}
+};
+const GLYPH={
+  fork:'<path d="M-4 -8v6a2 2 0 0 0 4 0v-6M-2 -2v10M5 -8c-2.5 1-3 6-1 8v8" fill="none" stroke-width="1.8"/>',
+  sushi:'<rect x="-8" y="0" width="16" height="6" rx="2"/><path d="M-9 1c1-5 17-5 18 0z" fill="#ffd9c7" stroke-width="1"/>',
+  cup:'<path d="M-7 -3h11v4a5.5 5.5 0 0 1-11 0z"/><path d="M4 -1h1.5a2.5 2.5 0 0 1 0 5h-1.5M-4 -9c-1 1.5 1 2.5 0 4M0 -9c-1 1.5 1 2.5 0 4" fill="none" stroke-width="1.6"/>',
+  store:'<path d="M-9 -3l2-5h14l2 5z"/><path d="M-7 -1v8h14v-8M-2 7v-5h4v5" fill="none" stroke-width="1.8"/>',
+  wc:'<circle cx="-4.5" cy="-6.5" r="2"/><circle cx="4.5" cy="-6.5" r="2"/><path d="M-7 -3h5v6h-1v5h-3v-5h-1z"/><path d="M4.5 -3.5l3.5 7h-2v4.5h-3v-4.5h-2z"/><path d="M0 -8v16" fill="none" stroke-width="0.8"/>',
+  metro:'<text x="0" y="5.5" text-anchor="middle" font-size="15" font-weight="900" font-family="Arial,sans-serif" stroke="none">M</text>',
+  train:'<rect x="-6" y="-9" width="12" height="13" rx="3"/><rect x="-4" y="-6.5" width="8" height="4" rx="1" fill="BG"/><path d="M-4 7l-2 3M4 7l2 3" fill="none" stroke-width="1.6"/><circle cx="-3" cy="1" r="1" fill="BG"/><circle cx="3" cy="1" r="1" fill="BG"/>',
+  tree:'<circle cx="0" cy="-2.5" r="6"/><path d="M0 2v7" fill="none" stroke-width="2.4"/>',
+  school:'<path d="M-9 -1l9-5 9 5v9h-18z"/><path d="M0 -6v-4.5l4 1.5-4 1.5" fill="none" stroke-width="1.4"/><rect x="-2" y="3" width="4" height="5" fill="BG"/>',
+  museum:'<path d="M-10 -3l10-6 10 6z"/><rect x="-9" y="6" width="18" height="2.5"/><path d="M-7 -2v8M7 -2v8" fill="none" stroke-width="2"/><path d="M-1.5 -2h3v1c2 1 2.5 2.5 2.5 4s-1.5 3-4 3-4-1.5-4-3 .5-3 2.5-4z"/>',
+  art:'<path d="M-10 -3l10-6 10 6z"/><rect x="-9" y="6" width="18" height="2.5"/><rect x="-6" y="-1" width="12" height="6" fill="none" stroke-width="1.6"/><path d="M-4.5 4l3-3 2 2 2-1.5 2 2.5" fill="none" stroke-width="1.2"/>',
+  vase:'<path d="M-3 -9h6v2.5c3.5 2 5.5 5 5.5 8.5s-3 7-8.5 7-8.5-3.5-8.5-7 2-6.5 5.5-8.5z"/><path d="M-5 1h10" fill="none" stroke="BG" stroke-width="1.4"/>',
+  star:'<path d="M0 -9l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>',
+  temple:'<path d="M-10 -3q10-6 20 0l-2 2h-16z"/><rect x="-6" y="-1" width="12" height="8"/><rect x="-2" y="2" width="4" height="5" fill="BG"/>',
+  camera:'<rect x="-9" y="-5" width="18" height="12" rx="2"/><circle cx="0" cy="1" r="3.5" fill="BG"/><path d="M-4 -5l2-3h4l2 3z"/>',
+  mail:'<rect x="-9" y="-6" width="18" height="12" rx="1.5"/><path d="M-9 -6l9 7 9-7" fill="none" stroke="BG" stroke-width="1.6"/>',
+  bag:'<path d="M-7 -3h14l-1 11h-12z"/><path d="M-3 -3v-2a3 3 0 0 1 6 0v2" fill="none" stroke-width="1.6"/>',
+  dot:'<circle r="4"/>'
+};
+const POI_FONT="'Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei','PingFang TC',sans-serif";
+const WISH_DEFAULT=['老街陶館','鶯歌陶瓷博物館','新北市美術館','阿婆壽司','八條壽司','晶業越南料理','章記包子','日利素食','厚道飲食店','喝茶天','甕仔麵','星巴克','7-ELEVEN','全家','光點','古鐘樓公園','鶯歌國小','鶯歌郵局'].join('\n');
+const DEFAULT_ON=new Set(['toilet','conv','museum','art','school','park','sight','post','taoguan']);
+function catOf(t,name){
+  const n=name||'';t=t||{};
+  if(/陶館/.test(n))return 'taoguan';
+  if(t.amenity==='toilets')return 'toilet';
+  if(/壽司|sushi/i.test(n)||/sushi/.test(t.cuisine||''))return 'sushi';
+  if(/^(restaurant|fast_food|ice_cream|food_court)$/.test(t.amenity||''))return 'food';
+  if(t.amenity==='cafe')return 'cafe';
+  if(/^(convenience|supermarket)$/.test(t.shop||''))return 'conv';
+  if(/^(school|kindergarten|college|university)$/.test(t.amenity||''))return 'school';
+  if(t.amenity==='place_of_worship')return 'temple';
+  if(t.amenity==='post_office')return 'post';
+  if(t.tourism==='museum')return /美術/.test(n)?'art':'museum';
+  if(t.tourism==='gallery')return 'art';
+  if(/^(attraction|viewpoint|artwork)$/.test(t.tourism||''))return 'sight';
+  if(t.leisure)return 'park';
+  if(t.shop)return 'shop';
+  if(t.building&&n)return 'other';
+  return null;
+}
+function shortName(t,name){
+  const n=name||'';t=t||{};const b=(t.brand||'')+' '+n;
+  if(/7-?eleven|統一超商/i.test(b))return '7-ELEVEN';
+  if(/全家|familymart/i.test(b))return '全家';
+  if(/星巴克|starbucks/i.test(b))return '星巴克';
+  if(/萊爾富|hi-?life/i.test(b))return '萊爾富';
+  if(/ok便利|ok mart|okmart/i.test(b))return 'OK超商';
+  if(!n&&t.amenity==='toilets')return '洗手間';
+  let m=n.replace(/^新北市立?(鶯歌區)?/,'').replace(/國民小學$/,'國小').replace(/國民中學$/,'國中');
+  return m.length>=4?m:n;
+}
+let poiSel=null;
+function newPid(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function poiById(id){return (S.pois||[]).find(p=>p.id===id)}
+function invFish(q){const f=makeFish();if(!f)return q;const p=q.slice();for(let i=0;i<60;i++){const r=f(p[0],p[1]);p[0]+=(q[0]-r[0])*0.7;p[1]+=(q[1]-r[1])*0.7}return p}
+function placePois(c,fin,fish){
+  const u=upm(),maxD=40/mPerUnit();
+  const segs=[];c.kept.forEach(ids=>{for(let i=0;i<ids.length-1;i++)if(ids[i]!==ids[i+1])segs.push([ids[i],ids[i+1]])});
+  const all=(S.pois||[]).filter(p=>!p.hidden).map(p=>p);
+  for(const t of (S.osm&&S.osm.stations)||[]){const si=stationInfo(t);all.push({id:'st_'+t.id,name:si.label,ref:si.ref,cat:si.metro?'metro':'train',lat:t.lat,lon:t.lon,station:true,dx:0,dy:0})}
+  const out=[];
+  for(const p of all){
+    let q=proj(p.lat,p.lon);if(fish)q=fish(q[0],q[1]);
+    let best=null,bd=maxD;
+    for(const s of segs){const d=segDist(q,c.B(s[0]),c.B(s[1]));if(d<bd){bd=d;best=s}}
+    let pos;
+    if(best){
+      const A=c.B(best[0]),B=c.B(best[1]);const dx=B[0]-A[0],dy=B[1]-A[1];const L=Math.hypot(dx,dy)||1;
+      let t=((q[0]-A[0])*dx+(q[1]-A[1])*dy)/(L*L);t=Math.max(0,Math.min(1,t));const side=((q[0]-A[0])*dy-(q[1]-A[1])*dx)/L;
+      const A2=fin.get(best[0]),B2=fin.get(best[1]);const ex=B2[0]-A2[0],ey=B2[1]-A2[1];const L2=Math.hypot(ex,ey)||1;
+      pos=[A2[0]+ex*t+ey/L2*side,A2[1]+ey*t-ex/L2*side];
+    }else pos=c.D?c.D(q[0],q[1]):q;
+    pos=[pos[0]+(p.dx||0)*u,pos[1]+(p.dy||0)*u];
+    out.push({p,pos});
+  }
+  return out;
+}
+function poiSVG(items,interactive){
+  const u=upm(),st=S.poiStyle;let icons='',labels='';
+  for(const {p,pos} of items){
+    const cat=CATS[p.cat]||CATS.other;const big=(cat.size||1)*(p.mine?1.25:1);const r=st.icon/2*big*u;
+    const col=p.mine?'#c0392b':cat.color;const x=f1(pos[0]),y=f1(pos[1]);
+    const glyph=(GLYPH[cat.g]||'').replace(/BG/g,col);
+    const ia=interactive&&!p.station;
+    icons+=`<g${ia?` data-p="${p.id}" style="cursor:move"`:''} transform="translate(${x} ${y})">`;
+    if(p.mine)icons+=`<circle r="${r*1.32}" fill="none" stroke="${col}" stroke-width="${0.5*u}" stroke-dasharray="${1.2*u} ${0.8*u}"/>`;
+    icons+=`<circle r="${r}" fill="${col}" stroke="#fff" stroke-width="${0.45*u}"/><g transform="scale(${(r*0.78/10).toFixed(4)})" fill="#fff" stroke="#fff" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>`;
+    if(p.mine)icons+=`<g transform="translate(${r*0.8} ${-r*0.8}) scale(${(r*0.5/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
+    else if(p.rec)icons+=`<g transform="translate(${r*0.8} ${-r*0.8})"><circle r="${r*0.42}" fill="#f2b632" stroke="#fff" stroke-width="${0.25*u}"/><text y="${r*0.16}" text-anchor="middle" font-size="${r*0.5}" font-weight="900" fill="#fff" font-family="${POI_FONT}">推</text></g>`;
+    if(ia&&poiSel===p.id)icons+=`<circle r="${r*1.6}" fill="none" stroke="#ffd166" stroke-width="${2.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`;
+    icons+='</g>';
+    const fs=st.font*u*(p.mine?1.25:1);
+    const lx=(p.lx!=null?p.lx:(r/u+1))*u,ly=(p.ly!=null?p.ly:st.font*0.35)*u;
+    const nm=esc(p.name||'')+(p.ref?`<tspan font-size="${fs*0.7}" font-weight="500"> ${esc(p.ref)}</tspan>`:'');
+    labels+=`<g${ia?` data-pl="${p.id}" style="cursor:move"`:''} font-family="${POI_FONT}" paint-order="stroke" stroke="#fff" stroke-linejoin="round">`;
+    labels+=`<text x="${f1(pos[0]+lx)}" y="${f1(pos[1]+ly)}" font-size="${fs}" font-weight="700" fill="${p.mine?'#8e2a1e':'#3a2a1e'}" stroke-width="${fs*0.28}">${nm}</text>`;
+    if(st.notes&&p.note)labels+=`<text x="${f1(pos[0]+lx)}" y="${f1(pos[1]+ly+fs*1.05)}" font-size="${fs*0.75}" fill="#a0522d" stroke-width="${fs*0.22}">${esc(p.note)}</text>`;
+    labels+='</g>';
+  }
+  return `<g class="pois"${interactive?'':' pointer-events="none"'}>${icons}${labels}</g>`;
+}
+// ----- POI fetch -----
+function poiQuery(b){const bb=`${b[0]},${b[1]},${b[2]},${b[3]}`;
+  return `[out:json][timeout:90];(nwr["amenity"~"^(toilets|restaurant|cafe|fast_food|ice_cream|school|kindergarten|place_of_worship|post_office)$"](${bb});nwr["shop"~"^(convenience|supermarket|bakery|gift|pottery|art|craft|tea)$"](${bb});nwr["tourism"~"^(museum|gallery|attraction|viewpoint|artwork)$"](${bb});nwr["leisure"~"^(park|playground)$"]["name"](${bb});nwr["building"]["name"](${bb}););out center tags;`}
+function poolFrom(elements){
+  const nodes={};for(const e of elements)if(e.type==='node'&&e.lat!=null)nodes[e.id]=[e.lat,e.lon];
+  const pool=[],seen=new Set();
+  for(const e of elements){
+    const t=e.tags;if(!t)continue;const cat=catOf(t,t.name);if(!cat)continue;
+    let lat,lon;
+    if(e.lat!=null){lat=e.lat;lon=e.lon}else if(e.center){lat=e.center.lat;lon=e.center.lon}
+    else if(e.nodes){const pts=e.nodes.map(id=>nodes[id]).filter(Boolean);if(!pts.length)continue;lat=pts.reduce((a,p)=>a+p[0],0)/pts.length;lon=pts.reduce((a,p)=>a+p[1],0)/pts.length}
+    else continue;
+    const osm=e.type[0]+e.id;if(seen.has(osm))continue;seen.add(osm);
+    const name=shortName(t,t.name);if(!name)continue;
+    pool.push({osm,name,full:t.name||'',cat,lat:+lat.toFixed(7),lon:+lon.toFixed(7)});
+  }
+  return pool;
+}
+async function fetchPois(){
+  if(!S.bbox){msg('請先設定範圍並下載地圖資料',true);return}
+  const b=S.bbox;busy(true,'下載景點資料中…');let data=null,errs=[];
+  for(const ep of OVERPASS){const host=new URL(ep).host;busy(true,'下載景點中…（'+host+'）');
+    try{const r=await fetchT(ep,{method:'POST',body:'data='+encodeURIComponent(poiQuery(b)),headers:{'Content-Type':'application/x-www-form-urlencoded'}},100000);
+      if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.remark&&/error/i.test(j.remark))throw new Error(j.remark);if(!j.elements)throw new Error('沒有資料');data=j.elements;break}catch(e){errs.push(host+'：'+e.message)}}
+  if(!data){busy(true,'改用 OpenStreetMap 官方 API…');
+    try{const r=await fetchT(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${b[1]},${b[0]},${b[3]},${b[2]}`,{},100000);if(!r.ok)throw new Error('HTTP '+r.status);data=(await r.json()).elements}catch(e){errs.push('OSM API：'+e.message)}}
+  busy(false);
+  if(!data){msg('景點下載失敗，請稍後再試',true);alert('下載失敗：\n'+errs.join('\n'));return}
+  S.poiPool=poolFrom(data);scheduleSave();showImport();
+  msg(`景點資料下載完成：共 ${S.poiPool.length} 個`);
+}
+function showImport(){
+  const pool=S.poiPool||[];$('poiPoolTxt').textContent=pool.length?`景點資料：${pool.length} 個（可加入地圖）`:'尚未下載景點資料';
+  if(!pool.length){$('poiImport').style.display='none';return}
+  const cnt={};pool.forEach(p=>cnt[p.cat]=(cnt[p.cat]||0)+1);
+  $('poiCats').innerHTML=Object.keys(CATS).filter(k=>cnt[k]).map(k=>`<div><label><input type="checkbox" data-c="${k}" ${DEFAULT_ON.has(k)?'checked':''}> ${CATS[k].n} ${cnt[k]}</label></div>`).join('');
+  $('poiImport').style.display='block';
+}
+function addFromPool(list){
+  S.pois=S.pois||[];const have=new Set(S.pois.map(p=>p.osm).filter(Boolean));let n=0;
+  for(const x of list){if(have.has(x.osm))continue;have.add(x.osm);
+    const p={id:newPid(),osm:x.osm,name:x.name,cat:x.cat,note:'',lat:x.lat,lon:x.lon,dx:0,dy:0,lx:null,ly:null,mine:false,rec:false,hidden:false};
+    if(x.cat==='taoguan')p.mine=true;S.pois.push(p);n++}
+  return n;
+}
+const ALIAS={'7eleven':['7eleven','統一超商'],'全家':['全家','familymart'],'星巴克':['星巴克','starbucks'],'新北市美術館':['新北市美術館','新北美術館'],'鶯歌國小':['鶯歌國小','鶯歌國民小學']};
+const CHAINS=new Set(['7eleven','全家','星巴克']);
+function normN(s){return (s||'').toLowerCase().replace(/[\s\-‧·．.()（）]/g,'').replace(/^(新北市)?鶯歌(區)?/,'')}
+function matchWish(){
+  const pool=S.poiPool||[];if(!pool.length){msg('請先按「下載景點資料」',true);return}
+  const lines=$('wishList').value.split(/\n/).map(s=>s.trim()).filter(Boolean);let added=0;const miss=[];
+  for(const w of lines){
+    const raw=w.toLowerCase().replace(/[\s\-]/g,'');const keys=(ALIAS[raw]||ALIAS[w]||[w]).map(normN);
+    const hits=pool.filter(x=>{const a=normN(x.name),b=normN(x.full);return keys.some(k=>k&&(a.includes(k)||b.includes(k)||(a.length>=2&&k.includes(a))))});
+    if(!hits.length){miss.push(w);continue}
+    const chain=CHAINS.has(normN(raw))||CHAINS.has(raw);
+    const pick=chain?hits:[hits.sort((a,b)=>(a.cat==='other')-(b.cat==='other'))[0]];
+    added+=addFromPool(pick);
+  }
+  commit();refreshAll();
+  $('wishResult').innerHTML=`已加入 ${added} 個。`+(miss.length?`<br>OSM 上找不到：<b>${miss.map(esc).join('、')}</b><br>請用工具列「📍 景點」在地圖上點選位置手動新增。`:'');
+}
+// ----- POI list & panel -----
+function renderPoiList(){
+  const el=$('poiList');if(!el)return;const q=$('qPoi').value.trim();
+  const ps=(S.pois||[]).filter(p=>!q||(p.name||'').includes(q));
+  $('poiCount').textContent=`${(S.pois||[]).length} 個`;
+  el.innerHTML=ps.map(p=>{const c=CATS[p.cat]||CATS.other;return `<div class="rl${p.hidden?' off':''}${poiSel===p.id?' sel':''}" data-id="${p.id}"><span style="width:12px;height:12px;border-radius:50%;flex:none;background:${p.mine?'#c0392b':c.color}"></span><span class="nm">${p.mine?'★ ':''}${esc(p.name||'(未命名)')}</span><span class="lv">${c.n}${p.note?'・'+esc(p.note):''}</span></div>`}).join('')||'<div class="rl stat">還沒有景點：下載景點資料後用分類或清單加入</div>';
+  showPoi();
+}
+function showPoi(){
+  const p=poiById(poiSel),el=$('poiPanel');if(!p){el.style.display='none';return}
+  el.style.display='block';$('pName').value=p.name||'';$('pCat').value=p.cat;$('pNote').value=p.note||'';$('pMine').checked=!!p.mine;$('pRec').checked=!!p.rec;$('pHide').checked=!!p.hidden;
+}
+function selectPoi(id){poiSel=id;renderPoiList();refresh()}
+function initPoiUI(){
+  $('pCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+  $('bPoiFetch').onclick=fetchPois;
+  $('bPoiAddCats').onclick=()=>{const on=[...document.querySelectorAll('#poiCats input:checked')].map(i=>i.dataset.c);const n=addFromPool((S.poiPool||[]).filter(x=>on.includes(x.cat)));commit();refreshAll();msg(`已加入 ${n} 個景點`)};
+  $('bWish').onclick=matchWish;
+  $('wishList').oninput=()=>{S.wish=$('wishList').value;scheduleSave()};
+  $('qPoi').oninput=renderPoiList;
+  $('poiList').onclick=e=>{const r=e.target.closest('.rl');if(r&&r.dataset.id){selectPoi(r.dataset.id);if(mode!=='poi')setMode('poi')}};
+  const upd=(k,v)=>{const p=poiById(poiSel);if(!p)return;p[k]=v;if(k==='mine'&&v)(S.pois||[]).forEach(o=>{if(o!==p)o.mine=false});commit();renderPoiList();refresh()};
+  $('pName').oninput=()=>{const p=poiById(poiSel);if(p){p.name=$('pName').value;refresh()}};$('pName').onchange=()=>{commit();renderPoiList()};
+  $('pNote').oninput=()=>{const p=poiById(poiSel);if(p){p.note=$('pNote').value;refresh()}};$('pNote').onchange=()=>{commit();renderPoiList()};
+  $('pCat').onchange=()=>upd('cat',$('pCat').value);
+  $('pMine').onchange=()=>upd('mine',$('pMine').checked);$('pRec').onchange=()=>upd('rec',$('pRec').checked);$('pHide').onchange=()=>upd('hidden',$('pHide').checked);
+  $('pReset').onclick=()=>{const p=poiById(poiSel);if(!p)return;p.dx=p.dy=0;p.lx=p.ly=null;commit();refresh()};
+  $('pDel').onclick=()=>{const p=poiById(poiSel);if(!p||!confirm('刪除「'+(p.name||'')+'」？'))return;S.pois=S.pois.filter(o=>o!==p);poiSel=null;commit();renderPoiList();refresh()};
+  $('pLocate').onclick=()=>{const it=lastGeom&&lastGeom.pois.find(x=>x.p.id===poiSel);if(!it)return;const R=svg.getBoundingClientRect();view.s=Math.max(view.s,1.2);view.tx=R.width/2-it.pos[0]*view.s;view.ty=R.height/2-it.pos[1]*view.s;applyView();refresh();renderTiles()};
+  $('bPreviewPng').onclick=()=>{const s=exportPreviewString();if(!s){msg('請先載入資料',true);return}svgToPng(s,`mapmaker_preview_${stamp()}.png`,'成品預覽 PNG 已輸出')};
+}
+function exportPreviewString(){
+  const f=frameRect();if(!f||!S.osm)return null;
+  const g=computeGeom({forceFish:true,noHidden:true});
+  const body=mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+poiSVG(g.pois,false);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" width="${PAGE.pxW}" height="${PAGE.pxH}">${body}</svg>`;
+}
+function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
+  img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=S.style.bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>{busy(false);download(b,name);msg(doneMsg)},'image/png')};
+  img.onerror=()=>{busy(false);msg('PNG 產生失敗',true)};img.src=url}
+
+window.__mm={poolFrom,matchWish,addFromPool,exportPreviewString,get S(){return S},get F(){return F},loadOsm,ingest,computeGeom,exportSVGString,setMode,fitTo,frameRect,bboxLocal,commit,refreshAll};
 init();
 </script>
 </body>
