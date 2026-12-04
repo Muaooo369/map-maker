@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v1.5</title>
+<title>地圖製作 v1.6</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -61,7 +61,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.5</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.6</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -148,6 +148,24 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row" style="justify-content:space-between"><b>AI 美化提示詞</b><button id="bCopyPrompt">複製</button></div>
   <textarea id="aiPrompt"></textarea>
 </div></details>
+<details open id="d8"><summary>8. 路名</summary><div class="sec">
+  <div class="hint">中文路名逐字直立、沿著道路排列；英文路名沿道路走、放在道路旁邊。工具列「🏷 路名」可以拖曳路名沿著道路移動、點選後在下方編輯。</div>
+  <div class="row"><label><input type="checkbox" id="lblEn"> 顯示英文路名</label></div>
+  <div class="row"><label>中文大小 mm</label><input type="range" id="lblZh" min="2" max="7" step="0.1"><span class="val" id="lblZhV"></span></div>
+  <div class="row"><label>英文大小 mm</label><input type="range" id="lblEnS" min="1.2" max="4.5" step="0.1"><span class="val" id="lblEnSV"></span></div>
+  <div class="colors"><div><input type="color" id="lblColor">中文顏色</div><div><input type="color" id="lblEnColor">英文顏色</div></div>
+  <div class="row"><button id="bLblAuto" style="flex:1">依道路等級自動</button><button id="bLblNone" style="flex:1">全部不顯示</button></div>
+  <div class="hint">預設只顯示主要與次要道路的路名，勾選清單可以個別開關。</div>
+  <div id="lblList" style="max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
+  <div id="lblPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
+    <div style="font-weight:700" id="lName"></div>
+    <div class="row"><label>中文顯示</label><input type="text" id="lZh" style="flex:1"></div>
+    <div class="row"><label>英文</label><input type="text" id="lEn" style="flex:1"></div>
+    <div class="row"><label><input type="checkbox" id="lShow"> 顯示</label><label><input type="checkbox" id="lEnOff"> 不顯示英文</label><label><input type="checkbox" id="lFlip"> 英文放另一側</label></div>
+    <div class="row"><label>大小</label><select id="lSize"><option value="">依道路寬度</option><option value="L">大</option><option value="M">中</option><option value="S">小</option></select><button id="lReset">位置還原到中間</button></div>
+  </div>
+</div></details>
+
 <details open id="d7"><summary>7. 景點與商家</summary><div class="sec">
   <div class="row"><button id="bPoiFetch" class="pri" style="flex:1">下載景點資料</button></div>
   <div class="stat" id="poiPoolTxt">尚未下載景點資料</div>
@@ -191,6 +209,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <button data-mode="node">⬤ 拖曳節點</button>
     <button data-mode="core">◎ 核心區</button>
     <button data-mode="frame">▣ 頁面框</button>
+    <button data-mode="label">🏷 路名</button>
     <button data-mode="poi">📍 景點</button>
     <button id="bFit">⤢ 全圖</button>
   </div>
@@ -210,7 +229,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'1.5',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'1.6',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -260,6 +279,7 @@ function defaultState(){
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
     pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true},
+    labels:{},labelStyle:{zh:3.4,en:2.0,enOn:true,color:'#4a3424',enColor:'#6e5a46'},
     savedAt:null
   };
 }
@@ -284,7 +304,7 @@ function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.g
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 
 // ---------- undo ----------
-const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle'];
+const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle'];
 let undoStack=[],redoStack=[];
 function snap(){const o={};UNDO_KEYS.forEach(k=>o[k]=S[k]);return JSON.stringify(o)}
 let lastSnap=null;
@@ -506,7 +526,7 @@ function computeGeom(opt={}){
     };
   }
   const o=c.out;
-  return {roads,hidden:o.hidden,areas:o.areas,wl:o.wl,rails:o.rails,stations:o.stations,pois:placePois(c,fin,fish),pre:c.pre,fin,imp:c.imp,kept:c.kept,fish};
+  return {roads,hidden:o.hidden,areas:o.areas,wl:o.wl,rails:o.rails,stations:o.stations,pois:placePois(c,fin,fish),labels:placeLabels(c,fin),pre:c.pre,fin,imp:c.imp,kept:c.kept,fish};
 }
 function computeBase(opt,fish,md){
   const N=S.osm.nodes,mpu=mPerUnit();
@@ -581,7 +601,7 @@ function mapSVG(g,opt){
 }
 let rafPending=false;
 function refresh(){if(rafPending)return;rafPending=true;requestAnimationFrame(()=>{rafPending=false;renderMap();renderOverlay()})}
-function refreshAll(){buildFeaturesIfNeeded();renderRoadList();renderPoiList();refresh();renderTiles();updStats()}
+function refreshAll(){buildFeaturesIfNeeded();renderRoadList();renderPoiList();renderLblList();refresh();renderTiles();updStats()}
 let featuresFor=null;
 function buildFeaturesIfNeeded(){if(featuresFor!==S.osm){buildFeatures();featuresFor=S.osm}}
 function renderMap(){
@@ -603,6 +623,7 @@ function renderMap(){
     for(const x of g.hidden)h+=`<path data-w="${x.r.id}" d="${x.d}" stroke-width="${hw}" style="cursor:pointer"/>`;
     h+='</g>';
   }
+  h+=labelSVG(g.labels,mode==='label');
   h+=poiSVG(g.pois,mode==='poi');
   gMap.innerHTML=h;
 }
@@ -681,6 +702,7 @@ function renderRoadList(){
   gs.sort((a,b)=>a.lvl-b.lvl||b.ways.length-a.ways.length||a.name.localeCompare(b.name,'zh-Hant'));
   el.innerHTML=gs.map(g=>{const v=groupVisible(g);const w=S.groupWidth[g.key]||'';
     return `<div class="rl${v?'':' off'}" data-k="${esc(g.key)}"><input type="checkbox" ${v?'checked':''}><span class="nm" title="點一下在地圖上標示">${esc(g.name)}</span><span class="lv">${LEVEL_NAMES[g.lvl]||''}</span><select><option value=""${w===''?' selected':''}>寬:自動</option><option value="L"${w==='L'?' selected':''}>寬:大</option><option value="M"${w==='M'?' selected':''}>寬:中</option><option value="S"${w==='S'?' selected':''}>寬:小</option></select></div>`}).join('')||'<div class="rl stat">沒有符合的道路</div>';
+  if(typeof renderLblList==='function')renderLblList();
 }
 function updBboxTxt(){
   if(S.bbox){const [s,w,n,e]=S.bbox;const mx=(lon2x(e)-lon2x(w))*mPerUnit(),my=(lat2y(s)-lat2y(n))*mPerUnit();$('bboxTxt').textContent=`範圍約 ${Math.round(mx)} × ${Math.round(my)} 公尺，印在 A4 上約 1:${Math.round(Math.max(mx/PAGE.tw,my/PAGE.th)*1000/50)*50}`}else $('bboxTxt').textContent='尚未設定範圍';
@@ -716,7 +738,7 @@ function toWorld(ev){const r=svg.getBoundingClientRect();return [(ev.clientX-r.l
 function setMode(m){
   mode=m;document.querySelectorAll('#tools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   svg.className.baseVal=(m==='bbox'||m==='core')?'cross':'pan';
-  const hints={view:'拖曳平移、滾輪縮放',bbox:'拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放；按住 Shift 拖曳一定畫新框',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
+  const hints={view:'拖曳平移、滾輪縮放',bbox:'拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放；按住 Shift 拖曳一定畫新框',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',label:'拖曳路名沿著道路移動；點路名在左側編輯；雙擊路名還原到中間',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
   msg(hints[m]||'');
   if(m!=='select'){selKey=null;showSel()}
   refresh();
@@ -727,6 +749,7 @@ svg.addEventListener('pointerdown',e=>{
   const w=toWorld(e);svg.setPointerCapture(e.pointerId);
   const startPan=()=>{drag={type:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty,moved:false,target:e.target,alt:e.altKey}};
   if(e.button===2||e.button===1||spaceDown){startPan();return}
+  if(mode==='label'){const lb=e.target.closest&&e.target.closest('[data-lb]');if(lb){drag={type:'lbl',key:lb.dataset.lb,w0:w};return}}
   if(mode==='poi'){const ic=e.target.closest&&e.target.closest('[data-p]'),lb=e.target.closest&&e.target.closest('[data-pl]');
     if(ic){const p=poiById(ic.dataset.p);drag={type:'poiIcon',p,w0:w,o0:[p.dx||0,p.dy||0]};return}
     if(lb){const p=poiById(lb.dataset.pl);const it=lastGeom.pois.find(x=>x.p===p);const cat=CATS[p.cat]||CATS.other;const r=S.poiStyle.icon/2*(cat.size||1)*(p.mine?1.25:1);
@@ -746,6 +769,7 @@ svg.addEventListener('pointermove',e=>{
     if(mode==='toggle'||mode==='select'){const t=e.target.closest&&e.target.closest('[data-w]');const k=t&&F.byId[t.dataset.w]?F.byId[t.dataset.w].key:null;if(k!==hoverKey){hoverKey=k;renderOverlay()}}
     return;
   }
+  if(drag.type==='lbl'){const l=lastGeom&&lastGeom.labels.find(x=>x.key===drag.key);if(l){const s=projectS(l.li,w);setLbl(drag.key,'t',Math.max(0,Math.min(1,s/l.li.L)));drag.moved=Math.hypot(w[0]-drag.w0[0],w[1]-drag.w0[1])*view.s>3||drag.moved;refresh()}return}
   if(drag.type==='poiIcon'){const u=upm();drag.p.dx=drag.o0[0]+(w[0]-drag.w0[0])/u;drag.p.dy=drag.o0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='poiLabel'){const u=upm();drag.p.lx=drag.l0[0]+(w[0]-drag.w0[0])/u;drag.p.ly=drag.l0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='pan'){const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;view.tx=drag.tx+dx;view.ty=drag.ty+dy;applyView();if(drag.moved)renderTiles();return}
@@ -761,6 +785,7 @@ svg.addEventListener('pointermove',e=>{
 });
 svg.addEventListener('pointerup',e=>{
   const d=drag;drag=null;if(!d)return;
+  if(d.type==='lbl'){if(d.moved)commit();else selectLbl(d.key);refresh();return}
   if(d.type==='poiIcon'||d.type==='poiLabel'){if(d.moved)commit();else selectPoi(d.p.id);refresh();return}
   if(d.type==='pan'&&!d.moved&&mode==='poi'&&S.osm){const w=toWorld(e);const q=invFish(w);const ll=unproj(q[0],q[1]);
     const p={id:newPid(),name:'新景點',cat:'other',note:'',lat:+ll[0].toFixed(7),lon:+ll[1].toFixed(7),dx:0,dy:0,lx:null,ly:null,mine:false,rec:false,hidden:false};
@@ -784,7 +809,7 @@ svg.addEventListener('pointerup',e=>{
     refresh();return}
   if(d.type==='node'||d.type==='move'||d.type==='resize'){if(d.moved){commit();updStats()}refresh();return}
 });
-svg.addEventListener('dblclick',e=>{const ic=e.target.closest&&e.target.closest('[data-p]');if(mode==='poi'&&ic){const p=poiById(ic.dataset.p);if(p){p.dx=p.dy=0;p.lx=p.ly=null;commit();refresh()}return}if(mode==='node'&&e.target.dataset&&e.target.dataset.n){delete S.offsets[S.simplify.mode][e.target.dataset.n];commit();refresh()}});
+svg.addEventListener('dblclick',e=>{const lb=e.target.closest&&e.target.closest('[data-lb]');if(mode==='label'&&lb){setLbl(lb.dataset.lb,'t',null);commit();refresh();return}const ic=e.target.closest&&e.target.closest('[data-p]');if(mode==='poi'&&ic){const p=poiById(ic.dataset.p);if(p){p.dx=p.dy=0;p.lx=p.ly=null;commit();refresh()}return}if(mode==='node'&&e.target.dataset&&e.target.dataset.n){delete S.offsets[S.simplify.mode][e.target.dataset.n];commit();refresh()}});
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
   if(e.code==='Space'){spaceDown=true;e.preventDefault()}
@@ -832,6 +857,8 @@ bindRange('tolStrong',()=>S.simplify.tolStrong,x=>S.simplify.tolStrong=x,x=>x+' 
 bindRange('coreMag',()=>S.core.mag,x=>S.core.mag=x,x=>'×'+x.toFixed(2));
 bindRange('coreBand',()=>S.core.band,x=>S.core.band=x,x=>x.toFixed(2));
 bindRange('tileOp',()=>S.tileOp,x=>{S.tileOp=x;renderTiles()},x=>Math.round(x*100)+'%');
+bindRange('lblZh',()=>S.labelStyle.zh,x=>S.labelStyle.zh=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
+bindRange('lblEnS',()=>S.labelStyle.en,x=>S.labelStyle.en=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
 bindRange('poiIcon',()=>S.poiStyle.icon,x=>S.poiStyle.icon=x,x=>x.toFixed(1));
 bindRange('poiFont',()=>S.poiStyle.font,x=>S.poiStyle.font=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
 $('poiNotes').onchange=()=>{S.poiStyle.notes=$('poiNotes').checked;commit();refresh()};
@@ -851,7 +878,8 @@ $('bFrameFit').onclick=()=>{fitFrame();commit();refresh();updStats();fitTo(frame
 $('aiPrompt').oninput=()=>{S.prompt=$('aiPrompt').value;scheduleSave()};
 $('bCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);msg('提示詞已複製')}catch(e){$('aiPrompt').select();document.execCommand('copy');msg('提示詞已複製')}};
 function syncUI(){
-  ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC','poiIcon','poiFont'].forEach(id=>$(id)._sync());
+  ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC','poiIcon','poiFont','lblZh','lblEnS'].forEach(id=>$(id)._sync());
+  $('lblEn').checked=S.labelStyle.enOn;$('lblColor').value=S.labelStyle.color;$('lblEnColor').value=S.labelStyle.enColor;
   $('poiNotes').checked=S.poiStyle.notes;$('wishList').value=S.wish||WISH_DEFAULT;showImport();
   for(const [id,k] of Object.entries(colorMap))$(id).value=S.style[k];
   $('bboxLock').checked=S.bboxLock!==false;
@@ -930,7 +958,7 @@ $('bPng').onclick=()=>{const s=exportSVGString(true);if(!s){msg('請先載入資
 function saveProject(){S.savedAt=new Date().toISOString();download(new Blob([JSON.stringify(S)],{type:'application/json'}),`mapmaker_project_${stamp()}.json`);msg('專案已儲存（下載的 .json 檔）')}
 function loadProject(obj){
   if(!obj||obj.app!=='mapmaker')throw new Error('不是地圖製作的專案檔');
-  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.pois=obj.pois||[];S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
+  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.labelStyle=Object.assign(defaultState().labelStyle,obj.labelStyle||{});S.labels=obj.labels||{};S.pois=obj.pois||[];S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
   featuresFor=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
 }
 $('bSave').onclick=saveProject;
@@ -942,7 +970,7 @@ $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 // ---------- init ----------
 function initView(){const R=svg.getBoundingClientRect();view.s=0.6;view.tx=R.width/2;view.ty=R.height/2;applyView();refresh();renderTiles()}
 async function init(){
-  initPoiUI();syncUI();setMode('view');initView();lastSnap=snap();updUndo();
+  initPoiUI();initLblUI();syncUI();setMode('view');initView();lastSnap=snap();updUndo();
   try{const raw=await idbGet('autosave');if(raw){const o=JSON.parse(raw);if(o&&o.app==='mapmaker'&&(o.osm||o.bbox)){loadProject(o);const t=o.savedAt?new Date(o.savedAt).toLocaleString('zh-TW'):'';const bn=$('banner');bn.innerHTML=`已自動載入上次的進度（${t}）　<button id="bnOk">好</button>`;bn.style.display='block';$('bnOk').onclick=()=>bn.style.display='none';setTimeout(()=>bn.style.display='none',8000)}}}catch(e){console.warn(e)}
   updStats();
   if(!S.osm)msg('第一步：按「使用預設範圍」或「框選範圍」，再按「下載地圖資料」');
@@ -1179,12 +1207,104 @@ function initPoiUI(){
 function exportPreviewString(){
   const f=frameRect();if(!f||!S.osm)return null;
   const g=computeGeom({forceFish:true,noHidden:true});
-  const body=mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+poiSVG(g.pois,false);
+  const body=mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+labelSVG(g.labels,false)+poiSVG(g.pois,false);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" width="${PAGE.pxW}" height="${PAGE.pxH}">${body}</svg>`;
 }
 function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
   img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=S.style.bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>{busy(false);download(b,name);msg(doneMsg)},'image/png')};
   img.onerror=()=>{busy(false);msg('PNG 產生失敗',true)};img.src=url}
+
+// ---------- road labels ----------
+let lblSel=null;
+function lblCfg(key){return (S.labels||{})[key]||{}}
+function lblShown(g){const c=lblCfg(g.key);if(c.show!=null)return c.show;return g.lvl<=3}
+function chainPts(ws,kept,fin){
+  let parts=ws.map(r=>kept.get(r.id)).filter(a=>a&&a.length>1).map(a=>a.slice());
+  const chains=[];
+  while(parts.length){
+    parts.sort((a,b)=>b.length-a.length);let cur=parts.shift();let grew=true;
+    while(grew){grew=false;
+      for(let i=0;i<parts.length;i++){const p=parts[i];const s=cur[0],e=cur[cur.length-1];
+        if(p[0]===e){cur=cur.concat(p.slice(1))}else if(p[p.length-1]===e){cur=cur.concat(p.slice(0,-1).reverse())}
+        else if(p[p.length-1]===s){cur=p.slice(0,-1).concat(cur)}else if(p[0]===s){cur=p.slice(1).reverse().concat(cur)}else continue;
+        parts.splice(i,1);grew=true;break}}
+    chains.push(cur);
+  }
+  let best=null,bl=0;
+  for(const ch of chains){const pts=ch.map(id=>fin.get(id)).filter(Boolean);let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(L>bl){bl=L;best=pts}}
+  return best;
+}
+function lineInfo(pts){const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return {pts,cum,L:cum[cum.length-1]}}
+function pointAt(li,s){const {pts,cum,L}=li;
+  if(s<=0){const a=pts[0],b=pts[1];const d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [a[0]+(b[0]-a[0])/d*s,a[1]+(b[1]-a[1])/d*s]}
+  if(s>=L){const n=pts.length;const a=pts[n-2],b=pts[n-1];const d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [b[0]+(b[0]-a[0])/d*(s-L),b[1]+(b[1]-a[1])/d*(s-L)]}
+  let i=1;while(cum[i]<s)i++;const t=(s-cum[i-1])/((cum[i]-cum[i-1])||1);const a=pts[i-1],b=pts[i];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+function projectS(li,q){let best=0,bd=Infinity;const {pts,cum}=li;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const dx=b[0]-a[0],dy=b[1]-a[1];const L2=dx*dx+dy*dy||1;let t=((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const x=a[0]+dx*t,y=a[1]+dy*t;const d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;best=cum[i-1]+Math.sqrt(L2)*t}}return best}
+function offsetPts(pts,off){const n=pts.length;return pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];const tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;return [p[0]-ty/l*off,p[1]+tx/l*off]})}
+function placeLabels(c,fin){
+  if(!F)return [];const out=[];const u=upm(),ls=S.labelStyle;const W={L:S.style.wL,M:S.style.wM,S:S.style.wS};
+  const byKey={};for(const r of c.vis){if(!r.name)continue;(byKey[r.key]||(byKey[r.key]=[])).push(r)}
+  for(const key in byKey){const g=F.groups[key];if(!g||!lblShown(g))continue;const cfg=lblCfg(key);
+    let pts=chainPts(byKey[key],c.kept,fin);if(!pts||pts.length<2)continue;
+    const dx=pts[pts.length-1][0]-pts[0][0],dy=pts[pts.length-1][1]-pts[0][1];const horiz=Math.abs(dx)>=Math.abs(dy)*0.6;
+    if(horiz?dx<0:dy<0)pts=pts.slice().reverse();
+    const li=lineInfo(pts);const cat=S.groupWidth[key]||(g.lvl<=2?'L':g.lvl<=4?'M':'S');
+    const sc={L:1,M:0.9,S:0.8}[cfg.size||cat]||1;const zs=ls.zh*sc*u;
+    const zh=(cfg.zh!=null&&cfg.zh!=='')?cfg.zh:g.name;const chars=[...zh];
+    const sp=zs*1.12;const t=cfg.t!=null?cfg.t:0.5;const mid=li.L*t;
+    const cs=chars.map((ch,i)=>{const p=pointAt(li,mid+(i-(chars.length-1)/2)*sp);return {ch,x:p[0],y:p[1]}});
+    let en=null;const ent=(cfg.en!=null?cfg.en:g.en)||'';
+    if(ls.enOn&&cfg.enOff!==true&&ent){const es=ls.en*sc*u;const w=ent.length*es*0.55;
+      if(w<li.L*0.98){const side=cfg.flip?-1:1;const half=(W[cat]||W.M)*u/2;const off=side>0?half+es*0.95+0.3*u:-(half+0.45*u);
+        const ep=horiz?pts:pts.slice().reverse();const et=horiz?t:1-t;
+        const op=offsetPts(ep,off);const ol=lineInfo(op);const center=Math.max(w/2,Math.min(ol.L-w/2,ol.L*et));
+        en={d:polyD(op),off:center,text:ent,size:es}}}
+    out.push({key,chars:cs,zs,en,li,name:g.name});
+  }
+  return out;
+}
+function labelSVG(labels,interactive){
+  if(!labels||!labels.length)return '';const ls=S.labelStyle;let defs='',h='';
+  labels.forEach((l,i)=>{
+    const ia=interactive;const sel=ia&&lblSel===l.key;
+    h+=`<g${ia?` data-lb="${esc(l.key)}" style="cursor:move"`:''} font-family="${POI_FONT}" paint-order="stroke" stroke="#fff" stroke-linejoin="round">`;
+    if(sel)h+=`<path d="${polyD(l.chars.map(c=>[c.x,c.y]))}" fill="none" stroke="#ffd166" stroke-width="${l.zs*1.6}" stroke-opacity=".45" stroke-linecap="round"/>`;
+    for(const c of l.chars)h+=`<text x="${f1(c.x)}" y="${f1(c.y+l.zs*0.36)}" text-anchor="middle" font-size="${f1(l.zs)}" font-weight="700" fill="${ls.color}" stroke-width="${f1(l.zs*0.3)}">${esc(c.ch)}</text>`;
+    if(l.en){defs+=`<path id="lp${i}" d="${l.en.d}" fill="none"/>`;
+      h+=`<text font-size="${f1(l.en.size)}" font-weight="600" fill="${ls.enColor}" stroke-width="${f1(l.en.size*0.3)}" letter-spacing="${f1(l.en.size*0.04)}"><textPath href="#lp${i}" startOffset="${f1(l.en.off)}" text-anchor="middle">${esc(l.en.text)}</textPath></text>`}
+    h+='</g>';
+  });
+  return `<g class="labels"${interactive?'':' pointer-events="none"'}><defs>${defs}</defs>${h}</g>`;
+}
+function setLbl(key,k,v){S.labels=S.labels||{};const c=S.labels[key]||(S.labels[key]={});if(v===undefined||v===null||v==='')delete c[k];else c[k]=v;if(!Object.keys(c).length)delete S.labels[key]}
+function renderLblList(){
+  const el=$('lblList');if(!el)return;if(!F||!S.osm){el.innerHTML='<div class="rl stat">下載資料後會列出路名</div>';return}
+  const gs=Object.values(F.groups).filter(g=>g.ways.some(isVisible)).sort((a,b)=>a.lvl-b.lvl||b.ways.length-a.ways.length);
+  el.innerHTML=gs.map(g=>{const on=lblShown(g);const c=lblCfg(g.key);const en=(c.en!=null?c.en:g.en)||'';
+    return `<div class="rl${on?'':' off'}${lblSel===g.key?' sel':''}" data-k="${esc(g.key)}"><input type="checkbox" ${on?'checked':''}><span class="nm">${esc(c.zh||g.name)}</span><span class="lv">${en?esc(en):'（無英文）'}</span></div>`}).join('')||'<div class="rl stat">沒有顯示中的具名道路</div>';
+  showLbl();
+}
+function showLbl(){const el=$('lblPanel');const g=F&&F.groups[lblSel];if(!g){el.style.display='none';return}el.style.display='block';const c=lblCfg(lblSel);
+  $('lName').textContent=g.name;$('lZh').value=c.zh||'';$('lZh').placeholder=g.name;$('lEn').value=c.en!=null?c.en:'';$('lEn').placeholder=g.en||'輸入英文路名';
+  $('lShow').checked=lblShown(g);$('lEnOff').checked=c.enOff===true;$('lFlip').checked=!!c.flip;$('lSize').value=c.size||''}
+function selectLbl(key){lblSel=key;renderLblList();refresh()}
+function initLblUI(){
+  $('lblList').addEventListener('change',e=>{const row=e.target.closest('.rl');if(!row)return;setLbl(row.dataset.k,'show',e.target.checked);commit();renderLblList();refresh()});
+  $('lblList').addEventListener('click',e=>{if(e.target.classList.contains('nm')){selectLbl(e.target.closest('.rl').dataset.k);flash(lblSel)}});
+  $('bLblAuto').onclick=()=>{for(const k in S.labels||{}){delete S.labels[k].show;if(!Object.keys(S.labels[k]).length)delete S.labels[k]}commit();renderLblList();refresh()};
+  $('bLblNone').onclick=()=>{if(!F)return;for(const g of Object.values(F.groups))setLbl(g.key,'show',false);commit();renderLblList();refresh()};
+  const live=(id,k)=>{$(id).oninput=()=>{if(!lblSel)return;setLbl(lblSel,k,$(id).value);refresh()};$(id).onchange=()=>{commit();renderLblList()}};
+  live('lZh','zh');
+  $('lEn').oninput=()=>{if(!lblSel)return;const v=$('lEn').value;S.labels=S.labels||{};const c=S.labels[lblSel]||(S.labels[lblSel]={});if(v==='')delete c.en;else c.en=v;refresh()};$('lEn').onchange=()=>{commit();renderLblList()};
+  $('lShow').onchange=()=>{setLbl(lblSel,'show',$('lShow').checked);commit();renderLblList();refresh()};
+  $('lEnOff').onchange=()=>{setLbl(lblSel,'enOff',$('lEnOff').checked||null);commit();refresh()};
+  $('lFlip').onchange=()=>{setLbl(lblSel,'flip',$('lFlip').checked||null);commit();refresh()};
+  $('lSize').onchange=()=>{setLbl(lblSel,'size',$('lSize').value||null);commit();refresh()};
+  $('lReset').onclick=()=>{setLbl(lblSel,'t',null);commit();refresh()};
+  $('lblEn').onchange=()=>{S.labelStyle.enOn=$('lblEn').checked;commit();refresh()};
+  $('lblColor').oninput=()=>{S.labelStyle.color=$('lblColor').value;refresh()};$('lblColor').onchange=()=>commit();
+  $('lblEnColor').oninput=()=>{S.labelStyle.enColor=$('lblEnColor').value;refresh()};$('lblEnColor').onchange=()=>commit();
+}
 
 window.__mm={poolFrom,matchWish,addFromPool,exportPreviewString,get S(){return S},get F(){return F},loadOsm,ingest,computeGeom,exportSVGString,setMode,fitTo,frameRect,bboxLocal,commit,refreshAll};
 init();
