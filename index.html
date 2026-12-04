@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v1.4</title>
+<title>地圖製作 v1.5</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -61,7 +61,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.4</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.5</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -75,6 +75,8 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><input type="text" id="qSearch" placeholder="搜尋地名，例：鶯歌老街" style="flex:1"><button id="bSearch">搜尋</button></div>
   <div class="row"><button id="bPreset">使用預設範圍：鶯歌老街周邊</button></div>
   <div class="hint">或按上方工具列「框選範圍」，在地圖上拖出一個方框。範圍建議 2 公里以內。</div>
+  <div class="row"><label><input type="checkbox" id="bboxLock"> 範圍固定 A4 橫式比例</label></div>
+  <div class="hint">框選範圍時：拖曳空白處畫新框；拖曳框內移動；拖曳右下角圓點等比例縮放；按住 <kbd>Shift</kbd> 拖曳一定是畫新框。</div>
   <div class="stat" id="bboxTxt">尚未設定範圍</div>
   <div class="row"><button id="bFetch" class="pri" style="flex:1">下載地圖資料</button></div>
   <div class="row"><button id="bImport" style="flex:1">匯入 OSM 檔（離線備用）</button><input type="file" id="fOsm" accept=".osm,.xml,.json" hidden></div>
@@ -208,7 +210,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'1.4',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'1.5',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -253,6 +255,7 @@ function defaultState(){
     offsets:{raw:{},light:{},strong:{}},
     core:{cx:0,cy:0,rx:0,ry:0,mag:1.6,band:0.3,enabled:false,preview:true},
     frame:null,
+    bboxLock:true,
     style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#5fb0dc',railOp:0.55,wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
@@ -607,7 +610,12 @@ function groupD(key){if(!lastGeom||!key)return '';return lastGeom.roads.filter(x
 function renderOverlay(){
   const s=view.s;let h='';
   const b=bboxLocal();
-  if(b&&(mode==='bbox'||!S.osm))h+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#e0a45c" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-dasharray="8 5"/>`;
+  const bb=dragBox||b;
+  if(bb&&(mode==='bbox'||!S.osm)){
+    h+=`<rect x="${bb.x}" y="${bb.y}" width="${bb.w}" height="${bb.h}" fill="rgba(224,164,92,.06)" stroke="#e0a45c" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-dasharray="8 5"/>`;
+    if(mode==='bbox'){const mpu=mPerUnit();h+=`<circle cx="${bb.x+bb.w}" cy="${bb.y+bb.h}" r="${9/s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-h="bboxResize" style="cursor:nwse-resize"/>`;
+      h+=`<text x="${bb.x+6/s}" y="${bb.y-8/s}" font-size="${13/s}" fill="#e0a45c" stroke="#1b1d22" stroke-width="${3/s}" paint-order="stroke" font-weight="700">${Math.round(bb.w*mpu)} × ${Math.round(bb.h*mpu)} 公尺${S.bboxLock?'（A4 橫式比例）':''}</text>`}
+  }
   if(dragRect)h+=`<rect x="${Math.min(dragRect.x0,dragRect.x1)}" y="${Math.min(dragRect.y0,dragRect.y1)}" width="${Math.abs(dragRect.x1-dragRect.x0)}" height="${Math.abs(dragRect.y1-dragRect.y0)}" fill="rgba(224,164,92,.12)" stroke="#e0a45c" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
   // frame
   const f=frameRect();
@@ -674,14 +682,17 @@ function renderRoadList(){
   el.innerHTML=gs.map(g=>{const v=groupVisible(g);const w=S.groupWidth[g.key]||'';
     return `<div class="rl${v?'':' off'}" data-k="${esc(g.key)}"><input type="checkbox" ${v?'checked':''}><span class="nm" title="點一下在地圖上標示">${esc(g.name)}</span><span class="lv">${LEVEL_NAMES[g.lvl]||''}</span><select><option value=""${w===''?' selected':''}>寬:自動</option><option value="L"${w==='L'?' selected':''}>寬:大</option><option value="M"${w==='M'?' selected':''}>寬:中</option><option value="S"${w==='S'?' selected':''}>寬:小</option></select></div>`}).join('')||'<div class="rl stat">沒有符合的道路</div>';
 }
+function updBboxTxt(){
+  if(S.bbox){const [s,w,n,e]=S.bbox;const mx=(lon2x(e)-lon2x(w))*mPerUnit(),my=(lat2y(s)-lat2y(n))*mPerUnit();$('bboxTxt').textContent=`範圍約 ${Math.round(mx)} × ${Math.round(my)} 公尺，印在 A4 上約 1:${Math.round(Math.max(mx/PAGE.tw,my/PAGE.th)*1000/50)*50}`}else $('bboxTxt').textContent='尚未設定範圍';
+}
 function updStats(){
+  updBboxTxt();
   if(!F||!S.osm){$('roadStat').textContent='';$('dataTxt').textContent='尚無資料';return}
   const vis=F.roads.filter(isVisible).length;
   $('roadStat').textContent=`顯示 ${vis} / ${F.roads.length} 段道路，具名道路 ${Object.keys(F.groups).length} 條`;
   $('dataTxt').textContent=`道路 ${F.roads.length} 段、鐵道 ${F.rails.length} 段、綠地水域 ${F.areas.length} 處、車站 ${(S.osm.stations||[]).length} 個`;
   const f=frameRect();
   if(f){const mt=f.w*PAGE.tw/PAGE.bw*mPerUnit();$('scaleTxt').textContent=`頁面寬約涵蓋 ${Math.round(mt)} 公尺（未放大區域），比例約 1:${Math.round(mt*1000/PAGE.tw)}`}
-  if(S.bbox){const [s,w,n,e]=S.bbox;const mx=(lon2x(e)-lon2x(w))*mPerUnit(),my=(lat2y(s)-lat2y(n))*mPerUnit();$('bboxTxt').textContent=`範圍約 ${Math.round(mx)} × ${Math.round(my)} 公尺`}else $('bboxTxt').textContent='尚未設定範圍';
 }
 let flashKey=null,flashTimer=null;
 function flash(key){flashKey=key;renderOverlay();clearTimeout(flashTimer);flashTimer=setTimeout(()=>{flashKey=null;renderOverlay()},1400)}
@@ -698,12 +709,14 @@ function showSel(){
 }
 
 // ---------- interaction ----------
-let drag=null,dragRect=null,dragEll=null,spaceDown=false;
+let drag=null,dragRect=null,dragEll=null,dragBox=null,spaceDown=false;
+function setBboxLocal(r){const a=unproj(r.x,r.y),b=unproj(r.x+r.w,r.y+r.h);S.bbox=[+b[0].toFixed(6),+a[1].toFixed(6),+a[0].toFixed(6),+b[1].toFixed(6)];
+  if(!S.osm)S.frame=null;commit();updStats();msg(S.osm?'範圍已更新。按「下載地圖資料」重新下載；頁面框可用「頁面框對齊資料範圍」對齊':'範圍已設定，請按左側「下載地圖資料」')}
 function toWorld(ev){const r=svg.getBoundingClientRect();return [(ev.clientX-r.left-view.tx)/view.s,(ev.clientY-r.top-view.ty)/view.s]}
 function setMode(m){
   mode=m;document.querySelectorAll('#tools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   svg.className.baseVal=(m==='bbox'||m==='core')?'cross':'pan';
-  const hints={view:'拖曳平移、滾輪縮放',bbox:'按住左鍵拖出要下載資料的範圍',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
+  const hints={view:'拖曳平移、滾輪縮放',bbox:'拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放；按住 Shift 拖曳一定畫新框',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
   msg(hints[m]||'');
   if(m!=='select'){selKey=null;showSel()}
   refresh();
@@ -718,7 +731,10 @@ svg.addEventListener('pointerdown',e=>{
     if(ic){const p=poiById(ic.dataset.p);drag={type:'poiIcon',p,w0:w,o0:[p.dx||0,p.dy||0]};return}
     if(lb){const p=poiById(lb.dataset.pl);const it=lastGeom.pois.find(x=>x.p===p);const cat=CATS[p.cat]||CATS.other;const r=S.poiStyle.icon/2*(cat.size||1)*(p.mine?1.25:1);
       drag={type:'poiLabel',p,w0:w,l0:[p.lx!=null?p.lx:r+1,p.ly!=null?p.ly:S.poiStyle.font*0.35]};return}}
-  if(mode==='bbox'){dragRect={x0:w[0],y0:w[1],x1:w[0],y1:w[1]};drag={type:'bbox'};return}
+  if(mode==='bbox'){const b=bboxLocal();
+    if(b&&!e.shiftKey&&e.target.dataset&&e.target.dataset.h==='bboxResize'){dragBox={...b};drag={type:'bboxResize',b0:b};return}
+    if(b&&!e.shiftKey&&w[0]>=b.x&&w[0]<=b.x+b.w&&w[1]>=b.y&&w[1]<=b.y+b.h){dragBox={...b};drag={type:'bboxMove',b0:b,w0:w};return}
+    dragRect={x0:w[0],y0:w[1],x1:w[0],y1:w[1]};drag={type:'bbox'};return}
   if(mode==='core'){dragEll={x0:w[0],y0:w[1],x1:w[0],y1:w[1]};drag={type:'core'};return}
   if(mode==='node'&&e.target.dataset&&e.target.dataset.n){const id=e.target.dataset.n;const md=S.simplify.mode;const pre=lastGeom.pre.get(+id)||lastGeom.pre.get(id);drag={type:'node',id,md,pre,w0:w,o0:(S.offsets[md][id]||[0,0]).slice()};return}
   if(mode==='frame'){const f=frameRect();if(f){if(e.target.dataset&&e.target.dataset.h==='resize'){drag={type:'resize',f0:{...S.frame}};return}if(w[0]>=f.x&&w[0]<=f.x+f.w&&w[1]>=f.y&&w[1]<=f.y+f.h){drag={type:'move',w0:w,f0:{...S.frame}};return}}}
@@ -733,7 +749,11 @@ svg.addEventListener('pointermove',e=>{
   if(drag.type==='poiIcon'){const u=upm();drag.p.dx=drag.o0[0]+(w[0]-drag.w0[0])/u;drag.p.dy=drag.o0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='poiLabel'){const u=upm();drag.p.lx=drag.l0[0]+(w[0]-drag.w0[0])/u;drag.p.ly=drag.l0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='pan'){const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;view.tx=drag.tx+dx;view.ty=drag.ty+dy;applyView();if(drag.moved)renderTiles();return}
-  if(drag.type==='bbox'){dragRect.x1=w[0];dragRect.y1=w[1];renderOverlay();return}
+  if(drag.type==='bbox'){let dx=w[0]-dragRect.x0,dy=w[1]-dragRect.y0;
+    if(S.bboxLock){const R=PAGE.bw/PAGE.bh;const ax=Math.abs(dx),ay=Math.abs(dy);if(ax/R>ay)dy=Math.sign(dy||1)*ax/R;else dx=Math.sign(dx||1)*ay*R}
+    dragRect.x1=dragRect.x0+dx;dragRect.y1=dragRect.y0+dy;renderOverlay();return}
+  if(drag.type==='bboxMove'){dragBox={...drag.b0,x:drag.b0.x+w[0]-drag.w0[0],y:drag.b0.y+w[1]-drag.w0[1]};renderOverlay();return}
+  if(drag.type==='bboxResize'){const b0=drag.b0;let nw=Math.max(20,w[0]-b0.x),nh=Math.max(20,w[1]-b0.y);if(S.bboxLock){const R=PAGE.bw/PAGE.bh;if(nw/R>nh)nh=nw/R;else nw=nh*R}dragBox={x:b0.x,y:b0.y,w:nw,h:nh};renderOverlay();return}
   if(drag.type==='core'){dragEll.x1=w[0];dragEll.y1=w[1];renderOverlay();return}
   if(drag.type==='node'){const o=[drag.o0[0]+w[0]-drag.w0[0],drag.o0[1]+w[1]-drag.w0[1]];S.offsets[drag.md][drag.id]=o;drag.moved=true;refresh();return}
   if(drag.type==='move'){S.frame.x=drag.f0.x+w[0]-drag.w0[0];S.frame.y=drag.f0.y+w[1]-drag.w0[1];drag.moved=true;renderOverlay();return}
@@ -755,8 +775,9 @@ svg.addEventListener('pointerup',e=>{
     }
     renderTiles();return;
   }
+  if(d.type==='bboxMove'||d.type==='bboxResize'){const r=dragBox;dragBox=null;setBboxLocal(r);renderOverlay();return}
   if(d.type==='bbox'){const r=dragRect;dragRect=null;const x0=Math.min(r.x0,r.x1),x1=Math.max(r.x0,r.x1),y0=Math.min(r.y0,r.y1),y1=Math.max(r.y0,r.y1);
-    if((x1-x0)*view.s>10&&(y1-y0)*view.s>10){const a=unproj(x0,y0),b=unproj(x1,y1);S.bbox=[+b[0].toFixed(6),+a[1].toFixed(6),+a[0].toFixed(6),+b[1].toFixed(6)];commit();updStats();msg('範圍已設定，請按左側「下載地圖資料」')}
+    if((x1-x0)*view.s>10&&(y1-y0)*view.s>10)setBboxLocal({x:x0,y:y0,w:x1-x0,h:y1-y0});
     renderOverlay();return}
   if(d.type==='core'){const r=dragEll;dragEll=null;const rx=Math.abs(r.x1-r.x0)/2,ry=Math.abs(r.y1-r.y0)/2;
     if(rx*view.s>8&&ry*view.s>8){Object.assign(S.core,{cx:(r.x0+r.x1)/2,cy:(r.y0+r.y1)/2,rx,ry,enabled:true});$('coreOn').checked=true;commit();setMode('view');msg('核心區已設定。拉動左側「放大倍率」即可即時看到效果')}
@@ -825,6 +846,7 @@ $('outRail').onchange=()=>{S.style.outRail=$('outRail').checked;commit()};
 $('outMarks').onchange=()=>{S.style.marks=$('outMarks').checked;commit()};
 $('tileSrc').onchange=()=>{S.tiles=$('tileSrc').value;commit();renderTiles();refresh()};
 $('bResetOff').onclick=()=>{const md=S.simplify.mode;if(!Object.keys(S.offsets[md]).length){msg('本模式沒有拖曳修改');return}if(!confirm('清除「'+$('simMode').selectedOptions[0].text+'」模式的所有拖曳修改？'))return;S.offsets[md]={};commit();refresh()};
+$('bboxLock').onchange=()=>{S.bboxLock=$('bboxLock').checked;scheduleSave();renderOverlay()};
 $('bFrameFit').onclick=()=>{fitFrame();commit();refresh();updStats();fitTo(frameRect())};
 $('aiPrompt').oninput=()=>{S.prompt=$('aiPrompt').value;scheduleSave()};
 $('bCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);msg('提示詞已複製')}catch(e){$('aiPrompt').select();document.execCommand('copy');msg('提示詞已複製')}};
@@ -832,6 +854,7 @@ function syncUI(){
   ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC','poiIcon','poiFont'].forEach(id=>$(id)._sync());
   $('poiNotes').checked=S.poiStyle.notes;$('wishList').value=S.wish||WISH_DEFAULT;showImport();
   for(const [id,k] of Object.entries(colorMap))$(id).value=S.style[k];
+  $('bboxLock').checked=S.bboxLock!==false;
   $('simMode').value=S.simplify.mode;$('coreOn').checked=S.core.enabled;$('corePrev').checked=S.core.preview;
   $('outRail').checked=S.style.outRail;$('outMarks').checked=S.style.marks;$('tileSrc').value=S.tiles;$('aiPrompt').value=S.prompt||DEFAULT_PROMPT;
 }
@@ -864,7 +887,7 @@ function loadOsm(osm){
   msg(`資料載入完成：道路 ${F.roads.length} 段`);
 }
 $('bFetch').onclick=fetchData;
-$('bPreset').onclick=()=>{S.bbox=PRESET_BBOX.slice();commit();updStats();fitTo(bboxLocal());renderOverlay();msg('已套用預設範圍，請按「下載地圖資料」')};
+$('bPreset').onclick=()=>{S.bbox=PRESET_BBOX.slice();if(S.bboxLock){const r=bboxLocal();const R=PAGE.bw/PAGE.bh;let w=r.w,h=r.h;if(w/R>h)h=w/R;else w=h*R;setBboxLocal({x:r.x+(r.w-w)/2,y:r.y+(r.h-h)/2,w,h});fitTo(bboxLocal());renderOverlay();return}commit();updStats();fitTo(bboxLocal());renderOverlay();msg('已套用預設範圍，請按「下載地圖資料」')};
 $('bImport').onclick=()=>$('fOsm').click();
 $('fOsm').onchange=async()=>{const f=$('fOsm').files[0];if(!f)return;$('fOsm').value='';busy(true,'讀取檔案中…');
   try{const text=await f.text();let els,bounds=null;
