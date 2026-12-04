@@ -175,7 +175,10 @@ AI 負責：道路、街廓、屋頂、樹木、公園、河流和整體插畫�
 
 ### 待辦：資料來源標示＋更新日期（v2.7 一起做）
 - OSM 規定：印刷品要在地圖旁標示來源，並附 openstreetmap.org/copyright 完整網址（說明資料採 ODbL 授權）。
-- 預設文字：「地圖資料 © OpenStreetMap contributors（openstreetmap.org/copyright）｜2026 年 12 月更新」
+- 預設文字分兩行（使用者要求）：
+  - 第 1 行：地圖資料 © OpenStreetMap contributors
+  - 第 2 行：openstreetmap.org/copyright｜2026 年 12 月更新
+- 可自行按 Enter 改換行位置。
 - 位置：地圖右下角、安全區內（OSM 慣例位置），字約 2 mm（約 6 pt），淺灰色、白邊，不搶資訊；可拖曳、可改文字。
 - 更新日期預設取輸出 PDF 當天，可手動改；格式可選「年月」或「年月日」。
 
