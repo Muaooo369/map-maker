@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.11.2</title>
+<title>地圖製作 v2.12</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.11.2</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.12</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -326,6 +326,8 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <div class="row"><label><input type="checkbox" id="pIlluFlip"> 插圖左右翻轉</label><label>洗手間角標</label><input type="range" id="pIlluWc" min="0.6" max="2" step="0.05" style="width:90px"><span class="val" id="pIlluWcV"></span></div>
     <div class="row"><label>圖示倍率</label><input type="range" id="pIsz" min="0.6" max="2.2" step="0.05"><span class="val" id="pIszV"></span></div>
     <div class="row"><label>文字倍率</label><input type="range" id="pFsz" min="0.6" max="2" step="0.05"><span class="val" id="pFszV"></span><button id="pStyleReset">樣式回預設</button></div>
+    <div class="row"><label><input type="checkbox" id="pGlow"> 底光（淡黃光暈）</label><input type="range" id="pGlowS" min="0.6" max="1.8" step="0.05" style="width:80px"><span class="val" id="pGlowSV"></span></div>
+    <div class="row"><label><input type="checkbox" id="pTag"> 紅底名牌</label><input type="color" id="pTagColor" title="名牌顏色"></div>
     <div class="row"><label><input type="checkbox" id="pWc"> 有洗手間</label><span class="stat">圖示右下角加藍色小角標（開放大家使用的才勾）</span></div>
     <div class="row"><label>文字位置</label><button data-side="r">右</button><button data-side="l">左</button><button data-side="t">上</button><button data-side="b">下</button></div>
     <div class="row"><button id="pLocate">在地圖上找</button><button id="pReset">還原位置</button><button id="pDel" style="color:var(--danger)">刪除</button></div>
@@ -385,7 +387,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.11.2',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.12',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1377,7 +1379,7 @@ function poiGeom(p,pos,side){
 }
 function boxOverlap(a,b){const w=Math.min(a[2],b[2])-Math.max(a[0],b[0]),h=Math.min(a[3],b[3])-Math.max(a[1],b[1]);return w>0&&h>0?w*h:0}
 function poiSVG(items,interactive){
-  const u=upm(),st=S.poiStyle;let icons='',labels='',warn='';
+  const u=upm(),st=S.poiStyle;let icons='',labels='',warn='',glows='';
   const geoms=items.map(it=>({it,g:poiGeom(it.p,it.pos)}));
   const iconBoxes=geoms.map(({it,g})=>[it.pos[0]-g.r,it.pos[1]-g.r,it.pos[0]+g.r,it.pos[1]+g.r]);
   geoms.forEach(({it,g},i)=>{
@@ -1386,6 +1388,7 @@ function poiSVG(items,interactive){
     const col=p.color||(p.mine?'#c0392b':cat.color);const x=f1(pos[0]),y=f1(pos[1]);
     const glyph=(GLYPH[p.glyph||cat.g]||'').replace(/BG/g,col);
     const ia=interactive;
+    if(p.glow){const gr=(p.illu&&ILLU[p.illu]?(p.illuSize||14)*0.78:r/u*2.6)*u*(p.glowS||1);glows+=`<g transform="translate(${x} ${y})" pointer-events="none"><circle r="${f1(gr)}" fill="#ffe27a" opacity="0.22"/><circle r="${f1(gr*0.8)}" fill="#ffe27a" opacity="0.3"/><circle r="${f1(gr*0.6)}" fill="#fff0b3" opacity="0.55"/></g>`}
     icons+=`<g${ia?` data-p="${p.id}" style="cursor:move"`:''} transform="translate(${x} ${y})">`;
     if(p.illu&&ILLU[p.illu]){const S2=(p.illuSize||14)*u;const sc=S2/100;const br=Math.max(st.icon*0.32*u,S2*0.14);const bw=S2*0.15*(p.illuWc||1)*((st.wcSize||0.65)/0.65);
       icons+=`<g transform="${p.illuFlip?'scale(-1 1) ':''}translate(${f1(-S2/2)} ${f1(-S2/2)}) scale(${sc.toFixed(4)})" stroke-linejoin="round">${ILLU[p.illu]}</g>`;
@@ -1408,14 +1411,16 @@ function poiSVG(items,interactive){
     if(dd>r+2.2*u){const ux=(nx-pos[0])/dd,uy=(ny-pos[1])/dd;labels+=`<path d="M${f1(pos[0]+ux*r*1.05)} ${f1(pos[1]+uy*r*1.05)}L${f1(nx-ux*0.5*u)} ${f1(ny-uy*0.5*u)}" stroke="#fff" stroke-width="${0.9*u}" stroke-linecap="round"/><path d="M${f1(pos[0]+ux*r*1.05)} ${f1(pos[1]+uy*r*1.05)}L${f1(nx-ux*0.5*u)} ${f1(ny-uy*0.5*u)}" stroke="#7a6a5a" stroke-width="${0.3*u}" stroke-linecap="round"/>`}
     const tx=g.anchor==='start'?g.bx:g.anchor==='end'?g.bx+g.bw:g.bx+g.bw/2,ty=g.by+g.fs*0.86;const fs=g.fs;
     const nls=String(p.name||'').split('\n');const nm=nls.map((l,i)=>`<tspan x="${f1(tx)}"${i?` dy="${f1(fs*1.05)}"`:''}>${esc(l)}</tspan>`).join('')+(p.ref?`<tspan font-size="${fs*0.7}" font-weight="500"> ${esc(p.ref)}</tspan>`:'');const exN=(nls.length-1)*fs*1.05;
-    labels+=`<g${ia?` data-pl="${p.id}" style="cursor:move"`:''} font-family="${POI_FONT}" paint-order="stroke" stroke="#fff" stroke-linejoin="round" text-anchor="${g.anchor}">`;
-    labels+=`<text x="${f1(tx)}" y="${f1(ty)}" font-size="${fs}" font-weight="700" fill="${p.mine?'#8e2a1e':'#3a2a1e'}" stroke-width="${fs*0.28}">${nm}</text>`;
-    if(g.hasNote)labels+=`<text x="${f1(tx)}" y="${f1(ty+exN+fs*1.05)}" font-size="${fs*0.75}" fill="#a0522d" stroke-width="${fs*0.22}">${esc(p.note)}</text>`;
+    const tag=!!p.tag;
+    labels+=`<g${ia?` data-pl="${p.id}" style="cursor:move"`:''} font-family="${POI_FONT}"${tag?'':' paint-order="stroke" stroke="#fff" stroke-linejoin="round"'} text-anchor="${g.anchor}">`;
+    if(tag){const pd=fs*0.38;labels+=`<rect x="${f1(b[0]-pd)}" y="${f1(b[1]-pd*0.6)}" width="${f1(b[2]-b[0]+pd*2)}" height="${f1(b[3]-b[1]+pd*1.2)}" rx="${f1(fs*0.35)}" fill="${p.tagColor||'#a8301f'}" stroke="#fff" stroke-width="${f1(fs*0.12)}"/>`}
+    labels+=`<text x="${f1(tx)}" y="${f1(ty)}" font-size="${fs}" font-weight="700" fill="${tag?'#fff':p.mine?'#8e2a1e':'#3a2a1e'}"${tag?'':` stroke-width="${fs*0.28}"`}>${nm}</text>`;
+    if(g.hasNote)labels+=`<text x="${f1(tx)}" y="${f1(ty+exN+fs*1.05)}" font-size="${fs*0.75}" fill="${tag?'#ffe3dc':'#a0522d'}"${tag?'':` stroke-width="${fs*0.22}"`}>${esc(p.note)}</text>`;
     labels+='</g>';
     if(interactive){let hit=false;for(let j=0;j<geoms.length&&!hit;j++){if(j===i)continue;if(boxOverlap(b,geoms[j].g.box)>0||boxOverlap(b,iconBoxes[j])>0)hit=true}
       if(hit)warn+=`<rect x="${f1(b[0])}" y="${f1(b[1])}" width="${f1(b[2]-b[0])}" height="${f1(b[3]-b[1])}" fill="none" stroke="#e5484d" stroke-width="${1.5/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}" pointer-events="none"/>`}
   });
-  return `<g class="pois"${interactive?'':' pointer-events="none"'}>${icons}${labels}${warn}</g>`;
+  return `<g class="pois"${interactive?'':' pointer-events="none"'}>${glows}${icons}${labels}${warn}</g>`;
 }
 function countPoiOverlaps(g){const items=g.pois;const geoms=items.map(it=>poiGeom(it.p,it.pos));let n=0;geoms.forEach((a,i)=>{for(let j=0;j<geoms.length;j++){if(j===i)continue;const b=geoms[j];const ib=[items[j].pos[0]-b.r,items[j].pos[1]-b.r,items[j].pos[0]+b.r,items[j].pos[1]+b.r];if(boxOverlap(a.box,b.box)>0||boxOverlap(a.box,ib)>0){n++;break}}});return n}
 function autoPlaceLabels(){
@@ -1483,7 +1488,7 @@ function showImport(){
 function importPois(list){
   S.pois=S.pois||[];const have=new Set(S.pois.map(p=>p.name));let n=0;
   for(const x of list){if(!x||!x.name||x.lat==null||have.has(x.name))continue;have.add(x.name);
-    const p={id:newPid(),osm:x.osm,name:x.name,cat:CATS[x.cat]?x.cat:'other',note:x.note||'',lat:+x.lat,lon:+x.lon,dx:0,dy:0,lx:null,ly:null,mine:!!x.mine,rec:!!x.rec,hidden:!!x.hidden,verify:!!x.verify,wc:!!x.wc};['glyph','color','isz','fsz','illu','illuSize','illuBadge','illuFlip','illuWc'].forEach(k=>{if(x[k]!=null)p[k]=x[k]});
+    const p={id:newPid(),osm:x.osm,name:x.name,cat:CATS[x.cat]?x.cat:'other',note:x.note||'',lat:+x.lat,lon:+x.lon,dx:0,dy:0,lx:null,ly:null,mine:!!x.mine,rec:!!x.rec,hidden:!!x.hidden,verify:!!x.verify,wc:!!x.wc};['glyph','color','isz','fsz','illu','illuSize','illuBadge','illuFlip','illuWc','glow','glowS','tag','tagColor'].forEach(k=>{if(x[k]!=null)p[k]=x[k]});
     if(p.mine)S.pois.forEach(o=>o.mine=false);S.pois.push(p);n++}
   return n;
 }
@@ -1523,7 +1528,7 @@ function showPoi(){
   const p=poiById(poiSel),el=$('poiPanel');$('stPanel').style.display='none';
   if(p&&p.station){el.style.display='none';$('stPanel').style.display='block';$('stTitle').textContent='車站：'+(p.osmT.name||'')+(p.osmT.ref?'（'+p.osmT.ref+'）':'');$('stZh').value=p.cfg.zh||'';$('stEn').value=p.cfg.en||'';renderStList();return}
   renderStList();if(!p){el.style.display='none';return}
-  el.style.display='block';$('pName').value=p.name||'';$('pCat').value=p.cat;$('pNote').value=p.note||'';$('pMine').checked=!!p.mine;$('pRec').checked=!!p.rec;$('pHide').checked=!!p.hidden;$('pVerify').checked=!!p.verify;$('pWc').checked=!!p.wc;$('pGlyph').value=p.glyph||'';$('pIllu').value=p.illu||'';$('pIlluBadge').checked=p.illuBadge!==false;$('pIlluSize').value=p.illuSize||14;$('pIlluSizeV').textContent=(p.illuSize||14)+' mm';$('pIlluFlip').checked=!!p.illuFlip;$('pIlluWc').value=p.illuWc||1;$('pIlluWcV').textContent='×'+(+(p.illuWc||1)).toFixed(2);$('pIlluWc').disabled=!p.wc||!p.illu;$('pColOn').checked=!!p.color;$('pColor').value=p.color||(CATS[p.cat]||CATS.other).color;$('pIsz').value=p.isz||1;$('pIszV').textContent='×'+(+(p.isz||1)).toFixed(2);$('pFsz').value=p.fsz||1;$('pFszV').textContent='×'+(+(p.fsz||1)).toFixed(2);$('pWc').disabled=p.cat==='toilet';
+  el.style.display='block';$('pName').value=p.name||'';$('pCat').value=p.cat;$('pNote').value=p.note||'';$('pMine').checked=!!p.mine;$('pRec').checked=!!p.rec;$('pHide').checked=!!p.hidden;$('pVerify').checked=!!p.verify;$('pWc').checked=!!p.wc;$('pGlyph').value=p.glyph||'';$('pIllu').value=p.illu||'';$('pIlluBadge').checked=p.illuBadge!==false;$('pIlluSize').value=p.illuSize||14;$('pIlluSizeV').textContent=(p.illuSize||14)+' mm';$('pIlluFlip').checked=!!p.illuFlip;$('pGlow').checked=!!p.glow;$('pGlowS').value=p.glowS||1;$('pGlowSV').textContent='×'+(+(p.glowS||1)).toFixed(2);$('pTag').checked=!!p.tag;$('pTagColor').value=p.tagColor||'#a8301f';$('pIlluWc').value=p.illuWc||1;$('pIlluWcV').textContent='×'+(+(p.illuWc||1)).toFixed(2);$('pIlluWc').disabled=!p.wc||!p.illu;$('pColOn').checked=!!p.color;$('pColor').value=p.color||(CATS[p.cat]||CATS.other).color;$('pIsz').value=p.isz||1;$('pIszV').textContent='×'+(+(p.isz||1)).toFixed(2);$('pFsz').value=p.fsz||1;$('pFszV').textContent='×'+(+(p.fsz||1)).toFixed(2);$('pWc').disabled=p.cat==='toilet';
 }
 function selectPoi(id,fromMap){poiSel=id;renderPoiList();refresh();if(fromMap){const p=poiById(id);reveal(p&&p.station?'stPanel':'poiPanel')}}
 function renderStList(){const el=$('stList');if(!el)return;const ts=(S.osm&&S.osm.stations)||[];
@@ -1536,13 +1541,17 @@ function initPoiUI(){
   $('pIllu').onchange=()=>{pset('illu',$('pIllu').value);commit();renderPoiList()};
   $('pIlluBadge').onchange=()=>{const p=poiById(poiSel);if(!p||p.station)return;if($('pIlluBadge').checked)delete p.illuBadge;else p.illuBadge=false;commit();refresh()};
   $('pIlluSize').oninput=()=>{const v=+$('pIlluSize').value;$('pIlluSizeV').textContent=v+' mm';pset('illuSize',v===14?null:v)};$('pIlluSize').onchange=()=>commit();
+  $('pGlow').onchange=()=>{pset('glow',$('pGlow').checked||null);commit()};
+  $('pGlowS').oninput=()=>{const v=+$('pGlowS').value;$('pGlowSV').textContent='×'+v.toFixed(2);pset('glowS',v===1?null:v)};$('pGlowS').onchange=()=>commit();
+  $('pTag').onchange=()=>{pset('tag',$('pTag').checked||null);commit()};
+  $('pTagColor').oninput=()=>{pset('tagColor',$('pTagColor').value==='#a8301f'?null:$('pTagColor').value)};$('pTagColor').onchange=()=>commit();
   $('pIlluFlip').onchange=()=>{pset('illuFlip',$('pIlluFlip').checked||null);commit()};
   $('pIlluWc').oninput=()=>{const v=+$('pIlluWc').value;$('pIlluWcV').textContent='×'+v.toFixed(2);pset('illuWc',v===1?null:v)};$('pIlluWc').onchange=()=>commit();
   $('pColOn').onchange=()=>{pset('color',$('pColOn').checked?$('pColor').value:null);commit();renderPoiList()};
   $('pColor').oninput=()=>{$('pColOn').checked=true;pset('color',$('pColor').value)};$('pColor').onchange=()=>{commit();renderPoiList()};
   $('pIsz').oninput=()=>{const v=+$('pIsz').value;$('pIszV').textContent='×'+v.toFixed(2);pset('isz',Math.abs(v-1)<0.001?null:v)};$('pIsz').onchange=()=>commit();
   $('pFsz').oninput=()=>{const v=+$('pFsz').value;$('pFszV').textContent='×'+v.toFixed(2);pset('fsz',Math.abs(v-1)<0.001?null:v)};$('pFsz').onchange=()=>commit();
-  $('pStyleReset').onclick=()=>{const p=poiById(poiSel);if(!p)return;['glyph','color','isz','fsz','illu','illuSize','illuBadge','illuFlip','illuWc'].forEach(k=>delete p[k]);commit();showPoi();refresh();renderPoiList()};
+  $('pStyleReset').onclick=()=>{const p=poiById(poiSel);if(!p)return;['glyph','color','isz','fsz','illu','illuSize','illuBadge','illuFlip','illuWc','glow','glowS','tag','tagColor'].forEach(k=>delete p[k]);commit();showPoi();refresh();renderPoiList()};
   $('poiWcMode').onchange=()=>{S.poiStyle.wcMode=$('poiWcMode').value;commit();refresh()};
   $('bIlluAuto').onclick=()=>{const rules=[[/陶館/,'taoguan'],[/光點/,'guangdian'],[/美術館/,'art'],[/陶瓷博物館/,'museum'],[/古鐘樓/,'bellpark'],[/清水公園/,'park']];let n=0;
     (S.pois||[]).forEach(p=>{const nm=String(p.name||'').replace(/\n/g,'');for(const [re,k] of rules)if(re.test(nm)&&!p.illu){p.illu=k;n++;break}});commit();refresh();renderPoiList();msg(n?`已套用 ${n} 個地標插圖`:'沒有找到可套用的景點（或已經套用過）')};
@@ -1559,7 +1568,7 @@ function initPoiUI(){
   $('pCat').onchange=()=>{upd('cat',$('pCat').value);showPoi()};
   $('pMine').onchange=()=>upd('mine',$('pMine').checked);$('pRec').onchange=()=>upd('rec',$('pRec').checked);$('pHide').onchange=()=>upd('hidden',$('pHide').checked);$('pVerify').onchange=()=>upd('verify',$('pVerify').checked);$('pWc').onchange=()=>upd('wc',$('pWc').checked);
   $('bDraftPois').onclick=()=>{const n=importPois(DRAFT_POIS);commit();refreshAll();const v=(S.pois||[]).filter(p=>p.verify).length;msg(`已載入 ${n} 個草稿店家${v?`，其中 ${v} 個位置待確認（清單標 ⚠）`:''}`)};
-  $('bPoisOut').onclick=()=>{if(!(S.pois||[]).length){msg('目前沒有景點',true);return}const o={app:'mapmaker-pois',ver:APP.ver,pois:S.pois.map(p=>({name:p.name,cat:p.cat,lat:p.lat,lon:p.lon,note:p.note||'',mine:!!p.mine,rec:!!p.rec,hidden:!!p.hidden,verify:!!p.verify,wc:!!p.wc,glyph:p.glyph,color:p.color,isz:p.isz,fsz:p.fsz,illu:p.illu,illuSize:p.illuSize,illuBadge:p.illuBadge,illuFlip:p.illuFlip,illuWc:p.illuWc,osm:p.osm||undefined}))};saveOut(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),outName('pois','json'),'景點清單已匯出');msg('景點清單已匯出')};
+  $('bPoisOut').onclick=()=>{if(!(S.pois||[]).length){msg('目前沒有景點',true);return}const o={app:'mapmaker-pois',ver:APP.ver,pois:S.pois.map(p=>({name:p.name,cat:p.cat,lat:p.lat,lon:p.lon,note:p.note||'',mine:!!p.mine,rec:!!p.rec,hidden:!!p.hidden,verify:!!p.verify,wc:!!p.wc,glyph:p.glyph,color:p.color,isz:p.isz,fsz:p.fsz,illu:p.illu,illuSize:p.illuSize,illuBadge:p.illuBadge,illuFlip:p.illuFlip,illuWc:p.illuWc,glow:p.glow,glowS:p.glowS,tag:p.tag,tagColor:p.tagColor,osm:p.osm||undefined}))};saveOut(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),outName('pois','json'),'景點清單已匯出');msg('景點清單已匯出')};
   $('bPoisIn').onclick=()=>$('fPois').click();
   $('fPois').onchange=async()=>{const f=$('fPois').files[0];if(!f)return;$('fPois').value='';try{const o=JSON.parse(await f.text());if(o.app!=='mapmaker-pois'||!Array.isArray(o.pois))throw new Error('不是景點清單檔');const n=importPois(o.pois);commit();refreshAll();msg(`已匯入 ${n} 個景點（同名的已略過）`)}catch(e){msg('匯入失敗：'+e.message,true)}};
   $('stList').onclick=e=>{const r=e.target.closest('.rl');if(r&&r.dataset.id){selectPoi(r.dataset.id);if(mode!=='poi')setMode('poi')}};
