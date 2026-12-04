@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.6</title>
+<title>地圖製作 v2.7</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -62,13 +62,14 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.6</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.7</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
   <button id="bUndo" title="Ctrl+Z">復原</button>
   <button id="bRedo" title="Ctrl+Y">重做</button>
   <button id="bGray" title="模擬黑白列印">灰階預覽</button>
+  <button id="bDir">📁 選擇存檔資料夾</button>
   <input type="file" id="fProject" accept=".json" hidden>
 </header>
 
@@ -158,6 +159,18 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label><input type="checkbox" id="lpOn"> 顯示資訊區</label><select id="lpSide"><option value="left">左側</option><option value="right">右側</option><option value="bottom">下方</option></select><input type="color" id="lpColor" title="資訊區底色"></div>
   <div class="row"><label id="lpWLabel">資訊區寬 mm</label><input type="range" id="lpW" min="30" max="120" step="1"><span class="val" id="lpWV"></span></div>
   <div class="hint">資訊區底色會延伸到出血邊。工具列「🗂 版面」可以拖曳平面圖說明框、拖曳右下角圓點縮放。</div>
+  <div id="ttlBox" style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0">
+    <div class="row"><label><input type="checkbox" id="ttOn"> 標題</label><input type="text" id="ttText" style="flex:1"><input type="color" id="ttColor"></div>
+    <div class="row"><label>副標</label><input type="text" id="ttSub" style="flex:1" placeholder="可留空"><label><input type="checkbox" id="ttBg"> 底色</label></div>
+    <div class="row"><label>大小 mm</label><input type="range" id="ttFs" min="4" max="18" step="0.5"><span class="val" id="ttFsV"></span><button id="bTtReset">放回原位</button></div>
+  </div>
+  <div id="crBox" style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0">
+    <div class="row"><label><input type="checkbox" id="crOn"> 資料來源與更新日期</label></div>
+    <div class="row"><textarea id="crText" style="flex:1;min-height:44px"></textarea></div>
+    <div class="row"><label>日期</label><select id="crFmt"><option value="ym">2026 年 12 月</option><option value="ymd">2026.12.04</option></select><input type="text" id="crDate" placeholder="空白＝今天" style="width:110px"></div>
+    <div class="row"><label>字 mm</label><input type="range" id="crFs" min="1.4" max="3.5" step="0.1"><span class="val" id="crFsV"></span><button id="bCrReset">放回右下角</button></div>
+    <div class="hint">文字裡的 {日期} 會換成更新日期。OSM 規定印刷品要標示來源與 openstreetmap.org/copyright，請不要刪掉這兩項。標題與來源在「🗂 版面」「📍 景點」模式可拖曳，雙擊放回。</div>
+  </div>
   <div class="row"><label><input type="checkbox" id="cmpOn"> 指北針</label><label>大小 mm</label><input type="range" id="cmpSize" min="8" max="30" step="1"><span class="val" id="cmpSizeV"></span><button id="bCmpReset">放回右上角</button></div>
   <div class="hint">指北針預設在地圖右上角（安全區內），「🗂 版面」模式可以拖曳，雙擊放回右上角。</div>
   <div id="ogBox" style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0">
@@ -345,7 +358,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.6',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.7',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -395,7 +408,7 @@ function defaultState(){
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
     pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],
-    layout:{panel:{on:true,side:'left',w:78,color:'#e8d9bf'},callout:{on:true,x:null,y:null,w:null,h:null,fs:3.2,title:'老街陶館 2F',shop:'仙道木雕坊',rest:'甕仔麵',restNote:'推薦・周二公休',elev:'電梯',guide:'出電梯右轉，左手邊就是我們，\n對面是甕仔麵。',lOn:true,lName:'肉桂捲',lNote:'',gfs:1,gw:0.42,galign:'start',leader:'curve',mark:'A',anchor:null,lColor:'#c0392b',lw:0.9,bend:0.35,arrow:true},compass:{on:true,size:14,x:null,y:null}},
+    layout:{panel:{on:true,side:'left',w:78,color:'#e8d9bf'},callout:{on:true,x:null,y:null,w:null,h:null,fs:3.2,title:'老街陶館 2F',shop:'仙道木雕坊',rest:'甕仔麵',restNote:'推薦・周二公休',elev:'電梯',guide:'出電梯右轉，左手邊就是我們，\n對面是甕仔麵。',lOn:true,lName:'肉桂捲',lNote:'',gfs:1,gw:0.42,galign:'start',leader:'curve',mark:'A',anchor:null,lColor:'#c0392b',lw:0.9,bend:0.35,arrow:true},compass:{on:true,size:14,x:null,y:null},title:{on:true,text:'鶯歌散步地圖',sub:'',fs:9,color:'#4a3424',bg:true,x:null,y:null},credit:{on:true,text:'地圖資料 © OpenStreetMap contributors\nopenstreetmap.org/copyright｜{日期}更新',fs:2,fmt:'ym',date:'',x:null,y:null}},
     zones:defaultZones(),
     stationCfg:{},stationStyle:{size:1.25,zhan:true,en:false,ref:true},
     outGuides:defaultGuides(),
@@ -421,6 +434,19 @@ function bboxLocal(){if(!S.bbox)return null;const [s,w,n,e]=S.bbox;const a=proj(
 function normName(n){return (n||'').replace(/[（(][^）)]*[）)]/g,'').trim()}
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`}
+function ymd(d){d=d||new Date();const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`}
+function outName(type,ext){ // mapmaker_YYYYMMDD_N[_type].ext ; N counts per date+type+ext
+  const d=ymd(),key=`${d}_${type}.${ext}`;let ls={};try{ls=JSON.parse(localStorage.getItem('mapmaker_outseq')||'{}')}catch(e){}
+  S.outSeq=S.outSeq||{};const n=Math.max(ls[key]||0,S.outSeq[key]||0)+1;ls[key]=n;S.outSeq[key]=n;try{localStorage.setItem('mapmaker_outseq',JSON.stringify(ls))}catch(e){}
+  return `mapmaker_${d}_${n}${type?'_'+type:''}.${ext}`}
+let dirHandle=null;
+async function ensureDir(ask){if(!dirHandle)return false;try{let st=await dirHandle.queryPermission({mode:'readwrite'});if(st!=='granted'&&ask)st=await dirHandle.requestPermission({mode:'readwrite'});return st==='granted'}catch(e){return false}}
+async function saveOut(blob,name,doneMsg){
+  if(dirHandle&&await ensureDir(true)){try{const fh=await dirHandle.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();msg((doneMsg||'已儲存')+'：'+dirHandle.name+'\\'+name);return}catch(e){console.warn(e);msg('寫入資料夾失敗，改用下載：'+e.message,true)}}
+  download(blob,name);msg((doneMsg||'已輸出')+'：'+name)}
+function updDirBtn(){const b=$('bDir');if(!b)return;b.textContent=dirHandle?'📁 '+dirHandle.name:'📁 選擇存檔資料夾';b.title=dirHandle?'存檔會直接寫進這個資料夾；點一下可以換資料夾':'選一個資料夾，之後專案檔與輸出都直接存進去'}
+async function pickDir(){if(!window.showDirectoryPicker){alert('這個瀏覽器不支援直接寫入資料夾，請用 Chrome 或 Edge 電腦版。\n目前會照常用下載的方式存檔。');return}
+  try{const h=await window.showDirectoryPicker({id:'mapmaker',mode:'readwrite'});dirHandle=h;try{await idbSet('dirHandle',h)}catch(e){}updDirBtn();msg('存檔資料夾：'+h.name+'（之後存檔都會直接寫進這裡）')}catch(e){if(e.name!=='AbortError')msg('無法使用這個資料夾：'+e.message,true)}}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 
 // ---------- undo ----------
@@ -895,6 +921,8 @@ svg.addEventListener('pointerdown',e=>{
     const ab=cl('[data-ab]');if(ab){const a=arrowById(ab.dataset.ab);selectArrow(a.id);drag={type:'arrowMove',a,w0:w,o0:[a.x,a.y]};return}
     const og=cl('[data-og]');if(og){const it=S.outGuides.items[+og.dataset.og];drag={type:'og',it,w0:w,o0:[it.dx||0,it.dy||0]};return}
     const cm=cl('[data-cmp]');if(cm){const d0=compassPos();drag={type:'cmp',w0:w,c0:[d0.x,d0.y]};return}
+    const tt=cl('[data-ttl]');if(tt){const o=L().title,q=titlePos();drag={type:'txtbox',o,w0:w,c0:[q.x,q.y],rv:'ttlBox'};return}
+    const cr=cl('[data-cr]');if(cr){const o=L().credit,q=creditPos();drag={type:'txtbox',o,w0:w,c0:[q.x,q.y],rv:'crBox'};return}
     if(mode==='arrow'){drag={type:'arrowNew',w0:w,sx:e.clientX,sy:e.clientY};return}}
   if(mode==='layout'){const co=e.target.closest&&e.target.closest('[data-co]');if(co){const c=L().callout;drag={type:co.dataset.co==='resize'?'coResize':'coMove',w0:w,c0:{...c}};return}}
   if(mode==='zone'){if(zoneEdit){zoneClick(w);return}const zl=e.target.closest&&e.target.closest('[data-zl]');if(zl){const z=zoneById(zl.dataset.zl);selectZone(z.id);drag={type:'zoneLbl',z,w0:w,o0:[z.ldx||0,z.ldy||0]};return}}
@@ -926,6 +954,7 @@ svg.addEventListener('pointermove',e=>{
   if(drag.type==='arrowNew'||drag.type==='stkNew')return;
   if(drag.type==='stkMove'){const u=upm();drag.k.x=drag.o0[0]+(w[0]-drag.w0[0])/u;drag.k.y=drag.o0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='stkHandle'){const P=pgMM();const mx=(w[0]-P.f.x)/P.u,my=(w[1]-P.f.y)/P.u;const k=drag.k;const d=Math.hypot(mx-k.x,my-k.y);k.size=Math.max(5,Math.min(80,Math.round(d*1.4142*2)/2));k.rot=Math.round(Math.atan2(my-k.y,mx-k.x)*180/Math.PI-45);drag.moved=true;syncStickerPanel();refresh();return}
+  if(drag.type==='txtbox'){const u=upm();drag.o.x=drag.c0[0]+(w[0]-drag.w0[0])/u;drag.o.y=drag.c0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='og'){const u=upm();const it=drag.it;it.dx=drag.o0[0]+(w[0]-drag.w0[0])/u;it.dy=drag.o0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='cmp'){const u=upm();const c=L().compass;c.x=drag.c0[0]+(w[0]-drag.w0[0])/u;c.y=drag.c0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='lbl'){const l=lastGeom&&lastGeom.labels.find(x=>x.key===drag.key);if(l){const s=projectS(l.li,w);setLbl(drag.key,'t',Math.max(0,Math.min(1,s/l.li.L)));drag.moved=Math.hypot(w[0]-drag.w0[0],w[1]-drag.w0[1])*view.s>3||drag.moved;refresh()}return}
@@ -950,6 +979,7 @@ svg.addEventListener('pointerup',e=>{
   if(d.type==='stkNew'){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5)addStickerAt(toWorld(e));return}
   if(d.type==='arrowNew'){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5)addArrowAt(toWorld(e));return}
   if(d.type==='zoneLbl'){if(d.moved)commit();reveal('zonePanel');refresh();return}
+  if(d.type==='txtbox'){if(d.moved)commit();else reveal(d.rv);refresh();return}
   if(d.type==='cmp'){if(d.moved)commit();else reveal('cmpOn');refresh();return}
   if(d.type==='og'){if(d.moved)commit();else reveal('ogBox');refresh();return}
   if(d.type==='lbl'){if(d.moved)commit();else{selectLbl(d.key);reveal('lblPanel')}refresh();return}
@@ -976,7 +1006,7 @@ svg.addEventListener('pointerup',e=>{
     refresh();return}
   if(d.type==='node'||d.type==='move'||d.type==='resize'){if(d.moved){commit();updStats()}refresh();return}
 });
-svg.addEventListener('dblclick',e=>{const zl=e.target.closest&&e.target.closest('[data-zl]');if(mode==='zone'&&zl){const z=zoneById(zl.dataset.zl);if(z){z.ldx=z.ldy=0;commit();refresh()}return}const as=e.target.closest&&e.target.closest('[data-as]');if(as){const a=arrowById(as.dataset.as);if(a){a.tdx=a.tdy=0;commit();refresh()}return}const og=e.target.closest&&e.target.closest('[data-og]');if((mode==='layout'||mode==='poi'||mode==='arrow')&&og){const it=S.outGuides.items[+og.dataset.og];it.dx=it.dy=0;commit();refresh();return}const cm=e.target.closest&&e.target.closest('[data-cmp]');if((mode==='layout'||mode==='poi'||mode==='arrow')&&cm){L().compass.x=L().compass.y=null;commit();refresh();return}const lb=e.target.closest&&e.target.closest('[data-lb]');if(mode==='label'&&lb){setLbl(lb.dataset.lb,'t',null);commit();refresh();return}const ic=e.target.closest&&e.target.closest('[data-p]');if(mode==='poi'&&ic){const p=poiById(ic.dataset.p);if(p){p.dx=p.dy=0;p.lx=p.ly=null;commit();refresh()}return}if(mode==='node'&&e.target.dataset&&e.target.dataset.n){delete S.offsets[S.simplify.mode][e.target.dataset.n];commit();refresh()}});
+svg.addEventListener('dblclick',e=>{const zl=e.target.closest&&e.target.closest('[data-zl]');if(mode==='zone'&&zl){const z=zoneById(zl.dataset.zl);if(z){z.ldx=z.ldy=0;commit();refresh()}return}const as=e.target.closest&&e.target.closest('[data-as]');if(as){const a=arrowById(as.dataset.as);if(a){a.tdx=a.tdy=0;commit();refresh()}return}const og=e.target.closest&&e.target.closest('[data-og]');if((mode==='layout'||mode==='poi'||mode==='arrow')&&og){const it=S.outGuides.items[+og.dataset.og];it.dx=it.dy=0;commit();refresh();return}const tb=e.target.closest&&e.target.closest('[data-ttl],[data-cr]');if((mode==='layout'||mode==='poi'||mode==='arrow')&&tb){const o=tb.dataset.ttl?L().title:L().credit;o.x=o.y=null;commit();refresh();return}const cm=e.target.closest&&e.target.closest('[data-cmp]');if((mode==='layout'||mode==='poi'||mode==='arrow')&&cm){L().compass.x=L().compass.y=null;commit();refresh();return}const lb=e.target.closest&&e.target.closest('[data-lb]');if(mode==='label'&&lb){setLbl(lb.dataset.lb,'t',null);commit();refresh();return}const ic=e.target.closest&&e.target.closest('[data-p]');if(mode==='poi'&&ic){const p=poiById(ic.dataset.p);if(p){p.dx=p.dy=0;p.lx=p.ly=null;commit();refresh()}return}if(mode==='node'&&e.target.dataset&&e.target.dataset.n){delete S.offsets[S.simplify.mode][e.target.dataset.n];commit();refresh()}});
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
   if(e.code==='Space'){spaceDown=true;e.preventDefault()}
@@ -998,7 +1028,7 @@ $('roadList').addEventListener('click',e=>{if(e.target.classList.contains('nm'))
 $('qRoad').oninput=renderRoadList;
 $('bRoadsOut').onclick=()=>{const o={app:'mapmaker-roads',ver:APP.ver,savedAt:new Date().toISOString(),maxLevel:S.maxLevel,groupState:S.groupState,groupWidth:S.groupWidth,wayState:S.wayState};
   const n=Object.keys(S.groupState).length+Object.keys(S.groupWidth).length;if(!n&&!Object.keys(S.wayState).length){msg('目前沒有手動挑選的道路',true);return}
-  download(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),`mapmaker_roads_${stamp()}.json`);msg('挑選設定已匯出')};
+  saveOut(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),outName('roads','json'),'挑選設定已匯出')};
 $('bRoadsIn').onclick=()=>$('fRoads').click();
 $('fRoads').onchange=async()=>{const f=$('fRoads').files[0];if(!f)return;$('fRoads').value='';
   try{const o=JSON.parse(await f.text());if(o.app!=='mapmaker-roads')throw new Error('不是道路挑選設定檔');
@@ -1027,6 +1057,8 @@ bindRange('tileOp',()=>S.tileOp,x=>{S.tileOp=x;renderTiles()},x=>Math.round(x*10
 bindRange('lpW',()=>S.layout.panel.w,x=>{S.layout.panel.w=x},x=>x+' mm');
 bindRange('stSize',()=>S.stationStyle.size,x=>S.stationStyle.size=x,x=>'×'+x.toFixed(2));
 bindRange('ogFs',()=>S.outGuides.fs,x=>S.outGuides.fs=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
+bindRange('ttFs',()=>S.layout.title.fs,x=>S.layout.title.fs=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
+bindRange('crFs',()=>S.layout.credit.fs,x=>S.layout.credit.fs=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
 bindRange('cmpSize',()=>S.layout.compass.size,x=>S.layout.compass.size=x,x=>x+' mm');
 bindRange('coGfs',()=>S.layout.callout.gfs||1,x=>S.layout.callout.gfs=x,x=>'×'+x.toFixed(2));
 bindRange('coGw',()=>S.layout.callout.gw||0.42,x=>S.layout.callout.gw=x,x=>Math.round(x*100)+'%');
@@ -1128,18 +1160,18 @@ function exportSVGString(px){
   const wh=px?`width="${PAGE.pxW}" height="${PAGE.pxH}"`:`width="${PAGE.bw}mm" height="${PAGE.bh}mm"`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" ${wh}>\n<!-- ${APP.name} v${APP.ver} / 地圖資料 © OpenStreetMap contributors (ODbL) -->\n${body}\n</svg>`;
 }
-$('bSvg').onclick=()=>{const s=exportSVGString(false);if(!s){msg('請先載入資料',true);return}download(new Blob([s],{type:'image/svg+xml'}),`mapmaker_base_${stamp()}.svg`);msg('SVG 已輸出')};
+$('bSvg').onclick=()=>{const s=exportSVGString(false);if(!s){msg('請先載入資料',true);return}saveOut(new Blob([s],{type:'image/svg+xml'}),outName('base','svg'),'SVG 已輸出')};
 $('bPng').onclick=()=>{const s=exportSVGString(true);if(!s){msg('請先載入資料',true);return}busy(true,'產生 PNG 中…');
   const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
   img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=S.style.bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    c.toBlob(b=>{busy(false);download(b,`mapmaker_base_${stamp()}.png`);msg('PNG 已輸出（3579×2551，含出血）')},'image/png')};
+    c.toBlob(b=>{busy(false);saveOut(b,outName('base','png'),'PNG 已輸出（3579×2551，含出血）')},'image/png')};
   img.onerror=()=>{busy(false);msg('PNG 產生失敗',true)};img.src=url};
 
 // ---------- project ----------
-function saveProject(){S.savedAt=new Date().toISOString();download(new Blob([JSON.stringify(S)],{type:'application/json'}),`mapmaker_project_${stamp()}.json`);msg('專案已儲存（下載的 .json 檔）')}
+function saveProject(){S.savedAt=new Date().toISOString();const nm=outName('project','json');saveOut(new Blob([JSON.stringify(S)],{type:'application/json'}),nm,'專案已儲存')}
 function loadProject(obj){
   if(!obj||obj.app!=='mapmaker')throw new Error('不是地圖製作的專案檔');
-  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.labelStyle=Object.assign(defaultState().labelStyle,obj.labelStyle||{});S.labels=obj.labels||{};{const dl=defaultState().layout;const ol=obj.layout||{};S.layout={panel:Object.assign(dl.panel,ol.panel||{}),callout:Object.assign(dl.callout,ol.callout||{}),compass:Object.assign(dl.compass,ol.compass||{})}}if(!Array.isArray(S.zones))S.zones=defaultZones();S.stationCfg=obj.stationCfg||{};S.arrows=Array.isArray(obj.arrows)?obj.arrows:[];S.stickers=Array.isArray(obj.stickers)?obj.stickers:[];S.stationStyle=Object.assign(defaultState().stationStyle,obj.stationStyle||{});{const dg=defaultGuides();const og=obj.outGuides||{};S.outGuides=Object.assign(dg,og,{items:Array.isArray(og.items)?og.items:dg.items})}S.pois=obj.pois||[];S.pois.forEach(p=>{if(p.wc===undefined)p.wc=/^(老街陶館|鶯歌光點美學館)$/.test(p.name||'')});S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
+  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.labelStyle=Object.assign(defaultState().labelStyle,obj.labelStyle||{});S.labels=obj.labels||{};{const dl=defaultState().layout;const ol=obj.layout||{};S.layout={panel:Object.assign(dl.panel,ol.panel||{}),callout:Object.assign(dl.callout,ol.callout||{}),compass:Object.assign(dl.compass,ol.compass||{}),title:Object.assign(dl.title,ol.title||{}),credit:Object.assign(dl.credit,ol.credit||{})}}if(!Array.isArray(S.zones))S.zones=defaultZones();S.stationCfg=obj.stationCfg||{};S.arrows=Array.isArray(obj.arrows)?obj.arrows:[];S.stickers=Array.isArray(obj.stickers)?obj.stickers:[];S.stationStyle=Object.assign(defaultState().stationStyle,obj.stationStyle||{});{const dg=defaultGuides();const og=obj.outGuides||{};S.outGuides=Object.assign(dg,og,{items:Array.isArray(og.items)?og.items:dg.items})}S.pois=obj.pois||[];S.pois.forEach(p=>{if(p.wc===undefined)p.wc=/^(老街陶館|鶯歌光點美學館)$/.test(p.name||'')});S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
   featuresFor=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
 }
 $('bSave').onclick=saveProject;
@@ -1147,6 +1179,8 @@ $('bOpen').onclick=()=>$('fProject').click();
 $('fProject').onchange=async()=>{const f=$('fProject').files[0];if(!f)return;$('fProject').value='';try{loadProject(JSON.parse(await f.text()));scheduleSave();msg('已開啟專案：'+f.name)}catch(e){msg('開啟失敗：'+e.message,true)}};
 $('bNew').onclick=()=>{if(!confirm('開新專案？目前的進度若未儲存將會遺失（自動暫存也會被覆蓋）。'))return;S=defaultState();featuresFor=null;F=null;selKey=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();scheduleSave();initView();msg('已開新專案')};
 $('bGray').onclick=()=>{const on=!$('bGray').classList.contains('on');$('bGray').classList.toggle('on',on);svg.style.filter=on?'grayscale(1)':'';$('bGray').textContent=on?'灰階預覽：開':'灰階預覽';msg(on?'灰階預覽中：模擬黑白印表機的效果（只影響畫面，不影響輸出）':'已回到彩色')};
+$('bDir').onclick=pickDir;
+(async()=>{try{const h=await idbGet('dirHandle');if(h){dirHandle=h;updDirBtn()}}catch(e){}})();
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 
 // ---------- init ----------
@@ -1356,7 +1390,7 @@ function autoPlaceLabels(){
   for(const l of g.labels||[])for(const c of l.chars)fixed.push([c.x-l.zs*0.5,c.y-l.zs*0.5,c.x+l.zs*0.5,c.y+l.zs*0.5]);
   const icons=items.map(it=>{const gg=poiGeom(it.p,it.pos);return [it.pos[0]-gg.r,it.pos[1]-gg.r,it.pos[0]+gg.r,it.pos[1]+gg.r]});
   const P=(typeof pgMM==='function')?pgMM():null;const avoid=[];
-  if(P&&S.layout){const pr=panelRect();if(pr)avoid.push([P.X(pr.x),P.Y(pr.y),P.X(pr.x+pr.w),P.Y(pr.y+pr.h)]);const c=S.layout.callout;if(c&&c.on&&c.x!=null)avoid.push([P.X(c.x),P.Y(c.y),P.X(c.x+c.w),P.Y(c.y+c.h)]);const cp=S.layout.compass;if(cp&&cp.on){const q=compassPos();avoid.push([P.X(q.x),P.Y(q.y),P.X(q.x+cp.size),P.Y(q.y+cp.size*1.25)])}for(const b of (lastGuideBoxes||[]))avoid.push(b);for(const b of (lastArrowBoxes||[]))avoid.push(b);for(const b of (lastStickerBoxes||[]))avoid.push(b);
+  if(P&&S.layout){const pr=panelRect();if(pr)avoid.push([P.X(pr.x),P.Y(pr.y),P.X(pr.x+pr.w),P.Y(pr.y+pr.h)]);const c=S.layout.callout;if(c&&c.on&&c.x!=null)avoid.push([P.X(c.x),P.Y(c.y),P.X(c.x+c.w),P.Y(c.y+c.h)]);const cp=S.layout.compass;if(cp&&cp.on){const q=compassPos();avoid.push([P.X(q.x),P.Y(q.y),P.X(q.x+cp.size),P.Y(q.y+cp.size*1.25)])}for(const b of (lastGuideBoxes||[]))avoid.push(b);for(const b of (lastArrowBoxes||[]))avoid.push(b);for(const b of (lastStickerBoxes||[]))avoid.push(b);for(const b of (lastTextBoxes||[]))avoid.push(b);
     const B=PAGE.bleed+4,W=PAGE.bw,Hh=PAGE.bh,BIG=1e7;avoid.push([P.X(-50),P.Y(-50),P.X(B),P.Y(Hh+50)],[P.X(W-B),P.Y(-50),P.X(W+50),P.Y(Hh+50)],[P.X(-50),P.Y(-50),P.X(W+50),P.Y(B)],[P.X(-50),P.Y(Hh-B),P.X(W+50),P.Y(Hh+50)])}
   const placed=[];const order=items.map((it,i)=>i).sort((a,b)=>{const pa=items[a].p,pb=items[b].p;const ka=(pa.mine?0:pa.station?1:(CATS[pa.cat]||{}).size?2:3),kb=(pb.mine?0:pb.station?1:(CATS[pb.cat]||{}).size?2:3);return ka-kb});
   for(const i of order){const it=items[i];if(it.p.lx!=null)placed.push(poiGeom(it.p,it.pos).box)}
@@ -1488,7 +1522,7 @@ function initPoiUI(){
   $('pCat').onchange=()=>{upd('cat',$('pCat').value);showPoi()};
   $('pMine').onchange=()=>upd('mine',$('pMine').checked);$('pRec').onchange=()=>upd('rec',$('pRec').checked);$('pHide').onchange=()=>upd('hidden',$('pHide').checked);$('pVerify').onchange=()=>upd('verify',$('pVerify').checked);$('pWc').onchange=()=>upd('wc',$('pWc').checked);
   $('bDraftPois').onclick=()=>{const n=importPois(DRAFT_POIS);commit();refreshAll();const v=(S.pois||[]).filter(p=>p.verify).length;msg(`已載入 ${n} 個草稿店家${v?`，其中 ${v} 個位置待確認（清單標 ⚠）`:''}`)};
-  $('bPoisOut').onclick=()=>{if(!(S.pois||[]).length){msg('目前沒有景點',true);return}const o={app:'mapmaker-pois',ver:APP.ver,pois:S.pois.map(p=>({name:p.name,cat:p.cat,lat:p.lat,lon:p.lon,note:p.note||'',mine:!!p.mine,rec:!!p.rec,hidden:!!p.hidden,verify:!!p.verify,wc:!!p.wc,glyph:p.glyph,color:p.color,isz:p.isz,fsz:p.fsz,illu:p.illu,illuSize:p.illuSize,illuBadge:p.illuBadge,osm:p.osm||undefined}))};download(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),`mapmaker_pois_${stamp()}.json`);msg('景點清單已匯出')};
+  $('bPoisOut').onclick=()=>{if(!(S.pois||[]).length){msg('目前沒有景點',true);return}const o={app:'mapmaker-pois',ver:APP.ver,pois:S.pois.map(p=>({name:p.name,cat:p.cat,lat:p.lat,lon:p.lon,note:p.note||'',mine:!!p.mine,rec:!!p.rec,hidden:!!p.hidden,verify:!!p.verify,wc:!!p.wc,glyph:p.glyph,color:p.color,isz:p.isz,fsz:p.fsz,illu:p.illu,illuSize:p.illuSize,illuBadge:p.illuBadge,osm:p.osm||undefined}))};saveOut(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),outName('pois','json'),'景點清單已匯出');msg('景點清單已匯出')};
   $('bPoisIn').onclick=()=>$('fPois').click();
   $('fPois').onchange=async()=>{const f=$('fPois').files[0];if(!f)return;$('fPois').value='';try{const o=JSON.parse(await f.text());if(o.app!=='mapmaker-pois'||!Array.isArray(o.pois))throw new Error('不是景點清單檔');const n=importPois(o.pois);commit();refreshAll();msg(`已匯入 ${n} 個景點（同名的已略過）`)}catch(e){msg('匯入失敗：'+e.message,true)}};
   $('stList').onclick=e=>{const r=e.target.closest('.rl');if(r&&r.dataset.id){selectPoi(r.dataset.id);if(mode!=='poi')setMode('poi')}};
@@ -1507,7 +1541,7 @@ function initPoiUI(){
   document.querySelectorAll('#poiPanel [data-side]').forEach(b=>b.onclick=()=>{const p=poiById(poiSel);if(!p)return;p.side=b.dataset.side;p.lx=p.ly=null;commit();refresh()});
   $('bAutoLbl').onclick=()=>{const n=autoPlaceLabels();commit();refresh();setTimeout(()=>{const g=computeGeom({forceFish:true,noHidden:true});msg(`已調整 ${n||0} 個文字位置；仍有重疊：${countPoiOverlaps(g)} 個（可用「文字位置」或拖曳處理）`)},50)};
   $('bClearLbl').onclick=()=>{if(!confirm('清除所有景點手動拖曳過的文字位置？'))return;(S.pois||[]).forEach(p=>{p.lx=p.ly=null});commit();refresh()};
-  $('bPreviewPng').onclick=()=>{const s=exportPreviewString();if(!s){msg('請先載入資料',true);return}svgToPng(s,`mapmaker_preview_${stamp()}.png`,'成品預覽 PNG 已輸出')};
+  $('bPreviewPng').onclick=()=>{const s=exportPreviewString();if(!s){msg('請先載入資料',true);return}svgToPng(s,outName('preview','png'),'成品預覽 PNG 已輸出')};
 }
 function exportPreviewString(){
   const f=frameRect();if(!f||!S.osm)return null;
@@ -1516,7 +1550,7 @@ function exportPreviewString(){
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" width="${PAGE.pxW}" height="${PAGE.pxH}">${body}</svg>`;
 }
 function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
-  img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=S.style.bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>{busy(false);download(b,name);msg(doneMsg)},'image/png')};
+  img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=S.style.bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>{busy(false);saveOut(b,name,doneMsg)},'image/png')};
   img.onerror=()=>{busy(false);msg('PNG 產生失敗',true)};img.src=url}
 
 // ---------- road labels ----------
@@ -1920,6 +1954,32 @@ function initStickerUI(){
   $('bStkDel').onclick=()=>{const k=cur();if(!k)return;S.stickers=S.stickers.filter(x=>x!==k);stickerSel=null;commit();renderStickerList();refresh()};
 }
 
+// ---------- title & credit ----------
+let lastTextBoxes=[];
+function titleMetrics(){const t=L().title;const fs=t.fs||9,ss=fs*0.42;const w=Math.max(txtW(t.text||'',fs),t.sub?txtW(t.sub,ss):0)+fs*0.9;const h=fs*1.3+(t.sub?ss*1.4:0)+fs*0.35;return {fs,ss,w,h}}
+function titlePos(){const t=L().title;if(t.x!=null)return {x:t.x,y:t.y};const A=mapAreaMM();return {x:Math.max(A.x0+6,PAGE.bleed+8),y:PAGE.bleed+7}}
+function creditLines(){const c=L().credit;let d;if(c.date&&c.date.trim())d=c.date.trim();else{const n=new Date();d=c.fmt==='ymd'?`${n.getFullYear()}.${String(n.getMonth()+1).padStart(2,'0')}.${String(n.getDate()).padStart(2,'0')}`:`${n.getFullYear()} 年 ${n.getMonth()+1} 月`}
+  return String(c.text||'').replace(/\{日期\}/g,d+' ').replace(/ 更新/,' 更新').split('\n')}
+function creditMetrics(){const c=L().credit;const fs=c.fs||2;const ls=creditLines();const w=Math.max(...ls.map(l=>txtW(l,fs)))+fs*0.6;const h=ls.length*fs*1.3+fs*0.3;return {fs,ls,w,h}}
+function creditPos(){const c=L().credit;if(c.x!=null)return {x:c.x,y:c.y};const A=mapAreaMM(),m=creditMetrics();const M=PAGE.bleed+5.5;return {x:Math.min(A.x1,PAGE.bw-M)-m.w,y:Math.min(A.y1,PAGE.bh-M)-m.h}}
+function titleSVG(P,interactive){
+  const t=L().title;lastTextBoxes=[];if(!t||!t.on||!t.text)return '';const m=titleMetrics(),q=titlePos(),u=P.u;const X=P.X(q.x),Y=P.Y(q.y);lastTextBoxes.push([X,Y,X+m.w*u,Y+m.h*u]);
+  let h=`<g${interactive?' data-ttl="1" pointer-events="visiblePainted" style="cursor:move"':''} font-family="${POI_FONT}">`;
+  if(t.bg!==false)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(m.w*u)}" height="${f1(m.h*u)}" rx="${f1(m.fs*0.3*u)}" fill="#fffaf0" fill-opacity=".9" stroke="#b9a58c" stroke-width="${f1(0.35*u)}"/>`;
+  else if(interactive)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(m.w*u)}" height="${f1(m.h*u)}" fill="transparent"/>`;
+  const halo=t.bg===false?` paint-order="stroke" stroke="#fff" stroke-width="${f1(m.fs*0.22*u)}" stroke-linejoin="round"`:'';
+  h+=`<text x="${f1(X+m.fs*0.45*u)}" y="${f1(Y+(m.fs*0.18+m.fs*0.95)*u)}" font-size="${f1(m.fs*u)}" font-weight="900" fill="${t.color||'#4a3424'}" letter-spacing="${f1(m.fs*0.04*u)}"${halo}>${esc(t.text)}</text>`;
+  if(t.sub)h+=`<text x="${f1(X+m.fs*0.45*u)}" y="${f1(Y+(m.fs*1.3+m.ss*1.05)*u)}" font-size="${f1(m.ss*u)}" font-weight="600" fill="${t.color||'#4a3424'}"${halo}>${esc(t.sub)}</text>`;
+  return h+'</g>';
+}
+function creditSVG(P,interactive){
+  const c=L().credit;if(!c||!c.on||!String(c.text||'').trim())return '';const m=creditMetrics(),q=creditPos(),u=P.u;const X=P.X(q.x),Y=P.Y(q.y);lastTextBoxes.push([X,Y,X+m.w*u,Y+m.h*u]);
+  let h=`<g${interactive?' data-cr="1" pointer-events="visiblePainted" style="cursor:move"':''} font-family="${POI_FONT}">`;
+  if(interactive)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(m.w*u)}" height="${f1(m.h*u)}" fill="transparent"/>`;
+  m.ls.forEach((l,i)=>{h+=`<text x="${f1(X+(m.w-m.fs*0.3)*u)}" y="${f1(Y+(m.fs*0.15+(i+0.85)*m.fs*1.3)*u)}" text-anchor="end" font-size="${f1(m.fs*u)}" fill="#6e6458" paint-order="stroke" stroke="#fff" stroke-width="${f1(m.fs*0.28*u)}" stroke-linejoin="round">${esc(l)}</text>`});
+  return h+'</g>';
+}
+
 function L(){return S.layout}
 function pgMM(){const f=frameRect();if(!f)return null;const u=f.w/PAGE.bw;return {f,u,X:mm=>f.x+mm*u,Y:mm=>f.y+mm*u}}
 function panelRect(){const l=L().panel;if(!l.on)return null;const w=l.w+PAGE.bleed;if(l.side==='bottom')return {x:0,y:PAGE.bh-w,w:PAGE.bw,h:w};return l.side==='right'?{x:PAGE.bw-w,y:0,w,h:PAGE.bh}:{x:0,y:0,w,h:PAGE.bh}}
@@ -2016,6 +2076,7 @@ function layoutSVG(g,interactive){
   const P=pgMM();if(!P)return '';const l=L();const lite=interactive||mode==='poi'||mode==='arrow';let h=`<g class="layout" font-family="${POI_FONT}"${interactive?'':' pointer-events="none"'}>`;
   const pr=panelRect();if(pr){h+=`<rect x="${P.X(pr.x)}" y="${P.Y(pr.y)}" width="${pr.w*P.u}" height="${pr.h*P.u}" fill="${l.panel.color}"/>`;if(l.panel.side==='bottom'){h+=`<path d="M${P.X(0)} ${P.Y(pr.y)}H${P.X(PAGE.bw)}" stroke="#a8916f" stroke-width="${0.5*P.u}"/>`}else{const ex=l.panel.side==='right'?P.X(pr.x):P.X(pr.x+pr.w);h+=`<path d="M${ex} ${P.Y(0)}V${P.Y(PAGE.bh)}" stroke="#a8916f" stroke-width="${0.5*P.u}"/>`}}
   h+=compassSVG(P,lite);
+  h+=titleSVG(P,lite)+creditSVG(P,lite);
   h+=guidesSVG(g,P,lite);
   const c=l.callout;
   if(c.on){if(c.x==null){Object.assign(c,defaultCallout())}
@@ -2027,6 +2088,7 @@ function layoutSVG(g,interactive){
   return h+'</g>';
 }
 function syncLayoutUI(){const l=L();$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
+  {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
   const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 function initLayoutUI(){
@@ -2038,6 +2100,12 @@ function initLayoutUI(){
   $('coLOn').onchange=()=>{l().callout.lOn=$('coLOn').checked;commit();refresh()};
   $('coGAlign').onchange=()=>{l().callout.galign=$('coGAlign').value;commit();refresh()};
   initGuideUI();
+  const tt=()=>l().title,cr=()=>l().credit;
+  $('ttOn').onchange=()=>{tt().on=$('ttOn').checked;commit();refresh()};$('ttBg').onchange=()=>{tt().bg=$('ttBg').checked;commit();refresh()};
+  for(const [id,k] of [['ttText','text'],['ttSub','sub'],['ttColor','color']]){$(id).oninput=()=>{tt()[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
+  $('crOn').onchange=()=>{cr().on=$('crOn').checked;commit();refresh()};$('crFmt').onchange=()=>{cr().fmt=$('crFmt').value;commit();refresh()};
+  for(const [id,k] of [['crText','text'],['crDate','date']]){$(id).oninput=()=>{cr()[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
+  $('bTtReset').onclick=()=>{tt().x=tt().y=null;commit();refresh()};$('bCrReset').onclick=()=>{cr().x=cr().y=null;commit();refresh()};
   $('cmpOn').onchange=()=>{l().compass.on=$('cmpOn').checked;commit();refresh()};
   $('bCmpReset').onclick=()=>{l().compass.x=l().compass.y=null;commit();refresh()};
   for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark'],['coLName','lName'],['coLNote','lNote']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
