@@ -1,0 +1,158 @@
+{
+ "app": "mapmaker-pois",
+ "ver": "1.4",
+ "pois": [
+  {
+   "name": "老街陶館",
+   "cat": "taoguan",
+   "lat": 24.9522004,
+   "lon": 121.3480395,
+   "note": "仙道木雕坊在2樓",
+   "mine": true
+  },
+  {
+   "name": "甕仔麵",
+   "cat": "food",
+   "lat": 24.9522004,
+   "lon": 121.3480395,
+   "note": "老街陶館2樓・周二公休",
+   "rec": true,
+   "hidden": true
+  },
+  {
+   "name": "鶯歌陶瓷博物館",
+   "cat": "museum",
+   "lat": 24.9492281,
+   "lon": 121.3520952,
+   "note": ""
+  },
+  {
+   "name": "新北市美術館",
+   "cat": "art",
+   "lat": 24.9525351,
+   "lon": 121.3574905,
+   "note": ""
+  },
+  {
+   "name": "阿婆壽司",
+   "cat": "sushi",
+   "lat": 24.954429,
+   "lon": 121.35222,
+   "note": "24小時營業"
+  },
+  {
+   "name": "鶯歌郵局",
+   "cat": "post",
+   "lat": 24.9537949,
+   "lon": 121.3522682,
+   "note": ""
+  },
+  {
+   "name": "星巴克",
+   "cat": "cafe",
+   "lat": 24.9521743,
+   "lon": 121.3473163,
+   "note": ""
+  },
+  {
+   "name": "鶯歌光點美學館",
+   "cat": "sight",
+   "lat": 24.9517707,
+   "lon": 121.3486522,
+   "note": ""
+  },
+  {
+   "name": "三號公園",
+   "cat": "park",
+   "lat": 24.9526286,
+   "lon": 121.3493209,
+   "note": ""
+  },
+  {
+   "name": "古鐘樓公園",
+   "cat": "park",
+   "lat": 24.9518261,
+   "lon": 121.3534415,
+   "note": "很高的溜滑梯"
+  },
+  {
+   "name": "鶯歌國小",
+   "cat": "school",
+   "lat": 24.9516302,
+   "lon": 121.3458361,
+   "note": ""
+  },
+  {
+   "name": "八條壽司",
+   "cat": "sushi",
+   "lat": 24.9552,
+   "lon": 121.3465,
+   "note": "周一公休",
+   "verify": true
+  },
+  {
+   "name": "晶業越南料理",
+   "cat": "food",
+   "lat": 24.9552,
+   "lon": 121.3475,
+   "note": "",
+   "verify": true
+  },
+  {
+   "name": "章記包子",
+   "cat": "food",
+   "lat": 24.9547,
+   "lon": 121.3531,
+   "note": "",
+   "verify": true
+  },
+  {
+   "name": "喝茶天",
+   "cat": "food",
+   "lat": 24.95195,
+   "lon": 121.34905,
+   "note": "",
+   "verify": true
+  },
+  {
+   "name": "厚道飲食店",
+   "cat": "food",
+   "lat": 24.951,
+   "lon": 121.3476,
+   "note": "",
+   "verify": true
+  },
+  {
+   "name": "日利素食",
+   "cat": "food",
+   "lat": 24.9503,
+   "lon": 121.3447,
+   "note": "周一公休",
+   "verify": true
+  },
+  {
+   "name": "7-ELEVEN",
+   "cat": "conv",
+   "lat": 24.95125,
+   "lon": 121.34745,
+   "note": "",
+   "verify": true
+  },
+  {
+   "name": "全家",
+   "cat": "conv",
+   "lat": 24.9539,
+   "lon": 121.3461,
+   "note": "",
+   "verify": true
+  },
+  {
+   "name": "鐵橋（拍火車／夕陽）",
+   "cat": "sight",
+   "lat": 24.9502,
+   "lon": 121.3478,
+   "note": "",
+   "verify": true
+  }
+ ]
+}
