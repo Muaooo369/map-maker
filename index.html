@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.13</title>
+<title>地圖製作 v2.13.1</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.13</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.13.1</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -396,7 +396,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.13',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.13.1',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1674,7 +1674,7 @@ function coVal(c,f,d){return c[f]!=null?c[f]:d}
 function trItems(){const out=[];const add=(key,zh,grp,base)=>{if(zh!=null&&String(zh).trim()!=='')out.push({key,zh:String(zh),grp,base})};
   const t=L().title;if(t&&t.on){add('title',t.text,'other');add('title:sub',t.sub,'other')}
   if(F)for(const key in F.groups){const g=F.groups[key];if(!lblShown(g)||!g.ways.some(isVisible))continue;const c=lblCfg(key);add('road:'+key,(c.zh!=null&&c.zh!=='')?c.zh:g.name,'road',g.name)}
-  for(const p of S.pois||[]){if(p.hidden)continue;add('poi:'+p.id+':name',p.name,'poi');add('poi:'+p.id+':note',p.note,'poi')}
+  for(const p of S.pois||[]){if(p.hidden)continue;add('poi:'+p.id+':name',p.name,'poi');add('poi:'+p.id+':note',p.note,'poi');if(out.length&&out[out.length-1].key==='poi:'+p.id+':note')out[out.length-1].ctx=String(p.name||'').replace(/\n/g,'')+'｜備註'}
   for(const st of (S.osm&&S.osm.stations)||[]){const c=stationCfgOf(st),si=stationInfo(st);add('st:'+st.id,(c.zh!=null&&c.zh!=='')?c.zh:si.label,'other')}
   for(const z of S.zones||[])if(z.on!==false&&z.lbl!==false)add('zone:'+z.id,z.name,'other');
   const c=L().callout;if(c&&c.on)for(const [f,d] of CO_TR_FIELDS)add('co:'+f,coVal(c,f,d),'other');
@@ -1731,6 +1731,7 @@ const TR_SUGGEST={
  '台北大學站':["Nat'l Taipei Univ.",'台北大学駅'],'永吉公園站':['Yongji Park','永吉公園駅'],'往三峽老街':['To Sanxia Old Street','三峡老街方面'],'1月底花季':['Flowers in late Jan.','1月下旬は花見'],
  '捷運 {n} 站':['MRT {n} stops','MRT {n}駅'],'往三峽':['To Sanxia','三峡方面'],'台鐵鶯歌站':['Yingge Station (TRA)','台湾鉄道 鶯歌駅'],'陶瓷老街站':['Taoci Old Street','陶瓷老街駅'],'鶯歌車站':['Yingge Station','鶯歌駅']};
 function trSuggest(it,L){const zh=it.zh;const k=zh.replace(/\n/g,'');const ix=L==='en'?0:L==='ja'?1:-1;if(ix<0)return null;
+  if(/:note$/.test(it.key)){const p=(S.pois||[]).find(q=>'poi:'+q.id+':note'===it.key);if(p&&/素食/.test(p.name||'')){const b=TR_SUGGEST[k]?TR_SUGGEST[k][ix]:null;return (ix===0?'Vegan':'ヴィーガン')+(b?(ix===0?' · ':'・')+b:'')}}
   if(it.base&&TR_SUGGEST[it.base]){const v=TR_SUGGEST[it.base][ix];const rev=t=>[...t].reverse().join('');
     if(ix===1&&it.zh!==it.base&&rev(it.zh)===it.base)return rev(v); // keep the user's reversed character order for upright CJK labels
     return v}
@@ -1753,7 +1754,7 @@ function renderLangList(){const el=$('lgList');if(!el)return;const L=curLang();
   $('lgStat').textContent=`已翻譯 ${done}／${items.length}`;
   const GN={road:'路名',poi:'景點',other:'其他'};
   const show=items.filter(it=>lgFilter==='all'||(lgFilter==='missing'?!(tr[it.key]!=null&&String(tr[it.key]).trim()!==''):it.grp===lgFilter));
-  el.innerHTML=show.map(it=>`<div class="row" style="align-items:flex-start"><span class="stat" style="width:38%;white-space:pre-wrap;word-break:break-all" title="${esc(GN[it.grp])}">${esc(it.zh)}</span><textarea data-k="${esc(it.key)}" rows="1" style="flex:1;min-height:28px" placeholder="（未翻譯：${S.trHide?'不顯示':'顯示中文'}）">${esc(tr[it.key]||'')}</textarea></div>`).join('')||'<div class="rl stat">'+(lgFilter==='missing'?'全部都翻譯好了 🎉':'沒有項目')+'</div>'}
+  el.innerHTML=show.map(it=>`<div class="row" style="align-items:flex-start"><span class="stat" style="width:38%;white-space:pre-wrap;word-break:break-all" title="${esc(GN[it.grp])}">${it.ctx?`<span style="opacity:.65">${esc(it.ctx)}</span>\n`:''}${esc(it.zh)}</span><textarea data-k="${esc(it.key)}" rows="1" style="flex:1;min-height:28px" placeholder="（未翻譯：${S.trHide?'不顯示':'顯示中文'}）">${esc(tr[it.key]||'')}</textarea></div>`).join('')||'<div class="rl stat">'+(lgFilter==='missing'?'全部都翻譯好了 🎉':'沒有項目')+'</div>'}
 function initLangUI(){if(!$('lgSel'))return;
   $('lgSel').onchange=()=>setLang($('lgSel').value);
   $('lgFb').onchange=()=>{S.trHide=$('lgFb').value==='hide';commit();refresh();renderLangList()};
