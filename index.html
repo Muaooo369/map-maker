@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v1.8</title>
+<title>地圖製作 v1.9</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -61,7 +61,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.8</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.9</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -152,8 +152,8 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <textarea id="aiPrompt"></textarea>
 </div></details>
 <details open id="d9"><summary>9. 版面：資訊區與平面圖</summary><div class="sec">
-  <div class="row"><label><input type="checkbox" id="lpOn"> 顯示資訊區</label><select id="lpSide"><option value="left">左側</option><option value="right">右側</option></select><input type="color" id="lpColor" title="資訊區底色"></div>
-  <div class="row"><label>資訊區寬 mm</label><input type="range" id="lpW" min="45" max="120" step="1"><span class="val" id="lpWV"></span></div>
+  <div class="row"><label><input type="checkbox" id="lpOn"> 顯示資訊區</label><select id="lpSide"><option value="left">左側</option><option value="right">右側</option><option value="bottom">下方</option></select><input type="color" id="lpColor" title="資訊區底色"></div>
+  <div class="row"><label id="lpWLabel">資訊區寬 mm</label><input type="range" id="lpW" min="30" max="120" step="1"><span class="val" id="lpWV"></span></div>
   <div class="hint">資訊區底色會延伸到出血邊。工具列「🗂 版面」可以拖曳平面圖說明框、拖曳右下角圓點縮放。</div>
   <div class="row"><label><input type="checkbox" id="coOn"> 二樓平面圖說明框</label><button id="bCoReset">放回資訊區</button></div>
   <div class="row"><label>標題</label><input type="text" id="coTitle" style="flex:1"></div>
@@ -251,7 +251,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'1.8',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'1.9',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1346,8 +1346,8 @@ function initLblUI(){
 // ---------- layout layer ----------
 function L(){return S.layout}
 function pgMM(){const f=frameRect();if(!f)return null;const u=f.w/PAGE.bw;return {f,u,X:mm=>f.x+mm*u,Y:mm=>f.y+mm*u}}
-function panelRect(){const l=L().panel;if(!l.on)return null;const w=l.w+PAGE.bleed;return l.side==='right'?{x:PAGE.bw-w,y:0,w,h:PAGE.bh}:{x:0,y:0,w,h:PAGE.bh}}
-function defaultCallout(){const pr=panelRect();const w=pr?Math.min(pr.w-PAGE.bleed-10,78):72;const x=pr?(L().panel.side==='right'?pr.x+5:PAGE.bleed+5):PAGE.bleed+8;return {x,y:PAGE.bleed+30,w,h:w*0.92}}
+function panelRect(){const l=L().panel;if(!l.on)return null;const w=l.w+PAGE.bleed;if(l.side==='bottom')return {x:0,y:PAGE.bh-w,w:PAGE.bw,h:w};return l.side==='right'?{x:PAGE.bw-w,y:0,w,h:PAGE.bh}:{x:0,y:0,w,h:PAGE.bh}}
+function defaultCallout(){const pr=panelRect();if(pr&&L().panel.side==='bottom'){const h=Math.max(28,pr.h-PAGE.bleed-10);return {x:PAGE.bleed+8,y:pr.y+5,w:Math.min(h*2.1,150),h}}const w=pr?Math.min(pr.w-PAGE.bleed-10,78):72;const x=pr?(L().panel.side==='right'?pr.x+5:PAGE.bleed+5):PAGE.bleed+8;return {x,y:PAGE.bleed+30,w,h:w*0.92}}
 function wrapLines(t){return String(t||'').split(/\n/)}
 function calloutSVG(c,P){
   const X=P.X,Y=P.Y,u=P.u,fs=c.fs;let h='';
@@ -1355,8 +1355,9 @@ function calloutSVG(c,P){
   h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="#fffdf8" stroke="#b9a58c" stroke-width="${0.4*u}"/>`;
   const title=(c.leader==='mark'&&c.mark?c.mark+'　':'')+c.title;
   h+=`<text x="${X(bx+pad)}" y="${Y(by+pad+fs*1.05)}" font-size="${fs*1.2*u}" font-weight="800" fill="#8e2a1e">${esc(title)}</text>`;
-  const guide=wrapLines(c.guide);const gH=guide.filter(x=>x).length?guide.length*fs*1.35+2:0;
-  const px=bx+pad,py=by+pad+fs*1.9,pw=bw-pad*2,ph=bh-pad*2-fs*1.9-gH;
+  const guide=wrapLines(c.guide);const horiz=bw/bh>1.6;const gH=(!horiz&&guide.filter(x=>x).length)?guide.length*fs*1.35+2:0;
+  const gW=horiz?Math.min(bw*0.42,Math.max(...guide.map(x=>x.length))*fs*1.02+4):0;
+  const px=bx+pad,py=by+pad+fs*1.9,pw=bw-pad*2-gW,ph=bh-pad*2-fs*1.9-gH;
   if(ph>8){
     const R=(x0,y0,x1,y1,fill,stroke,sw)=>`<rect x="${X(px+pw*x0)}" y="${Y(py+ph*y0)}" width="${pw*(x1-x0)*u}" height="${ph*(y1-y0)*u}" rx="${1.2*u}" fill="${fill}" stroke="${stroke}" stroke-width="${(sw||0.35)*u}"/>`;
     const T=(x,y,t,size,col,w)=>`<text x="${X(px+pw*x)}" y="${Y(py+ph*y)+size*0.36*u}" text-anchor="middle" font-size="${size*u}" font-weight="${w||700}" fill="${col}">${esc(t)}</text>`;
@@ -1372,7 +1373,8 @@ function calloutSVG(c,P){
     const nx=X(px+pw*0.92),ny=Y(py+ph*0.06);
     h+=`<path d="M${nx} ${ny}l${1.6*u} ${4*u}l${-1.6*u} ${-1.1*u}l${-1.6*u} ${1.1*u}z" fill="#5a4a3a"/><text x="${nx}" y="${ny+7.2*u}" text-anchor="middle" font-size="${fs*0.7*u}" font-weight="700" fill="#5a4a3a">N</text>`;
   }
-  guide.forEach((line,i)=>{h+=`<text x="${X(bx+pad)}" y="${Y(by+bh-pad-gH+2+(i+0.8)*fs*1.35)}" font-size="${fs*u}" font-weight="600" fill="#4a3424">${esc(line)}</text>`});
+  if(horiz){const gx=bx+bw-pad-gW+3,gy0=py+Math.max(0,(ph-guide.length*fs*1.35)/2);guide.forEach((line,i)=>{h+=`<text x="${X(gx)}" y="${Y(gy0+(i+0.8)*fs*1.35)}" font-size="${fs*u}" font-weight="600" fill="#4a3424">${esc(line)}</text>`})}
+  else guide.forEach((line,i)=>{h+=`<text x="${X(bx+pad)}" y="${Y(by+bh-pad-gH+2+(i+0.8)*fs*1.35)}" font-size="${fs*u}" font-weight="600" fill="#4a3424">${esc(line)}</text>`});
   return h;
 }
 function leaderSVG(c,P,g){
@@ -1389,7 +1391,7 @@ function leaderSVG(c,P,g){
 }
 function layoutSVG(g,interactive){
   const P=pgMM();if(!P)return '';const l=L();let h=`<g class="layout" font-family="${POI_FONT}"${interactive?'':' pointer-events="none"'}>`;
-  const pr=panelRect();if(pr){h+=`<rect x="${P.X(pr.x)}" y="${P.Y(pr.y)}" width="${pr.w*P.u}" height="${pr.h*P.u}" fill="${l.panel.color}"/>`;const ex=l.panel.side==='right'?P.X(pr.x):P.X(pr.x+pr.w);h+=`<path d="M${ex} ${P.Y(0)}V${P.Y(PAGE.bh)}" stroke="#a8916f" stroke-width="${0.5*P.u}"/>`}
+  const pr=panelRect();if(pr){h+=`<rect x="${P.X(pr.x)}" y="${P.Y(pr.y)}" width="${pr.w*P.u}" height="${pr.h*P.u}" fill="${l.panel.color}"/>`;if(l.panel.side==='bottom'){h+=`<path d="M${P.X(0)} ${P.Y(pr.y)}H${P.X(PAGE.bw)}" stroke="#a8916f" stroke-width="${0.5*P.u}"/>`}else{const ex=l.panel.side==='right'?P.X(pr.x):P.X(pr.x+pr.w);h+=`<path d="M${ex} ${P.Y(0)}V${P.Y(PAGE.bh)}" stroke="#a8916f" stroke-width="${0.5*P.u}"/>`}}
   const c=l.callout;
   if(c.on){if(c.x==null){Object.assign(c,defaultCallout())}
     h+=leaderSVG(c,P,g);
@@ -1398,12 +1400,12 @@ function layoutSVG(g,interactive){
   }
   return h+'</g>';
 }
-function syncLayoutUI(){const l=L();$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
+function syncLayoutUI(){const l=L();$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
   const c=l.callout;$('coOn').checked=c.on;$('coTitle').value=c.title;$('coShop').value=c.shop;$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coMark').value=c.mark||'';$('coFs')._sync()}
 function initLayoutUI(){
   const l=()=>L();
   $('lpOn').onchange=()=>{l().panel.on=$('lpOn').checked;commit();refresh()};
-  $('lpSide').onchange=()=>{l().panel.side=$('lpSide').value;Object.assign(l().callout,defaultCallout());commit();refresh()};
+  $('lpSide').onchange=()=>{const prev=l().panel.side;l().panel.side=$('lpSide').value;if(prev==='bottom'&&l().panel.side!=='bottom'){l().panel.w=78;$('lpW')._sync()}$('lpWLabel').textContent=l().panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';if(l().panel.side==='bottom'&&l().panel.w>70)l().panel.w=48,$('lpW')._sync();if(l().panel.side!=='bottom'&&l().panel.w<45)l().panel.w=78,$('lpW')._sync();Object.assign(l().callout,defaultCallout());commit();refresh()};
   $('lpColor').oninput=()=>{l().panel.color=$('lpColor').value;refresh()};$('lpColor').onchange=()=>commit();
   $('coOn').onchange=()=>{l().callout.on=$('coOn').checked;commit();refresh()};
   for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
