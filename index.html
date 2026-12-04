@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.14.1</title>
+<title>地圖製作 v2.14.2</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.14.1</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.14.2</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -397,7 +397,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.14.1',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.14.2',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1763,7 +1763,7 @@ const TR_SUGGEST={
  '新北市美術館':['New Taipei City\nArt Museum','新北市美術館'],'四周是大型公園':['Surrounded by a large park','周りは大きな公園'],'鶯歌光點':['Spot Handcraft\nGallery','鶯歌光点美学館'],'鶯歌光點美學館':['Spot Handcraft\nGallery','鶯歌光点美学館'],'學校':['School','学校'],
  '三號公園':['No. 3 Park','三号公園'],'古鐘樓公園':['Old Bell Tower Park','古鐘楼公園'],'很高的溜滑梯':['Very tall slide','高い滑り台'],'鶯歌郵局':['Yingge Post Office','鶯歌郵便局'],
  '鶯歌國小':['School','学校'],'星巴克':['Starbucks','スターバックス'],'7-11':['7-Eleven','セブン-イレブン'],'全家便利店':['FamilyMart','ファミリーマート'],
- '鐵橋(拍火車)':['Railway Bridge\n(train photos)','鉄橋（列車撮影）'],'國小停車場':['Parking','駐車場'],'水廣場(6~8月)':['Water Plaza\n(Jun–Aug)','水広場（6〜8月）'],'活動中心':['Community Center','コミュニティセンター'],
+ '鐵橋(拍火車)':['Railway Bridge\n(train photos)','鉄橋（列車撮影）'],'國小停車場':['Parking','駐車場'],'水廣場(6~8月)':['Water Plaza\n(Jun–Aug)','水広場（6〜8月）'],'活動中心':['Community Center','コミュニティセンター'],'遊客中心':['Visitor Center','観光案内所'],'遊客服務中心':['Visitor Center','観光案内所'],
  '寶雅':['POYA','POYA'],'周一公休':['Closed Mon.','月曜定休'],'週一公休':['Closed Mon.','月曜定休'],'周二公休':['Closed Tue.','火曜定休'],'週二公休':['Closed Tue.','火曜定休'],'周三公休':['Closed Wed.','水曜定休'],'週三公休':['Closed Wed.','水曜定休'],
  '每月第一個週一休館':['Closed 1st Mon. of month','毎月第1月曜休館'],'每月首週一休':['Closed 1st Mon. of month','毎月第1月曜休館'],'陶博館水廣場':['Museum Water Plaza','陶博館 水広場'],'6~8月可玩水':['Water play Jun–Aug','6〜8月は水遊びOK'],'6～8月可玩水':['Water play Jun–Aug','6〜8月は水遊びOK'],'僅供外帶':['Takeout only','テイクアウトのみ'],'24小時營業':['Open 24 hours','24時間営業'],'周一二不開放':['Closed Mon. & Tue.','月・火曜休み'],
  '茶家食堂':['Tea restaurant','お茶料理の食堂'],'老街商圈':['Old Street Area','老街エリア'],'餐飲商家':['Restaurants','グルメエリア'],'鶯歌散步地圖':['Yingge Walking Map','鶯歌さんぽマップ'],
