@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v1.0</title>
+<title>地圖製作 v1.1</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -60,7 +60,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.0</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.1</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -80,6 +80,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">下載失敗時：到 openstreetmap.org 按「匯出」，下載 .osm 檔後用上面的按鈕匯入。</div>
   <div class="stat" id="dataTxt">尚無資料</div>
   <div class="row"><label>參考底圖</label><select id="tileSrc"><option value="osm">OpenStreetMap</option><option value="carto">CARTO 淺色</option><option value="none">不顯示</option></select></div>
+  <div class="hint" id="tileHint" style="display:none">本機開啟時 OpenStreetMap 底圖會被擋，已自動改用 CARTO 淺色。</div>
   <div class="row"><label>底圖透明度</label><input type="range" id="tileOp" min="0" max="1" step="0.05"><span class="val" id="tileOpV"></span></div>
 </div></details>
 
@@ -127,12 +128,15 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <div><input type="color" id="cCasing">道路外框</div>
     <div><input type="color" id="cPark">公園綠地</div>
     <div><input type="color" id="cWater">河流水域</div>
-    <div><input type="color" id="cRail">鐵道（參考）</div>
+    <div><input type="color" id="cRail">台鐵</div>
+    <div><input type="color" id="cMetro">捷運</div>
   </div>
   <div class="row"><label>大路寬 mm</label><input type="range" id="wL" min="1" max="5" step="0.1"><span class="val" id="wLV"></span></div>
   <div class="row"><label>中路寬 mm</label><input type="range" id="wM" min="0.6" max="4" step="0.1"><span class="val" id="wMV"></span></div>
   <div class="row"><label>小路寬 mm</label><input type="range" id="wS" min="0.3" max="3" step="0.1"><span class="val" id="wSV"></span></div>
   <div class="row"><label>外框 mm</label><input type="range" id="wC" min="0" max="1" step="0.05"><span class="val" id="wCV"></span></div>
+  <div class="row"><label>軌道濃淡</label><input type="range" id="railOp" min="0.15" max="1" step="0.05"><span class="val" id="railOpV"></span></div>
+  <div class="hint">鐵道和捷運預設淡色處理，車站圖示維持清楚。</div>
   <div class="row"><label><input type="checkbox" id="outRail"> 輸出含鐵道</label><label><input type="checkbox" id="outMarks"> 四角對位記號</label></div>
   <div class="row"><button id="bPng" class="pri" style="flex:1">輸出 PNG（300dpi）</button><button id="bSvg">輸出 SVG</button></div>
   <div class="hint">PNG 尺寸 3579×2551 像素＝A4 橫式含出血。</div>
@@ -168,7 +172,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'1.0',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'1.1',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -213,7 +217,7 @@ function defaultState(){
     offsets:{raw:{},light:{},strong:{}},
     core:{cx:0,cy:0,rx:0,ry:0,mag:1.6,band:0.3,enabled:false,preview:true},
     frame:null,
-    style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#555555',wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
+    style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#5fb0dc',railOp:0.55,wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
     savedAt:null
@@ -320,19 +324,21 @@ function buildFeatures(){
   F={roads:[],rails:[],areas:[],wlines:[],groups:{},byId:{}};
   if(!S.osm)return;
   const N=S.osm.nodes;const wayById={};
+  const railCand=[];
   for(const w of S.osm.ways){
     wayById[w.id]=w;const t=w.tags||{};const nodes=w.nodes.filter(id=>N[id]);if(nodes.length<2)continue;
     if(t.highway){
       const lv=HW[(t.highway||'').replace('_link','')]||0;
       if(lv&&t.area!=='yes'){
-        const nm=normName(t.name);const key=nm||('#'+w.id);
-        const r={id:w.id,nodes,lvl:lv,key,name:nm,en:t['name:en']||'',hw:t.highway,tunnel:!!t.tunnel&&t.tunnel!=='no'};
+        const nm=normName(t.name);
+        const r={id:w.id,nodes,lvl:lv,key:nm||('#'+w.id),name:nm,origName:nm,en:t['name:en']||'',hw:t.highway,tunnel:!!t.tunnel&&t.tunnel!=='no',bridge:!!t.bridge&&t.bridge!=='no'};
         F.roads.push(r);F.byId[w.id]=r;
-        if(nm){const g=F.groups[key]||(F.groups[key]={key,name:nm,en:'',lvl:9,ways:[]});g.ways.push(r);g.lvl=Math.min(g.lvl,lv);if(r.en&&!g.en)g.en=r.en}
         continue;
       }
     }
-    if(t.railway&&/^(rail|light_rail|subway|monorail|narrow_gauge|construction)$/.test(t.railway)){F.rails.push({id:w.id,nodes,kind:t.railway,name:t.name||''});continue}
+    if(t.railway&&/^(rail|light_rail|subway|monorail|narrow_gauge)$/.test(t.railway)){
+      if(/^(siding|yard|spur|crossover)$/.test(t.service||''))continue;
+      railCand.push({id:w.id,nodes,kind:/^(rail|narrow_gauge)$/.test(t.railway)?'rail':'metro',name:t.name||''});continue}
     const at=areaType(t);
     if(at&&nodes[0]===nodes[nodes.length-1]&&nodes.length>3){F.areas.push({type:at,rings:[nodes]});continue}
     if(t.waterway&&/^(river|stream|canal|drain|ditch)$/.test(t.waterway))F.wlines.push({id:w.id,nodes,kind:t.waterway});
@@ -342,6 +348,33 @@ function buildFeatures(){
     const outer=[],inner=[];
     for(const m of r.members){const w=wayById[m.ref];if(!w)continue;const nd=w.nodes.filter(id=>N[id]);(m.role==='inner'?inner:outer).push(nd)}
     const rings=joinRings(outer).concat(joinRings(inner));if(rings.length)F.areas.push({type:at,rings});
+  }
+  // merge culverts / tunnels / bridges into their parent road
+  const names=new Set(F.roads.filter(r=>r.name).map(r=>r.name));
+  const nodeKeys=new Map();
+  for(const r of F.roads)if(r.name)for(const id of [r.nodes[0],r.nodes[r.nodes.length-1]]){let s=nodeKeys.get(id);if(!s)nodeKeys.set(id,s=new Set());s.add(r.name)}
+  for(const r of F.roads){
+    const m=r.name.match(/^(.+?)(涵洞|隧道|地下道)$/);
+    if(m&&names.has(m[1])&&m[1]!==r.name){r.key=r.name=m[1];continue}
+    if(r.bridge||r.tunnel){
+      const a=nodeKeys.get(r.nodes[0]),b=nodeKeys.get(r.nodes[r.nodes.length-1]);
+      if(a&&b){const common=[...a].filter(k=>b.has(k)&&k!==r.origName);if(common.length===1&&(!r.origName||/(橋|涵洞|隧道|地下道)$/.test(r.origName))){r.key=r.name=common[0]}}
+    }
+  }
+  for(const r of F.roads){if(!r.name)continue;const g=F.groups[r.key]||(F.groups[r.key]={key:r.key,name:r.name,en:'',lvl:9,ways:[]});g.ways.push(r);g.lvl=Math.min(g.lvl,r.lvl);if(r.en&&!g.en&&r.origName===r.name)g.en=r.en}
+  // rails: drop parallel duplicate tracks (keep one line per corridor)
+  const P=id=>{const ll=N[id];return proj(ll[0],ll[1])};
+  const mpu=mPerUnit(),near=14/mpu,step=8/mpu;
+  const sampleLine=nodes=>{const pts=nodes.map(P);const out=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);const n=Math.max(1,Math.ceil(L/step));for(let k=0;k<n;k++)out.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}out.push(pts[pts.length-1]);return {pts,samples:out,len:out.length}};
+  railCand.forEach(c=>Object.assign(c,sampleLine(c.nodes)));
+  railCand.sort((a,b)=>b.len-a.len);
+  const keptSegs={rail:[],metro:[]};
+  for(const c of railCand){
+    const segs=keptSegs[c.kind];let close=0;
+    for(const p of c.samples){let hit=false;for(const [a,b] of segs){if(segDist(p,a,b)<near){hit=true;break}}if(hit)close++}
+    if(close/c.samples.length>0.6)continue;
+    for(let i=0;i<c.pts.length-1;i++)segs.push([c.pts[i],c.pts[i+1]]);
+    F.rails.push({id:c.id,nodes:c.nodes,kind:c.kind,name:c.name});
   }
 }
 
@@ -406,7 +439,33 @@ function computeGeom(opt={}){
     else d=polyD(pts);
     roads.push({r,d,cat:wcat(r)});
   }
-  return {roads,hidden:c.hidden,areas:c.areas,wl:c.wl,rails:c.rails,stations:c.stations,pre:c.pre,fin,imp:c.imp,kept:c.kept,fish};
+  // other layers follow the road displacement (simplification + manual drags)
+  const dsig=JSON.stringify(off);
+  if(c.dsig!==dsig){
+    c.dsig=dsig;
+    const R=60/mPerUnit(),M=[];
+    fin.forEach((p,id)=>{const b=c.B(id);const dx=p[0]-b[0],dy=p[1]-b[1];if(dx*dx+dy*dy>0.04)M.push([b[0],b[1],dx,dy])});
+    let D=null;
+    if(M.length){
+      const grid=new Map(),key=(i,j)=>i+','+j;
+      for(const m of M){const k=key(Math.floor(m[0]/R),Math.floor(m[1]/R));let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(m)}
+      const eps=(R*0.05)**2;
+      D=(x,y)=>{const ci=Math.floor(x/R),cj=Math.floor(y/R);let sw=0,sx=0,sy=0,dmin=Infinity;
+        for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const a=grid.get(key(i,j));if(!a)continue;
+          for(const m of a){const d2=(m[0]-x)**2+(m[1]-y)**2;if(d2>R*R)continue;const w=1/(d2+eps);sw+=w;sx+=w*m[2];sy+=w*m[3];if(d2<dmin)dmin=d2}}
+        if(!sw)return [x,y];const f=Math.max(0,1-Math.sqrt(dmin)/R);return [x+sx/sw*f,y+sy/sw*f]};
+    }
+    const mv=pts=>D?pts.map(p=>D(p[0],p[1])):pts;
+    c.out={
+      hidden:c.hiddenP.map(h=>({r:h.r,d:polyD(mv(h.pts))})),
+      areas:c.areasP.map(a=>({type:a.type,d:a.rings.map(r=>polyD(mv(r),true)).join('')})),
+      wl:c.wlP.map(w=>({kind:w.kind,d:polyD(mv(w.pts))})),
+      rails:c.railsP.map(w=>({kind:w.kind,d:polyD(mv(w.pts))})),
+      stations:c.stationsP.map(t=>({s:t.s,p:D?D(t.p[0],t.p[1]):t.p}))
+    };
+  }
+  const o=c.out;
+  return {roads,hidden:o.hidden,areas:o.areas,wl:o.wl,rails:o.rails,stations:o.stations,pre:c.pre,fin,imp:c.imp,kept:c.kept,fish};
 }
 function computeBase(opt,fish,md){
   const N=S.osm.nodes,mpu=mPerUnit();
@@ -432,12 +491,13 @@ function computeBase(opt,fish,md){
   const pre=new Map();kept.forEach(ids=>ids.forEach(id=>{if(!pre.has(id))pre.set(id,B(id).slice())}));
   if(md==='strong'){const edges=[];kept.forEach(ids=>{for(let i=0;i<ids.length-1;i++)if(ids[i]!==ids[i+1])edges.push([ids[i],ids[i+1]])});relax(pre,edges)}
   const lightTol=1.5/mpu;
-  const hidden=opt.noHidden?[]:hid.map(r=>{const pts=r.nodes.map(B);const ix=dpIdx(pts,lightTol);return {r,d:polyD(ix.map(i=>pts[i]))}});
-  const areas=F.areas.map(a=>({type:a.type,d:a.rings.map(ring=>{const pts=ring.map(B);const ix=dpIdx(pts,lightTol);return polyD(ix.map(i=>pts[i]),true)}).join('')}));
-  const wl=F.wlines.map(w=>{const pts=w.nodes.map(B);const ix=dpIdx(pts,lightTol);return {kind:w.kind,d:polyD(ix.map(i=>pts[i]))}});
-  const rails=F.rails.map(w=>{const pts=w.nodes.map(B);const ix=dpIdx(pts,lightTol*2);return {kind:w.kind,d:polyD(ix.map(i=>pts[i]))}});
-  const stations=(S.osm.stations||[]).map(s=>{let p=proj(s.lat,s.lon);if(fish)p=fish(p[0],p[1]);return {s,p}});
-  return {vis,hidden,areas,wl,rails,stations,pre,imp,kept};
+  const simp=(nodes,t)=>{const pts=nodes.map(B);const ix=dpIdx(pts,t);return ix.map(i=>pts[i])};
+  const hiddenP=opt.noHidden?[]:hid.map(r=>({r,pts:simp(r.nodes,lightTol)}));
+  const areasP=F.areas.map(a=>({type:a.type,rings:a.rings.map(ring=>simp(ring,lightTol))}));
+  const wlP=F.wlines.map(w=>({kind:w.kind,pts:simp(w.nodes,lightTol)}));
+  const railsP=F.rails.map(w=>({kind:w.kind,pts:simp(w.nodes,lightTol*2)}));
+  const stationsP=(S.osm.stations||[]).map(s=>{let p=proj(s.lat,s.lon);if(fish)p=fish(p[0],p[1]);return {s,p}});
+  return {vis,hiddenP,areasP,wlP,railsP,stationsP,pre,imp,kept,B,dsig:null};
 }
 
 // ---------- frame ----------
@@ -452,6 +512,11 @@ function fitFrame(){
 function upm(){const f=frameRect();return f?f.w/PAGE.bw:(1/0.5)} // world units per mm
 
 // ---------- rendering ----------
+function stationInfo(s){
+  const metro=/^(subway|light_rail|monorail)$/.test(s.kind)||/^[A-Z]{1,3}\d/.test(s.ref||'');
+  let label=s.name;if(!/站$/.test(label))label+='站';if(!metro)label='台鐵'+label;
+  return {metro,label,ref:metro?s.ref:''};
+}
 function mapSVG(g,opt){
   const st=S.style,u=upm();
   const W={L:st.wL*u,M:st.wM*u,S:st.wS*u},C=st.wC*u;
@@ -464,7 +529,13 @@ function mapSVG(g,opt){
   const order=['S','M','L'];
   if(C>0)for(const c of order){const ds=g.roads.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*C}" stroke-linecap="round" stroke-linejoin="round"/>`}
   for(const c of order){const ds=g.roads.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.road}" stroke-width="${W[c]}" stroke-linecap="round" stroke-linejoin="round"/>`}
-  if(opt.rails){const ds=g.rails.map(r=>r.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.rail}" stroke-width="${0.9*u}" stroke-linecap="butt"/><path d="${ds}" fill="none" stroke="#ffffff" stroke-width="${0.5*u}" stroke-dasharray="${2.5*u} ${2.5*u}"/>`}
+  if(opt.rails){
+    const rr=g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join(''),mm=g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join('');
+    h+=`<g opacity="${st.railOp}">`;
+    if(mm)h+=`<path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${1.6*u}" stroke-linecap="round" stroke-linejoin="round"/><path d="${mm}" fill="none" stroke="${st.metro}" stroke-width="${1.0*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if(rr)h+=`<path d="${rr}" fill="none" stroke="${st.rail}" stroke-width="${1.1*u}" stroke-linejoin="round"/><path d="${rr}" fill="none" stroke="#ffffff" stroke-width="${0.55*u}" stroke-dasharray="${2.4*u} ${2.4*u}" stroke-linejoin="round"/>`;
+    h+='</g>';
+  }
   return h;
 }
 let rafPending=false;
@@ -476,10 +547,13 @@ function renderMap(){
   if(!S.osm){gMap.innerHTML='';lastGeom=null;return}
   const g=computeGeom();lastGeom=g;if(!g){gMap.innerHTML='';return}
   const b=bboxLocal();
-  let h=`<g opacity="${S.tiles!=='none'&&S.tileOp>0.01?0.92:1}">`+mapSVG(g,{rails:true,bgRect:b})+'</g>';
+  tileOpacity();
+  let h=`<g opacity="${tileSrc()!=='none'&&S.tileOp>0.01?0.92:1}">`+mapSVG(g,{rails:true,bgRect:b})+'</g>';
   const s=view.s,u=upm();
   // stations
-  for(const t of g.stations){h+=`<g><circle cx="${f1(t.p[0])}" cy="${f1(t.p[1])}" r="${7/s}" fill="#fff" stroke="#2f7f8c" stroke-width="${2.5/s}"/><text x="${f1(t.p[0]+10/s)}" y="${f1(t.p[1]-8/s)}" font-size="${13/s}" fill="#1e5560" stroke="#fff" stroke-width="${3/s}" paint-order="stroke" font-weight="700">${esc(t.s.name)}${t.s.ref?' '+esc(t.s.ref):''}</text></g>`}
+  for(const t of g.stations){const st=stationInfo(t.s);const x=f1(t.p[0]),y=f1(t.p[1]);
+    h+=st.metro?`<circle cx="${x}" cy="${y}" r="${7/s}" fill="#fff" stroke="${S.style.metro}" stroke-width="${3/s}"/>`:`<rect x="${t.p[0]-9/s}" y="${t.p[1]-6/s}" width="${18/s}" height="${12/s}" rx="${3/s}" fill="#fff" stroke="#222" stroke-width="${2.5/s}"/><path d="M${t.p[0]} ${t.p[1]-6/s}V${t.p[1]+6/s}" stroke="#222" stroke-width="${2/s}"/>`;
+    h+=`<text x="${f1(t.p[0]+11/s)}" y="${f1(t.p[1]-9/s)}" font-size="${13/s}" fill="${st.metro?'#1d5f80':'#222'}" stroke="#fff" stroke-width="${3/s}" paint-order="stroke" font-weight="700">${esc(st.label)}${st.ref?' '+esc(st.ref):''}</text>`}
   const pick=mode==='toggle'||mode==='select';
   if(pick||mode==='view'){
     const hd=g.hidden.map(x=>x.d).join('');
@@ -537,14 +611,17 @@ function renderOverlay(){
 function visibleWorld(){const r=svg.getBoundingClientRect();return {x0:(-view.tx)/view.s,y0:(-view.ty)/view.s,x1:(r.width-view.tx)/view.s,y1:(r.height-view.ty)/view.s}}
 function applyView(){vp.setAttribute('transform',`translate(${view.tx} ${view.ty}) scale(${view.s})`)}
 let tileTimer=null;
+function tileSrc(){return (location.protocol==='file:'&&S.tiles==='osm')?'carto':S.tiles}
+function tileOpacity(){const op=makeFish()?Math.min(S.tileOp,0.12):S.tileOp;gTiles.setAttribute('opacity',op);$('tileHint').style.display=(location.protocol==='file:'&&S.tiles==='osm')?'block':'none'}
 function renderTiles(){
   clearTimeout(tileTimer);tileTimer=setTimeout(()=>{
-    if(S.tiles==='none'||S.tileOp<=0.01){gTiles.innerHTML='';return}
+    tileOpacity();
+    const src=tileSrc();if(src==='none'||S.tileOp<=0.01){gTiles.innerHTML='';return}
     const z=Math.max(3,Math.min(19,Math.round(ZW+Math.log2(view.s))));
     const ts=256*Math.pow(2,ZW-z);const vr=visibleWorld();const ox=S.origin[0],oy=S.origin[1];
     const x0=Math.floor((vr.x0+ox)/ts),x1=Math.floor((vr.x1+ox)/ts),y0=Math.floor((vr.y0+oy)/ts),y1=Math.floor((vr.y1+oy)/ts);
     if((x1-x0+1)*(y1-y0+1)>150){gTiles.innerHTML='';return}
-    const tpl=TILE_SRC[S.tiles];let h=`<g opacity="${S.tileOp}">`;
+    const tpl=TILE_SRC[src];let h='<g>';
     const n=Math.pow(2,z);
     for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(y<0||y>=n)continue;const xx=((x%n)+n)%n;
       h+=`<image href="${tpl.replace('{z}',z).replace('{x}',xx).replace('{y}',y)}" x="${x*ts-ox}" y="${y*ts-oy}" width="${ts+0.5/view.s}" height="${ts+0.5/view.s}" preserveAspectRatio="none"/>`}
@@ -637,7 +714,7 @@ svg.addEventListener('pointerup',e=>{
     if((x1-x0)*view.s>10&&(y1-y0)*view.s>10){const a=unproj(x0,y0),b=unproj(x1,y1);S.bbox=[+b[0].toFixed(6),+a[1].toFixed(6),+a[0].toFixed(6),+b[1].toFixed(6)];commit();updStats();msg('範圍已設定，請按左側「下載地圖資料」')}
     renderOverlay();return}
   if(d.type==='core'){const r=dragEll;dragEll=null;const rx=Math.abs(r.x1-r.x0)/2,ry=Math.abs(r.y1-r.y0)/2;
-    if(rx*view.s>8&&ry*view.s>8){Object.assign(S.core,{cx:(r.x0+r.x1)/2,cy:(r.y0+r.y1)/2,rx,ry,enabled:true});$('coreOn').checked=true;commit();msg('核心區已設定，切換到其他工具即可看到放大效果')}
+    if(rx*view.s>8&&ry*view.s>8){Object.assign(S.core,{cx:(r.x0+r.x1)/2,cy:(r.y0+r.y1)/2,rx,ry,enabled:true});$('coreOn').checked=true;commit();setMode('view');msg('核心區已設定。拉動左側「放大倍率」即可即時看到效果')}
     refresh();return}
   if(d.type==='node'||d.type==='move'||d.type==='resize'){if(d.moved){commit();updStats()}refresh();return}
 });
@@ -675,8 +752,9 @@ bindRange('tolStrong',()=>S.simplify.tolStrong,x=>S.simplify.tolStrong=x,x=>x+' 
 bindRange('coreMag',()=>S.core.mag,x=>S.core.mag=x,x=>'×'+x.toFixed(2));
 bindRange('coreBand',()=>S.core.band,x=>S.core.band=x,x=>x.toFixed(2));
 bindRange('tileOp',()=>S.tileOp,x=>{S.tileOp=x;renderTiles()},x=>Math.round(x*100)+'%');
+bindRange('railOp',()=>S.style.railOp,x=>S.style.railOp=x,x=>Math.round(x*100)+'%');
 for(const k of ['wL','wM','wS','wC'])bindRange(k,()=>S.style[k],x=>S.style[k]=x,x=>x.toFixed(2));
-const colorMap={cBg:'bg',cRoad:'road',cCasing:'casing',cPark:'park',cWater:'water',cRail:'rail'};
+const colorMap={cBg:'bg',cRoad:'road',cCasing:'casing',cPark:'park',cWater:'water',cRail:'rail',cMetro:'metro'};
 for(const [id,k] of Object.entries(colorMap)){$(id).oninput=()=>{S.style[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
 $('simMode').onchange=()=>{S.simplify.mode=$('simMode').value;commit();refresh()};
 $('coreOn').onchange=()=>{S.core.enabled=$('coreOn').checked;if(S.core.enabled&&!S.core.rx){msg('請先用工具列「核心區」在地圖上拖出範圍',true)}commit();refresh()};
@@ -689,7 +767,7 @@ $('bFrameFit').onclick=()=>{fitFrame();commit();refresh();updStats();fitTo(frame
 $('aiPrompt').oninput=()=>{S.prompt=$('aiPrompt').value;scheduleSave()};
 $('bCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);msg('提示詞已複製')}catch(e){$('aiPrompt').select();document.execCommand('copy');msg('提示詞已複製')}};
 function syncUI(){
-  ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','wL','wM','wS','wC'].forEach(id=>$(id)._sync());
+  ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC'].forEach(id=>$(id)._sync());
   for(const [id,k] of Object.entries(colorMap))$(id).value=S.style[k];
   $('simMode').value=S.simplify.mode;$('coreOn').checked=S.core.enabled;$('corePrev').checked=S.core.preview;
   $('outRail').checked=S.style.outRail;$('outMarks').checked=S.style.marks;$('tileSrc').value=S.tiles;$('aiPrompt').value=S.prompt||DEFAULT_PROMPT;
