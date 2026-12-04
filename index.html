@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.13.3</title>
+<title>地圖製作 v2.13.4</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.13.3</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.13.4</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -275,6 +275,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <details open id="d13"><summary>13. 外語版本</summary><div class="sec">
   <div class="row"><label>顯示語言</label><select id="lgSel" style="flex:1"></select><button id="lgAdd">＋ 新增語言</button></div>
   <div class="row"><label>未翻譯的</label><select id="lgFb"><option value="show">顯示中文</option><option value="hide">不顯示</option></select><span class="stat" id="lgStat"></span></div>
+  <div class="row"><label>地名自動換行</label><input type="number" id="lgWrap" min="0" max="40" style="width:60px"><span class="stat">個字元以上（0＝不換行；只用在外文的景點、車站名稱，路名不換行）</span></div>
   <div class="row"><label>列出</label><select id="lgFilter"><option value="missing">未翻譯</option><option value="all">全部</option><option value="road">路名</option><option value="poi">景點</option><option value="other">其他（標題、平面圖、資訊框…）</option></select></div>
   <div id="lgList" style="max-height:380px;overflow:auto"></div>
   <div class="row"><button id="lgPrefill" style="flex:1">填入建議翻譯（只填空白的）</button><button id="lgAuto">自動避開重疊</button></div>
@@ -396,7 +397,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.13.3',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.13.4',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1666,6 +1667,9 @@ function langs(){if(!S.langList)S.langList=LANG_DEF.map(x=>({...x}));return S.la
 function curLang(){return S.lang||'zh'}
 function langName(c){if(c==='zh')return '中文';const l=langs().find(x=>x.code===c);return l?l.name:c}
 let trMissing=null;
+// long Latin place names: break between words when longer than S.trWrap characters (0 = off); manual line breaks are kept
+function trWrapName(t){const n=S.trWrap==null?14:S.trWrap;t=String(t==null?'':t);if(!n||t.includes('\n')||!/[A-Za-z]/.test(t)||t.length<=n)return t;
+  const words=t.split(/ +/);const lines=[];let cur='';for(const w of words){if(cur&&(cur+' '+w).length>n){lines.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)lines.push(cur);return lines.join('\n')}
 function TR(key,zh){const L=curLang();if(L==='zh'||zh==null||String(zh).trim()==='')return zh;const t=((S.tr||{})[L]||{})[key];if(t!=null&&String(t).trim()!=='')return t;if(trMissing)trMissing.set(key,zh);return S.trHide?'':zh}
 const CO_TR_FIELDS=[['title','老街陶館 2F'],['shop',''],['here','我們在這裡'],['rest',''],['restNote',''],['elev','電梯'],['cor','走廊'],['lName','肉桂捲'],['lNote',''],['guide','']];
 const INF_TR_FIELDS=[['name',''],['addr',''],['hours',''],['intro',''],['lblA','地址｜'],['lblP','電話｜'],['lblH','營業｜']];
@@ -1686,12 +1690,12 @@ function trItems(){const out=[];const add=(key,zh,grp,base)=>{if(zh!=null&&Strin
 function withLang(fn){const Lg=curLang();if(Lg==='zh')return fn();trMissing=new Map();const undo=[];
   const set=(o,k,v)=>{undo.push([o,k,o[k],Object.prototype.hasOwnProperty.call(o,k)]);o[k]=v};
   try{
-    for(const p of S.pois||[]){if(p.hidden)continue;set(p,'name',TR('poi:'+p.id+':name',p.name));if(p.note)set(p,'note',TR('poi:'+p.id+':note',p.note))}
+    for(const p of S.pois||[]){if(p.hidden)continue;set(p,'name',trWrapName(TR('poi:'+p.id+':name',p.name)));if(p.note)set(p,'note',TR('poi:'+p.id+':note',p.note))}
     S.labels=S.labels||{};
     if(F)for(const key in F.groups){const g=F.groups[key];if(!lblShown(g))continue;const c0=S.labels[key];const zh=(c0&&c0.zh!=null&&c0.zh!=='')?c0.zh:g.name;const v=TR('road:'+key,zh);
       if(v!==zh){if(!c0){undo.push([S.labels,key,undefined,false]);S.labels[key]={}}set(S.labels[key],'zh',v)}}
     set(S.labelStyle,'enOn',false);
-    for(const st of (S.osm&&S.osm.stations)||[]){const c=stationCfgOf(st),si=stationInfo(st);const zh=(c.zh!=null&&c.zh!=='')?c.zh:si.label;set(c,'zh',TR('st:'+st.id,zh))}
+    for(const st of (S.osm&&S.osm.stations)||[]){const c=stationCfgOf(st),si=stationInfo(st);const zh=(c.zh!=null&&c.zh!=='')?c.zh:si.label;set(c,'zh',trWrapName(TR('st:'+st.id,zh)))}
     S.stationStyle=S.stationStyle||{};set(S.stationStyle,'en',false);
     for(const z of S.zones||[])set(z,'name',TR('zone:'+z.id,z.name));
     const t=L().title;if(t){set(t,'text',TR('title',t.text));set(t,'sub',TR('title:sub',t.sub))}
@@ -1749,7 +1753,7 @@ function creditDate(n,fmt){const L=curLang(),y=n.getFullYear(),m=n.getMonth()+1,
 let lgFilter='missing';
 function syncLangUI(){const sel=$('lgSel');if(!sel)return;const L=curLang();
   sel.innerHTML=['zh',...langs().map(x=>x.code)].map(c=>`<option value="${esc(c)}"${c===L?' selected':''}>${esc(langName(c))}</option>`).join('');
-  $('lgFb').value=S.trHide?'hide':'show';$('lgFilter').value=lgFilter;$('verTxt').textContent='v'+APP.ver+(L==='zh'?'':'・'+langName(L));renderLangList()}
+  $('lgFb').value=S.trHide?'hide':'show';$('lgWrap').value=S.trWrap==null?14:S.trWrap;$('lgFilter').value=lgFilter;$('verTxt').textContent='v'+APP.ver+(L==='zh'?'':'・'+langName(L));renderLangList()}
 function renderLangList(){const el=$('lgList');if(!el)return;const L=curLang();
   if(L==='zh'){el.innerHTML='<div class="rl stat">目前是中文版。選上面的 English／日本語 就會切換，並在這裡列出要翻譯的文字。</div>';$('lgStat').textContent='';return}
   const tr=(S.tr||{})[L]||{};const items=trItems();const done=items.filter(it=>tr[it.key]!=null&&String(tr[it.key]).trim()!=='').length;
@@ -1761,6 +1765,7 @@ function initLangUI(){if(!$('lgSel'))return;
   $('lgSel').onchange=()=>setLang($('lgSel').value);
   $('lgFb').onchange=()=>{S.trHide=$('lgFb').value==='hide';commit();refresh();renderLangList()};
   $('lgAuto').onclick=()=>{withLang(()=>autoPlaceLabels());commit();refresh()};
+  $('lgWrap').onchange=()=>{const v=Math.max(0,Math.min(40,Math.round(+$('lgWrap').value||0)));S.trWrap=v;$('lgWrap').value=v;commit();refresh()};
   $('lgFilter').onchange=()=>{lgFilter=$('lgFilter').value;renderLangList()};
   $('lgList').oninput=e=>{const k=e.target.dataset.k;if(!k)return;const L=curLang();S.tr=S.tr||{};const t=S.tr[L]||(S.tr[L]={});const v=e.target.value;if(v.trim()==='')delete t[k];else t[k]=v;refresh();
     const items=trItems();$('lgStat').textContent=`已翻譯 ${items.filter(it=>t[it.key]!=null&&String(t[it.key]).trim()!=='').length}／${items.length}`};
