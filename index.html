@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.8.5</title>
+<title>地圖製作 v2.9</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -62,7 +62,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.8.5</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.9</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -181,6 +181,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label><input type="checkbox" id="coOn"> 二樓平面圖說明框</label><button id="bCoReset">放回資訊區</button></div>
   <div class="row"><label>標題</label><input type="text" id="coTitle" style="flex:1"></div>
   <div class="row"><label>我的店</label><textarea id="coShop" rows="2" style="flex:1;min-height:34px"></textarea></div>
+  <div class="row"><label>標題字級</label><input type="range" id="coTfs" min="0.6" max="1.8" step="0.05"><span class="val" id="coTfsV"></span></div>
   <div class="row"><label><input type="checkbox" id="coPlq"> 招牌匾額（居中福）</label><input type="range" id="coPlqS" min="0.6" max="1.6" step="0.05" style="width:80px"><span class="val" id="coPlqSV"></span></div>
   <div class="row"><label>店名下小字</label><input type="text" id="coHere" style="flex:1" placeholder="清空就不顯示"></div>
   <div class="row"><label>對面餐廳</label><textarea id="coRest" rows="2" style="flex:1;min-height:34px"></textarea></div>
@@ -319,6 +320,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><button id="bIlluAuto" style="flex:1">大型地標自動套用插圖</button></div>
   <div class="hint">依名稱自動套用：老街陶館、光點、新北市美術館、陶瓷博物館、古鐘樓公園、清水公園（公園插圖）。也可在景點編輯框個別選。</div>
   <div class="row"><label>洗手間</label><select id="poiWcMode"><option value="badge">角標（壓在圖示右下）</option><option value="side">並排（圖示旁獨立小圖）</option></select></div>
+  <div class="row"><label><input type="checkbox" id="poiMineStar"> 「我的店」圖示加星號</label></div>
   <div class="row"><label>洗手間角標</label><input type="range" id="poiWc" min="0.35" max="0.8" step="0.01"><span class="val" id="poiWcV"></span></div>
   <div class="row"><label>文字大小 mm</label><input type="range" id="poiFont" min="2" max="6" step="0.1"><span class="val" id="poiFontV"></span></div>
   <div class="hint">文字 3 mm 約 8.5 pt；給長者看建議 3.5 mm（約 10 pt）以上。</div>
@@ -361,7 +363,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.8.5',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.9',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1063,6 +1065,7 @@ bindRange('ogFs',()=>S.outGuides.fs,x=>S.outGuides.fs=x,x=>x.toFixed(1)+' ≈'+M
 bindRange('ttFs',()=>S.layout.title.fs,x=>S.layout.title.fs=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
 bindRange('crFs',()=>S.layout.credit.fs,x=>S.layout.credit.fs=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
 bindRange('cmpSize',()=>S.layout.compass.size,x=>S.layout.compass.size=x,x=>x+' mm');
+bindRange('coTfs',()=>S.layout.callout.tfs||1,x=>S.layout.callout.tfs=x,x=>'×'+x.toFixed(2));
 bindRange('coPlqS',()=>S.layout.callout.plqS||1,x=>S.layout.callout.plqS=x,x=>'×'+x.toFixed(2));
 bindRange('coGfs',()=>S.layout.callout.gfs||1,x=>S.layout.callout.gfs=x,x=>'×'+x.toFixed(2));
 bindRange('coGw',()=>S.layout.callout.gw||0.42,x=>S.layout.callout.gw=x,x=>Math.round(x*100)+'%');
@@ -1074,6 +1077,7 @@ bindRange('lblEnS',()=>S.labelStyle.en,x=>S.labelStyle.en=x,x=>x.toFixed(1)+' �
 bindRange('poiIcon',()=>S.poiStyle.icon,x=>S.poiStyle.icon=x,x=>x.toFixed(1));
 bindRange('poiWc',()=>S.poiStyle.wcSize||0.65,x=>S.poiStyle.wcSize=x,x=>Math.round(x*100)+'%');
 bindRange('poiFont',()=>S.poiStyle.font,x=>S.poiStyle.font=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
+$('poiMineStar').onchange=()=>{S.poiStyle.mineStar=$('poiMineStar').checked;commit();refresh()};
 $('poiNotes').onchange=()=>{S.poiStyle.notes=$('poiNotes').checked;commit();refresh()};
 bindRange('railOp',()=>S.style.railOp,x=>S.style.railOp=x,x=>Math.round(x*100)+'%');
 for(const k of ['railW','metroW'])bindRange(k,()=>S.style[k],x=>S.style[k]=x,x=>x.toFixed(1));
@@ -1097,7 +1101,7 @@ function syncUI(){
   $('stZhan').checked=S.stationStyle.zhan!==false;$('stEnOn').checked=!!S.stationStyle.en;$('stRef').checked=S.stationStyle.ref!==false;syncGuideUI();
   syncLayoutUI();
   $('lblEn').checked=S.labelStyle.enOn;$('lblColor').value=S.labelStyle.color;$('lblEnColor').value=S.labelStyle.enColor;
-  $('poiNotes').checked=S.poiStyle.notes;$('poiWcMode').value=S.poiStyle.wcMode||'badge';$('wishList').value=S.wish||WISH_DEFAULT;showImport();
+  $('poiNotes').checked=S.poiStyle.notes;$('poiMineStar').checked=!!S.poiStyle.mineStar;$('poiWcMode').value=S.poiStyle.wcMode||'badge';$('wishList').value=S.wish||WISH_DEFAULT;showImport();
   for(const [id,k] of Object.entries(colorMap))$(id).value=S.style[k];
   $('bboxLock').checked=S.bboxLock!==false;
   $('simMode').value=S.simplify.mode;$('coreOn').checked=S.core.enabled;$('corePrev').checked=S.core.preview;
@@ -1362,14 +1366,14 @@ function poiSVG(items,interactive){
       icons+=`<g transform="${p.illuFlip?'scale(-1 1) ':''}translate(${f1(-S2/2)} ${f1(-S2/2)}) scale(${sc.toFixed(4)})" stroke-linejoin="round">${ILLU[p.illu]}</g>`;
       if(p.illuBadge!==false){icons+=`<g transform="translate(${f1(S2*0.42)} ${f1(S2*0.38)})"><circle r="${f1(br)}" fill="${col}" stroke="#fff" stroke-width="${f1(0.35*u)}"/><g transform="scale(${(br*0.78/10).toFixed(4)})" fill="#fff" stroke="#fff" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></g>`}
       if(p.wc&&p.cat!=='toilet'){icons+=`<g transform="translate(${f1(p.illuBadge!==false?S2*0.42-br-0.3*u-bw:S2*0.42+br-bw)} ${f1(S2*0.38+br-bw)})"><circle r="${f1(bw)}" fill="${CATS.toilet.color}" stroke="#fff" stroke-width="${f1(0.35*u)}"/><g transform="scale(${(bw*0.86/10).toFixed(4)})" fill="#fff">${GLYPH.person}</g></g>`}
-      if(p.mine)icons+=`<g transform="translate(${f1(S2*0.42)} ${f1(-S2*0.42)}) scale(${(br/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
+      if(p.mine&&st.mineStar)icons+=`<g transform="translate(${f1(S2*0.42)} ${f1(-S2*0.42)}) scale(${(br/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
       if(ia&&poiSel===p.id)icons+=`<rect x="${f1(-S2/2-1*u)}" y="${f1(-S2/2-1*u)}" width="${f1(S2+2*u)}" height="${f1(S2+2*u)}" rx="${f1(2*u)}" fill="none" stroke="#ffd166" stroke-width="${2.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`;
       if(ia&&p.verify)icons+=`<rect x="${f1(-S2/2)}" y="${f1(-S2/2)}" width="${f1(S2)}" height="${f1(S2)}" fill="none" stroke="#ff9f1c" stroke-width="${2/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}"/>`;
       icons+='</g>';}else{
     if(p.mine)icons+=`<circle r="${r*1.32}" fill="none" stroke="${col}" stroke-width="${0.5*u}" stroke-dasharray="${1.2*u} ${0.8*u}"/>`;
     icons+=`<circle r="${r}" fill="${col}" stroke="#fff" stroke-width="${0.45*u}"/><g transform="scale(${(r*0.78/10).toFixed(4)})" fill="#fff" stroke="#fff" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>`;
-    if(p.mine)icons+=`<g transform="translate(${r*0.8} ${-r*0.8}) scale(${(r*0.5/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
-    else if(p.rec)icons+=`<g transform="translate(${r*0.8} ${-r*0.8})"><circle r="${r*0.42}" fill="#f2b632" stroke="#fff" stroke-width="${0.25*u}"/><text y="${r*0.16}" text-anchor="middle" font-size="${r*0.5}" font-weight="900" fill="#fff" font-family="${POI_FONT}">推</text></g>`;
+    if(p.mine&&st.mineStar)icons+=`<g transform="translate(${r*0.8} ${-r*0.8}) scale(${(r*0.5/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
+    else if(p.rec&&!p.mine)icons+=`<g transform="translate(${r*0.8} ${-r*0.8})"><circle r="${r*0.42}" fill="#f2b632" stroke="#fff" stroke-width="${0.25*u}"/><text y="${r*0.16}" text-anchor="middle" font-size="${r*0.5}" font-weight="900" fill="#fff" font-family="${POI_FONT}">推</text></g>`;
     if(p.wc&&p.cat!=='toilet'&&!p.station){const side=st.wcMode==='side';const wk=side?Math.max(0.6,st.wcSize||0.65):(st.wcSize||0.65),br=r*wk;const sd=(p.side||'r')==='l'||(p.lx!=null&&p.lx<0)?1:-1;const bxx=side?sd*(r+br+0.3*u):r*(0.95-0.35*wk),byy=side?0:r*(0.95-0.35*wk);icons+=`<g transform="translate(${f1(bxx)} ${f1(byy)})"><circle r="${br}" fill="${CATS.toilet.color}" stroke="#fff" stroke-width="${0.25*u}"/><g transform="scale(${(br*0.86/10).toFixed(4)})" fill="#fff">${GLYPH.person}</g></g>`}
     if(ia&&p.verify)icons+=`<circle r="${r*1.35}" fill="none" stroke="#ff9f1c" stroke-width="${2/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}"/>`;
     if(ia&&poiSel===p.id)icons+=`<circle r="${r*1.6}" fill="none" stroke="#ffd166" stroke-width="${2.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`;
@@ -1844,7 +1848,7 @@ function guidesSVG(g,P,interactive){
     else{const b=it.bear||[1,0];let bd=-Infinity;for(const x of cs){const d=x.dir[0]*b[0]+x.dir[1]*b[1];if(d>bd){bd=d;c=x}}}
     const col=it.kind==='metro'?S.style.metro:'#5a5a5a';
     const n=(it.kind==='metro'&&on!=null&&refNum(it.ref)!=null)?Math.abs(refNum(it.ref)-on):null;
-    const l2=(it.kind==='metro'?(n?`捷運 ${n} 站`:'捷運'):'')+(it.time?`${it.kind==='metro'?'・':''}約 ${it.time} 分`:'');
+    const l2=it.l2!=null?String(it.l2):(it.kind==='metro'?(n?`捷運 ${n} 站`:'捷運'):'')+(it.time?`${it.kind==='metro'?'・':''}約 ${it.time} 分`:'');
     const ad=fs*1.9,pad=fs*0.55,w1=txtW(it.name,fs),w2=l2?txtW(l2,fs*0.8):0;const W=ad+pad*2.2+Math.max(w1,w2),H=Math.max(ad,l2?fs*2.15:fs*1.2)+pad*1.2;
     // position (mm): pull inward from the exit point, clamp to safe area
     const ex=(c.p[0]-P.f.x)/u,ey=(c.p[1]-P.f.y)/u;const Wm=W/u,Hm=H/u;const back=Math.max(Wm,Hm)/2+2;
@@ -1864,10 +1868,10 @@ function guidesSVG(g,P,interactive){
   return h;
 }
 function syncGuideUI(){const G=S.outGuides;if(!$('ogOn'))return;$('ogOn').checked=!!G.on;$('ogFs')._sync&&$('ogFs')._sync();
-  $('ogList').innerHTML=G.items.map((it,i)=>`<div class="row" data-i="${i}"><label><input type="checkbox" data-k="on" ${it.on?'checked':''}></label><input type="text" data-k="name" value="${esc(it.name)}" style="flex:1;min-width:0">${it.kind==='metro'?`<input type="text" data-k="ref" value="${esc(it.ref||'')}" title="站號" style="width:46px">`:''}<label>約</label><input type="text" data-k="time" value="${esc(it.time||'')}" placeholder="?" style="width:34px"><label>分</label></div>`).join('')}
+  $('ogList').innerHTML=G.items.map((it,i)=>`<div class="row" data-i="${i}"><label><input type="checkbox" data-k="on" ${it.on?'checked':''}></label><input type="text" data-k="name" value="${esc(it.name)}" style="flex:1;min-width:0">${it.kind==='metro'?`<input type="text" data-k="ref" value="${esc(it.ref||'')}" title="站號" style="width:46px">`:''}</div><div class="row" data-i="${i}" style="padding-left:22px"><label>第二行</label><input type="text" data-k="l2" value="${esc(it.l2!=null?it.l2:'')}" placeholder="${esc(it.kind==='metro'?'自動：捷運 N 站':'（空白）')}" style="flex:1;min-width:0"></div>`).join('')}
 function initGuideUI(){
   $('ogOn').onchange=()=>{S.outGuides.on=$('ogOn').checked;commit();refresh()};
-  const upd=e=>{const r=e.target.closest('[data-i]');const k=e.target.dataset.k;if(!r||!k)return;const it=S.outGuides.items[+r.dataset.i];it[k]=e.target.type==='checkbox'?e.target.checked:e.target.value.trim();refresh()};
+  const upd=e=>{const r=e.target.closest('[data-i]');const k=e.target.dataset.k;if(!r||!k)return;const it=S.outGuides.items[+r.dataset.i];it[k]=e.target.type==='checkbox'?e.target.checked:e.target.value.trim();if(k==='l2'&&it.l2==='')delete it.l2;refresh()};
   $('ogList').oninput=upd;$('ogList').onchange=e=>{upd(e);commit()};
 }
 
@@ -2017,13 +2021,13 @@ function calloutSVG(c,P){
   const bx=c.x,by=c.y,bw=c.w,bh=c.h,pad=3;
   h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="#fffdf8" stroke="#b9a58c" stroke-width="${0.4*u}"/>`;
   const title=(c.leader==='mark'&&c.mark?c.mark+'　':'')+c.title;
-  const tf=fitTxt(title,fs*1.2,bw-pad*2,fs*1.6,false);
+  const tk=c.tfs||1,thH=Math.max(fs*1.9,fs*1.6*tk+fs*0.3);const tf=fitTxt(title,fs*1.2*tk,bw-pad*2,fs*1.6*tk,false);
   h+=`<text x="${X(bx+pad)}" y="${Y(by+pad+tf.size*0.9)}" font-size="${tf.size*u}" font-weight="800" fill="#8e2a1e">${esc(title)}</text>`;
   const gtxt=String(c.guide||'');const hasG=gtxt.trim().length>0;const horiz=bw/bh>1.6;const gsz=fs*(c.gfs||1);const align=c.galign==='middle'?'middle':'start';
   let gW=0,gH=0,GL=null;
-  if(hasG&&horiz){gW=Math.max(20,bw*(c.gw||0.42));GL=fitWrap(gtxt,gsz,gW-3,bh-pad*2-fs*1.9)}
+  if(hasG&&horiz){gW=Math.max(20,bw*(c.gw||0.42));GL=fitWrap(gtxt,gsz,gW-3,bh-pad*2-thH)}
   else if(hasG){const avail=bw-pad*2;GL=fitWrap(gtxt,gsz,avail,Math.max(bh*0.32,gsz*1.4));gH=GL.lines.length*GL.size*1.35+2}
-  const px=bx+pad,py=by+pad+fs*1.9,pw=bw-pad*2-gW,ph=bh-pad*2-fs*1.9-gH;
+  const px=bx+pad,py=by+pad+thH,pw=bw-pad*2-gW,ph=bh-pad*2-thH-gH;
   if(ph>8&&pw>14){
     const R=(x,y,w,hh,fill,stroke,sw)=>`<rect x="${X(x)}" y="${Y(y)}" width="${w*u}" height="${hh*u}" rx="${1.2*u}" fill="${fill}" stroke="${stroke}" stroke-width="${(sw||0.35)*u}"/>`;
     const gap=Math.max(1.2,pw*0.03);
@@ -2101,7 +2105,7 @@ function layoutSVG(g,interactive){
 function syncLayoutUI(){const l=L();$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
   {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
-  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
+  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 function initLayoutUI(){
   const l=()=>L();
   $('lpOn').onchange=()=>{l().panel.on=$('lpOn').checked;commit();refresh()};
