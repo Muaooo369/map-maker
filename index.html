@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v1.7</title>
+<title>地圖製作 v1.8</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -61,7 +61,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.7</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.8</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -121,7 +121,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 </div></details>
 
 <details open id="d5"><summary>5. 頁面（A4 橫式）</summary><div class="sec">
-  <div class="hint">按工具列「頁面框」，拖曳框內移動、拖曳右下角圓點縮放。<br>紅虛線＝出血 3mm，實線＝裁切線（成品 297×210mm），藍虛線＝安全區 5mm。</div>
+  <div class="hint">按工具列「頁面框」，拖曳框內移動、拖曳右下角圓點縮放。<br>紅虛線＝出血線（裁切線外 3mm，背景要延伸到這裡）；黑實線＝裁切線（成品 297×210mm）；藍虛線＝安全區（裁切線內 5mm，文字要放在裡面）。這三條線不會印出來。</div>
   <div class="row"><button id="bFrameFit">頁面框對齊資料範圍</button></div>
   <div class="stat" id="scaleTxt"></div>
 </div></details>
@@ -140,6 +140,9 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>中路寬 mm</label><input type="range" id="wM" min="0.6" max="4" step="0.1"><span class="val" id="wMV"></span></div>
   <div class="row"><label>小路寬 mm</label><input type="range" id="wS" min="0.3" max="3" step="0.1"><span class="val" id="wSV"></span></div>
   <div class="row"><label>外框 mm</label><input type="range" id="wC" min="0" max="1" step="0.05"><span class="val" id="wCV"></span></div>
+  <div class="row"><label>台鐵寬 mm</label><input type="range" id="railW" min="0.6" max="3" step="0.1"><span class="val" id="railWV"></span></div>
+  <div class="row"><label>捷運寬 mm</label><input type="range" id="metroW" min="0.6" max="3" step="0.1"><span class="val" id="metroWV"></span></div>
+  <div class="row"><label>捷運樣式</label><select id="metroStyle"><option value="dash">實線＋白色中線</option><option value="double">中空雙線</option><option value="solid">實線</option></select></div>
   <div class="row"><label>軌道濃淡</label><input type="range" id="railOp" min="0.15" max="1" step="0.05"><span class="val" id="railOpV"></span></div>
   <div class="hint">鐵道和捷運預設淡色處理，車站圖示維持清楚。</div>
   <div class="row"><label><input type="checkbox" id="outRail"> 輸出含鐵道</label><label><input type="checkbox" id="outMarks"> 四角對位記號</label></div>
@@ -248,7 +251,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'1.7',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'1.8',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -294,7 +297,7 @@ function defaultState(){
     core:{cx:0,cy:0,rx:0,ry:0,mag:1.6,band:0.3,enabled:false,preview:true},
     frame:null,
     bboxLock:true,
-    style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#5fb0dc',railOp:0.55,wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
+    style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#2b7fc4',railOp:0.7,railW:1.5,metroW:1.4,metroStyle:'dash',wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
     pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true},
@@ -613,8 +616,12 @@ function mapSVG(g,opt){
   if(opt.rails){
     const rr=g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join(''),mm=g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join('');
     h+=`<g opacity="${st.railOp}">`;
-    if(mm)h+=`<path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${1.6*u}" stroke-linecap="round" stroke-linejoin="round"/><path d="${mm}" fill="none" stroke="${st.metro}" stroke-width="${1.0*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    if(rr)h+=`<path d="${rr}" fill="none" stroke="${st.rail}" stroke-width="${1.1*u}" stroke-linejoin="round"/><path d="${rr}" fill="none" stroke="#ffffff" stroke-width="${0.55*u}" stroke-dasharray="${2.4*u} ${2.4*u}" stroke-linejoin="round"/>`;
+    const rw=(st.railW||1.1)*u,mw=(st.metroW||1.0)*u,ms=st.metroStyle||'solid';
+    if(mm){h+=`<path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${mw+0.7*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      if(ms==='double'){h+=`<path d="${mm}" fill="none" stroke="${st.metro}" stroke-width="${mw}" stroke-linecap="round" stroke-linejoin="round"/><path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${mw*0.45}" stroke-linecap="round" stroke-linejoin="round"/>`}
+      else{h+=`<path d="${mm}" fill="none" stroke="${st.metro}" stroke-width="${mw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        if(ms==='dash')h+=`<path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${mw*0.3}" stroke-dasharray="${1.8*u} ${1.4*u}" stroke-linejoin="round"/>`}}
+    if(rr)h+=`<path d="${rr}" fill="none" stroke="${st.rail}" stroke-width="${rw}" stroke-linejoin="round"/><path d="${rr}" fill="none" stroke="#ffffff" stroke-width="${rw*0.5}" stroke-dasharray="${rw*2} ${rw*2}" stroke-linejoin="round"/>`;
     h+='</g>';
   }
   return h;
@@ -890,6 +897,8 @@ bindRange('poiIcon',()=>S.poiStyle.icon,x=>S.poiStyle.icon=x,x=>x.toFixed(1));
 bindRange('poiFont',()=>S.poiStyle.font,x=>S.poiStyle.font=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
 $('poiNotes').onchange=()=>{S.poiStyle.notes=$('poiNotes').checked;commit();refresh()};
 bindRange('railOp',()=>S.style.railOp,x=>S.style.railOp=x,x=>Math.round(x*100)+'%');
+for(const k of ['railW','metroW'])bindRange(k,()=>S.style[k],x=>S.style[k]=x,x=>x.toFixed(1));
+$('metroStyle').onchange=()=>{S.style.metroStyle=$('metroStyle').value;commit();refresh()};
 for(const k of ['wL','wM','wS','wC'])bindRange(k,()=>S.style[k],x=>S.style[k]=x,x=>x.toFixed(2));
 const colorMap={cBg:'bg',cRoad:'road',cCasing:'casing',cPark:'park',cWater:'water',cRail:'rail',cMetro:'metro'};
 for(const [id,k] of Object.entries(colorMap)){$(id).oninput=()=>{S.style[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
@@ -905,14 +914,14 @@ $('bFrameFit').onclick=()=>{fitFrame();commit();refresh();updStats();fitTo(frame
 $('aiPrompt').oninput=()=>{S.prompt=$('aiPrompt').value;scheduleSave()};
 $('bCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);msg('提示詞已複製')}catch(e){$('aiPrompt').select();document.execCommand('copy');msg('提示詞已複製')}};
 function syncUI(){
-  ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC','poiIcon','poiFont','lblZh','lblEnS'].forEach(id=>$(id)._sync());
+  ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC','railW','metroW','poiIcon','poiFont','lblZh','lblEnS'].forEach(id=>$(id)._sync());
   syncLayoutUI();
   $('lblEn').checked=S.labelStyle.enOn;$('lblColor').value=S.labelStyle.color;$('lblEnColor').value=S.labelStyle.enColor;
   $('poiNotes').checked=S.poiStyle.notes;$('wishList').value=S.wish||WISH_DEFAULT;showImport();
   for(const [id,k] of Object.entries(colorMap))$(id).value=S.style[k];
   $('bboxLock').checked=S.bboxLock!==false;
   $('simMode').value=S.simplify.mode;$('coreOn').checked=S.core.enabled;$('corePrev').checked=S.core.preview;
-  $('outRail').checked=S.style.outRail;$('outMarks').checked=S.style.marks;$('tileSrc').value=S.tiles;$('aiPrompt').value=S.prompt||DEFAULT_PROMPT;
+  $('outRail').checked=S.style.outRail;$('metroStyle').value=S.style.metroStyle||'solid';$('outMarks').checked=S.style.marks;$('tileSrc').value=S.tiles;$('aiPrompt').value=S.prompt||DEFAULT_PROMPT;
 }
 
 // ---------- fetch data ----------
