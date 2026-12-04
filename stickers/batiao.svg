@@ -8,7 +8,7 @@
 <rect x="30" y="58" width="16" height="10" rx="1" fill="#cfe6ef" stroke="#8a5a3a" stroke-width="1"/>
 <g fill="#3e3a36"><circle cx="8" cy="38" r="3.4"/><circle cx="14" cy="38" r="3.4"/><circle cx="20" cy="38" r="3.4"/><circle cx="26" cy="38" r="3.4"/><circle cx="32" cy="38" r="3.4"/><circle cx="38" cy="38" r="3.4"/><circle cx="44" cy="38" r="3.4"/><circle cx="50" cy="38" r="3.4"/><circle cx="56" cy="38" r="3.4"/><circle cx="62" cy="38" r="3.4"/><circle cx="68" cy="38" r="3.4"/><circle cx="74" cy="38" r="3.4"/><circle cx="80" cy="38" r="3.4"/><circle cx="86" cy="38" r="3.4"/><circle cx="92" cy="38" r="3.4"/></g><rect x="4" y="38" width="92" height="6" rx="1.5" fill="#3e3a36"/>
 <rect x="6" y="8" width="88" height="28" rx="1.5" fill="#e6d3a3" stroke="#6b4a2f" stroke-width="2"/>
-<text x="47" y="29" font-family="'DFKai-SB','BiauKai','標楷體','KaiTi','STKaiti',serif" font-size="17" font-weight="700" fill="#1c1410" text-anchor="middle" letter-spacing="1">八條寿司</text>
+<text x="47" y="29" font-family="'MMKai','DFKai-SB','BiauKai','標楷體','KaiTi','STKaiti',serif" font-size="17" font-weight="700" fill="#1c1410" text-anchor="middle" letter-spacing="1">八條寿司</text>
 <rect x="84" y="13" width="6" height="6" fill="#c0392b"/>
 <path d="M14 52Q32 62 50 53Q68 62 86 52" fill="none" stroke="#a8884a" stroke-width="4.6" stroke-linecap="round"/>
 <path d="M14 52Q32 62 50 53Q68 62 86 52" fill="none" stroke="#e2c27a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 1.6"/>
