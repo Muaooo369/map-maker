@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><g stroke-linejoin="round">
+<ellipse cx="50" cy="94" rx="46" ry="4" fill="#e3d6bf"/>
+<rect x="8" y="42" width="84" height="50" fill="#5a3a26" stroke="#3a2416" stroke-width="2"/>
+<rect x="24" y="46" width="52" height="6" fill="#e9d9b0" stroke="#3a2416" stroke-width="1"/>
+<path d="M30.5 46v6M37 46v6M43.5 46v6M50 46v6M56.5 46v6M63 46v6M69.5 46v6M24 49h52" stroke="#3a2416" stroke-width="0.8"/>
+<rect x="24" y="52" width="52" height="40" fill="#f2c98a"/>
+<rect x="28" y="70" width="44" height="6" fill="#b5835a"/><path d="M32 76v16M44 76v16M56 76v16M68 76v16" stroke="#8a5a3a" stroke-width="2"/>
+<rect x="30" y="58" width="16" height="10" rx="1" fill="#cfe6ef" stroke="#8a5a3a" stroke-width="1"/>
+<g fill="#3e3a36"><circle cx="8" cy="38" r="3.4"/><circle cx="14" cy="38" r="3.4"/><circle cx="20" cy="38" r="3.4"/><circle cx="26" cy="38" r="3.4"/><circle cx="32" cy="38" r="3.4"/><circle cx="38" cy="38" r="3.4"/><circle cx="44" cy="38" r="3.4"/><circle cx="50" cy="38" r="3.4"/><circle cx="56" cy="38" r="3.4"/><circle cx="62" cy="38" r="3.4"/><circle cx="68" cy="38" r="3.4"/><circle cx="74" cy="38" r="3.4"/><circle cx="80" cy="38" r="3.4"/><circle cx="86" cy="38" r="3.4"/><circle cx="92" cy="38" r="3.4"/></g><rect x="4" y="38" width="92" height="6" rx="1.5" fill="#3e3a36"/>
+<rect x="6" y="8" width="88" height="28" rx="1.5" fill="#e6d3a3" stroke="#6b4a2f" stroke-width="2"/>
+<text x="47" y="29" font-family="'DFKai-SB','BiauKai','標楷體','KaiTi','STKaiti',serif" font-size="17" font-weight="700" fill="#1c1410" text-anchor="middle" letter-spacing="1">八條寿司</text>
+<rect x="84" y="13" width="6" height="6" fill="#c0392b"/>
+<path d="M14 52Q32 62 50 53Q68 62 86 52" fill="none" stroke="#a8884a" stroke-width="4.6" stroke-linecap="round"/>
+<path d="M14 52Q32 62 50 53Q68 62 86 52" fill="none" stroke="#e2c27a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 1.6"/>
+<g stroke="#d9b86a" stroke-width="1.6" stroke-linecap="round"><path d="M13 53v8M15 53v8M49 54v7M51 54v7M85 53v8M87 53v8"/></g>
+<g><ellipse cx="17" cy="70" rx="6" ry="7" fill="#fff" stroke="#8a2a1e" stroke-width="1.2"/><path d="M11.4 68h11.2v4H11.4z" fill="#d9352b"/><rect x="15" y="62" width="4" height="1.6" fill="#3a2416"/>
+<ellipse cx="83" cy="70" rx="6" ry="7" fill="#fff" stroke="#8a2a1e" stroke-width="1.2"/><path d="M77.4 68h11.2v4H77.4z" fill="#d9352b"/><rect x="81" y="62" width="4" height="1.6" fill="#3a2416"/></g>
+</g></svg>

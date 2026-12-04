@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><g stroke-linejoin="round">
+<ellipse cx="50" cy="94" rx="46" ry="4" fill="#e3d6bf"/>
+<rect x="6" y="6" width="88" height="24" fill="#9aa0a6" stroke="#6b7076" stroke-width="1.6"/>
+<g fill="#4a5258"><rect x="12" y="10" width="22" height="16"/><rect x="40" y="10" width="22" height="16"/><rect x="68" y="10" width="20" height="16"/></g>
+<path d="M14 24l8-12M42 24l8-12" stroke="#7d8a93" stroke-width="1.4"/>
+<rect x="4" y="28" width="92" height="16" fill="#2f7d4f" stroke="#1f5a37" stroke-width="1.4"/>
+<path d="M4 31.5h92M4 35h92M4 38.5h92M4 42h92" stroke="#e8f3ea" stroke-width="0.9"/>
+<rect x="6" y="30" width="38" height="12" rx="2" fill="#f7f4ee" stroke="#c0392b" stroke-width="0.8"/>
+<text x="25" y="39" font-family="'DFKai-SB','BiauKai','標楷體','KaiTi','STKaiti',serif" font-size="7.2" font-weight="700" fill="#c0392b" text-anchor="middle">厚道飲食店</text>
+<text x="71" y="40" font-family="'Microsoft JhengHei','Noto Sans TC',sans-serif" font-size="8.6" font-weight="900" fill="#fff" text-anchor="middle" stroke="#1f5a37" stroke-width="0.6" paint-order="stroke">排骨飯專賣</text>
+<rect x="4" y="52" width="9" height="38" fill="#a5523a"/><rect x="87" y="52" width="9" height="38" fill="#a5523a"/>
+<path d="M4 58h9M4 64h9M4 70h9M4 76h9M4 82h9M87 58h9M87 64h9M87 70h9M87 76h9M87 82h9M8.5 52v6M8.5 64v6M8.5 76v6M91.5 52v6M91.5 64v6M91.5 76v6" stroke="#7a3a26" stroke-width="0.8"/>
+<rect x="13" y="52" width="74" height="32" fill="#3c4a50"/>
+<path d="M32 52v32M68 52v32" stroke="#26292c" stroke-width="1.4"/>
+<path d="M18 80l10-24M52 80l10-24" stroke="#6d808c" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+<circle cx="50" cy="66" r="6" fill="none" stroke="#e8e2d4" stroke-width="1.2"/><text x="50" y="68.4" font-family="'DFKai-SB','BiauKai','標楷體','KaiTi','STKaiti',serif" font-size="5.5" fill="#e8e2d4" text-anchor="middle">厚道</text>
+<path d="M2 44H98L95 53H5Z" fill="#f7f4ee" stroke="#1f5a37" stroke-width="1.2"/>
+<path d="M5 50.5H95" stroke="#2f7d4f" stroke-width="3.6"/>
+<path d="M14 66H40M14 72H40M14 66V84M23 66V84M32 66V84M40 66V84" fill="none" stroke="#d9352b" stroke-width="2" stroke-linecap="round"/>
+<rect x="34" y="84" width="54" height="4" fill="#9a8f86"/><rect x="30" y="88" width="60" height="4" fill="#b3a99f"/>
+<path d="M90 92q-5-6-2-14q2-6 6-8q4 4 3 12q-1 7-7 10z" fill="#5c9e3c"/>
+</g></svg>
