@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地圖製作 v1.0</title>
+<style>
+:root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",sans-serif;font-size:15px}
+#app{display:grid;grid-template-columns:360px 1fr;grid-template-rows:52px 1fr 30px;height:100vh}
+header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0 12px 0 0;font-weight:700;color:var(--acc)}
+header .ver{font-size:13px;color:var(--muted);margin-right:auto}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 12px;font-size:14px;cursor:pointer;font-family:inherit}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#1b1306;border-color:var(--acc);font-weight:700}
+button.on{background:#3a3020;border-color:var(--acc);color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+aside{overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:8px 10px 40px}
+details{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--panel2)}
+summary{padding:10px 12px;font-weight:700;font-size:15px;cursor:pointer;list-style:none}
+summary::before{content:"▸ ";color:var(--acc)}
+details[open] summary::before{content:"▾ "}
+.sec{padding:2px 12px 12px}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0;flex-wrap:wrap}
+.row label{color:var(--muted);font-size:13px;min-width:70px}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.55;margin:6px 0}
+input[type=text],input[type=number],select,textarea{background:#14161a;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:14px;font-family:inherit}
+input[type=range]{flex:1;accent-color:var(--acc)}
+input[type=color]{width:38px;height:28px;border:1px solid var(--line);background:none;padding:0;border-radius:5px}
+textarea{width:100%;min-height:150px;font-size:12.5px;line-height:1.5}
+.val{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;color:var(--acc)}
+#roadList{max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a}
+.rl{display:flex;align-items:center;gap:6px;padding:4px 6px;border-bottom:1px solid #23262c;font-size:14px}
+.rl:hover{background:#20242b}
+.rl .nm{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl .lv{font-size:11.5px;color:var(--muted)}
+.rl select{padding:2px 4px;font-size:12.5px}
+.rl.off .nm{color:#6d727b;text-decoration:line-through}
+#selPanel{border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none}
+main{position:relative;overflow:hidden;background:#2a2d33}
+#tools{position:absolute;top:10px;left:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px)}
+#tools button{background:rgba(31,34,40,.94);font-size:14px}
+#tools button.on{background:#3a3020}
+#map{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+#map.pan{cursor:grab}
+#map.cross{cursor:crosshair}
+footer{grid-column:1/3;display:flex;align-items:center;gap:16px;padding:0 12px;background:var(--panel);border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+#msg{color:var(--text)}
+#msg.err{color:var(--danger)}
+#banner{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:#2b2a22;border:1px solid var(--acc);border-radius:10px;padding:10px 14px;z-index:9;display:none;font-size:14px;max-width:80%}
+#busy{position:absolute;inset:0;background:rgba(10,10,12,.55);display:none;align-items:center;justify-content:center;z-index:20;font-size:18px}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.colors div{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.stat{font-size:13px;color:var(--muted)}
+kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;font-size:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.0</span>
+  <button id="bNew">開新專案</button>
+  <button id="bOpen">開啟專案</button>
+  <button id="bSave" class="pri">儲存專案</button>
+  <button id="bUndo" title="Ctrl+Z">復原</button>
+  <button id="bRedo" title="Ctrl+Y">重做</button>
+  <input type="file" id="fProject" accept=".json" hidden>
+</header>
+
+<aside>
+<details open id="d1"><summary>1. 範圍與資料</summary><div class="sec">
+  <div class="row"><input type="text" id="qSearch" placeholder="搜尋地名，例：鶯歌老街" style="flex:1"><button id="bSearch">搜尋</button></div>
+  <div class="row"><button id="bPreset">使用預設範圍：鶯歌老街周邊</button></div>
+  <div class="hint">或按上方工具列「框選範圍」，在地圖上拖出一個方框。範圍建議 2 公里以內。</div>
+  <div class="stat" id="bboxTxt">尚未設定範圍</div>
+  <div class="row"><button id="bFetch" class="pri" style="flex:1">下載地圖資料</button></div>
+  <div class="row"><button id="bImport" style="flex:1">匯入 OSM 檔（離線備用）</button><input type="file" id="fOsm" accept=".osm,.xml,.json" hidden></div>
+  <div class="hint">下載失敗時：到 openstreetmap.org 按「匯出」，下載 .osm 檔後用上面的按鈕匯入。</div>
+  <div class="stat" id="dataTxt">尚無資料</div>
+  <div class="row"><label>參考底圖</label><select id="tileSrc"><option value="osm">OpenStreetMap</option><option value="carto">CARTO 淺色</option><option value="none">不顯示</option></select></div>
+  <div class="row"><label>底圖透明度</label><input type="range" id="tileOp" min="0" max="1" step="0.05"><span class="val" id="tileOpV"></span></div>
+</div></details>
+
+<details open id="d2"><summary>2. 道路挑選</summary><div class="sec">
+  <div class="row"><label>顯示到</label><input type="range" id="maxLevel" min="1" max="6" step="1"><span class="val" id="maxLevelV" style="min-width:90px"></span></div>
+  <div class="hint">先用滑桿決定大概要顯示到哪一級，再用工具列的「點選道路」逐條保留或刪除。<br>點一下＝整條同名道路；按住 <kbd>Alt</kbd> 點＝只切換那一小段。</div>
+  <div class="row"><input type="text" id="qRoad" placeholder="篩選路名" style="flex:1"><button id="bRoadReset" title="清除所有手動挑選">全部重設</button></div>
+  <div id="roadList"></div>
+  <div class="stat" id="roadStat"></div>
+  <div id="selPanel">
+    <div style="font-weight:700" id="selName"></div>
+    <div class="stat" id="selInfo"></div>
+    <div class="row"><button id="sKeep">保留</button><button id="sHide">刪除</button><button id="sAuto">依等級自動</button></div>
+    <div class="row"><label>道路寬度</label><select id="sWidth"><option value="">自動</option><option value="L">大（主幹道）</option><option value="M">中</option><option value="S">小（巷弄）</option></select></div>
+  </div>
+</div></details>
+
+<details open id="d3"><summary>3. 簡化與造型</summary><div class="sec">
+  <div class="row"><label>簡化模式</label>
+    <select id="simMode"><option value="raw">原始</option><option value="light">輕度（平順自然）</option><option value="strong">強烈（橫直斜 45°）</option></select></div>
+  <div class="row"><label>輕度簡化量</label><input type="range" id="tolLight" min="1" max="15" step="0.5"><span class="val" id="tolLightV"></span></div>
+  <div class="row"><label>強烈簡化量</label><input type="range" id="tolStrong" min="4" max="40" step="1"><span class="val" id="tolStrongV"></span></div>
+  <div class="hint">工具列「拖曳節點」可以拉動轉折點和路口。每個簡化模式的拖曳結果分開保存，建議先選定模式再細修。</div>
+  <div class="row"><button id="bResetOff">清除本模式的拖曳修改</button></div>
+</div></details>
+
+<details open id="d4"><summary>4. 焦點放大（核心區）</summary><div class="sec">
+  <div class="hint">按工具列「核心區」，在地圖上拖出一個橢圓範圍（例如老街環形）。核心區會放大、外圍會壓縮，整張圖的邊界不變。</div>
+  <div class="row"><label><input type="checkbox" id="coreOn"> 啟用放大</label><label><input type="checkbox" id="corePrev"> 預覽放大效果</label></div>
+  <div class="row"><label>放大倍率</label><input type="range" id="coreMag" min="1" max="3" step="0.05"><span class="val" id="coreMagV"></span></div>
+  <div class="row"><label>過渡寬度</label><input type="range" id="coreBand" min="0.05" max="0.8" step="0.05"><span class="val" id="coreBandV"></span></div>
+  <div class="hint">預覽放大時，參考底圖不會跟著變形，看起來會對不上，這是正常的。</div>
+</div></details>
+
+<details open id="d5"><summary>5. 頁面（A4 橫式）</summary><div class="sec">
+  <div class="hint">按工具列「頁面框」，拖曳框內移動、拖曳右下角圓點縮放。<br>紅虛線＝出血 3mm，實線＝裁切線（成品 297×210mm），藍虛線＝安全區 5mm。</div>
+  <div class="row"><button id="bFrameFit">頁面框對齊資料範圍</button></div>
+  <div class="stat" id="scaleTxt"></div>
+</div></details>
+
+<details open id="d6"><summary>6. 輸出底圖（給 AI 美化）</summary><div class="sec">
+  <div class="colors">
+    <div><input type="color" id="cBg">底色</div>
+    <div><input type="color" id="cRoad">道路</div>
+    <div><input type="color" id="cCasing">道路外框</div>
+    <div><input type="color" id="cPark">公園綠地</div>
+    <div><input type="color" id="cWater">河流水域</div>
+    <div><input type="color" id="cRail">鐵道（參考）</div>
+  </div>
+  <div class="row"><label>大路寬 mm</label><input type="range" id="wL" min="1" max="5" step="0.1"><span class="val" id="wLV"></span></div>
+  <div class="row"><label>中路寬 mm</label><input type="range" id="wM" min="0.6" max="4" step="0.1"><span class="val" id="wMV"></span></div>
+  <div class="row"><label>小路寬 mm</label><input type="range" id="wS" min="0.3" max="3" step="0.1"><span class="val" id="wSV"></span></div>
+  <div class="row"><label>外框 mm</label><input type="range" id="wC" min="0" max="1" step="0.05"><span class="val" id="wCV"></span></div>
+  <div class="row"><label><input type="checkbox" id="outRail"> 輸出含鐵道</label><label><input type="checkbox" id="outMarks"> 四角對位記號</label></div>
+  <div class="row"><button id="bPng" class="pri" style="flex:1">輸出 PNG（300dpi）</button><button id="bSvg">輸出 SVG</button></div>
+  <div class="hint">PNG 尺寸 3579×2551 像素＝A4 橫式含出血。</div>
+  <div class="row" style="justify-content:space-between"><b>AI 美化提示詞</b><button id="bCopyPrompt">複製</button></div>
+  <textarea id="aiPrompt"></textarea>
+</div></details>
+</aside>
+
+<main>
+  <div id="tools">
+    <button data-mode="view">✋ 檢視</button>
+    <button data-mode="bbox">▭ 框選範圍</button>
+    <button data-mode="toggle">✂ 點選道路</button>
+    <button data-mode="select">☰ 調整道路</button>
+    <button data-mode="node">⬤ 拖曳節點</button>
+    <button data-mode="core">◎ 核心區</button>
+    <button data-mode="frame">▣ 頁面框</button>
+    <button id="bFit">⤢ 全圖</button>
+  </div>
+  <div id="banner"></div>
+  <div id="busy">處理中…</div>
+  <svg id="map" xmlns="http://www.w3.org/2000/svg">
+    <rect id="bgcanvas" x="-1e7" y="-1e7" width="2e7" height="2e7" fill="#2a2d33"/>
+    <g id="vp">
+      <g id="gTiles"></g>
+      <g id="gMap"></g>
+      <g id="gOver"></g>
+    </g>
+  </svg>
+</main>
+<footer><span id="msg">準備就緒</span><span id="pos" style="margin-left:auto"></span><span>右鍵拖曳＝平移，滾輪＝縮放</span></footer>
+</div>
+
+<script>
+'use strict';
+const APP={name:'地圖製作',ver:'1.0',file:'mapmaker'};
+document.title=APP.name+' v'+APP.ver;
+document.getElementById('verTxt').textContent='v'+APP.ver;
+
+// ---------- projection ----------
+const ZW=17, TS=256*Math.pow(2,ZW);
+const lon2x=lon=>(lon+180)/360*TS;
+const lat2y=lat=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*TS};
+const x2lon=x=>x/TS*360-180;
+const y2lat=y=>{const n=Math.PI-2*Math.PI*y/TS;return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)))};
+const DEF_CENTER=[24.9518,121.3500];
+const PRESET_BBOX=[24.9470,121.3400,24.9585,121.3600]; // s,w,n,e
+const PAGE={bw:303,bh:216,tw:297,th:210,bleed:3,safe:5,pxW:3579,pxH:2551};
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const TILE_SRC={osm:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',carto:'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'};
+const HW={motorway:1,trunk:1,primary:2,secondary:2,tertiary:3,unclassified:4,residential:4,living_street:4,pedestrian:4,road:4,service:5,footway:6,path:6,steps:6,cycleway:6,track:6,bridleway:6};
+const LEVEL_NAMES=['','快速道路','主要幹道','次要道路','一般道路','服務道路','步道階梯'];
+const DEFAULT_PROMPT=`請把這張地圖底圖重新繪製成「溫暖、手繪插畫風格的觀光導覽地圖背景」。
+
+必須嚴格遵守：
+1. 所有道路的位置、走向、寬窄比例與交叉路口完全不變，不可新增、刪除或移動道路。
+2. 公園綠地、河流的形狀與位置不變。
+3. 四個角落的十字圓形對位記號保持原樣、原位置。
+4. 圖片的長寬比例與構圖完全不變，不要裁切或加邊框。
+5. 不要加入任何文字、數字、標誌、圖示、人物、車輛或指北針。
+
+可以加入：道路之間的街廓與屋頂、行道樹、草地與樹叢紋理、河面水波紋、淡淡的紙張質感，配色柔和明亮、適合印刷。
+
+---
+Redraw this base map as a warm, hand-illustrated tourist map background.
+Strictly keep every road's position, direction, relative width and intersection exactly the same (do not add, remove or move roads); keep parks and rivers in place; keep the four corner registration marks unchanged; keep the same aspect ratio and composition, no cropping, no border.
+Do NOT add any text, numbers, logos, icons, people, vehicles or compass.
+You may add: city blocks and rooftops between roads, street trees, grass and shrub textures, gentle water ripples, subtle paper texture, soft bright print-friendly colors.`;
+
+// ---------- state ----------
+function defaultState(){
+  const o=[lon2x(DEF_CENTER[1]),lat2y(DEF_CENTER[0])];
+  return {
+    app:'mapmaker',ver:APP.ver,origin:o,bbox:null,
+    osm:null,
+    maxLevel:4,groupState:{},wayState:{},groupWidth:{},
+    simplify:{mode:'light',tolLight:4,tolStrong:12},
+    offsets:{raw:{},light:{},strong:{}},
+    core:{cx:0,cy:0,rx:0,ry:0,mag:1.6,band:0.3,enabled:false,preview:true},
+    frame:null,
+    style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#555555',wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
+    tiles:'osm',tileOp:0.45,
+    prompt:DEFAULT_PROMPT,
+    savedAt:null
+  };
+}
+let S=defaultState();
+let F=null; // derived features
+let view={tx:0,ty:0,s:0.6};
+let mode='view';
+let selKey=null, hoverKey=null;
+let lastGeom=null;
+const $=id=>document.getElementById(id);
+const svg=$('map'), gTiles=$('gTiles'), gMap=$('gMap'), gOver=$('gOver'), vp=$('vp');
+
+function msg(t,err){const m=$('msg');m.textContent=t;m.className=err?'err':'';}
+function busy(on,t){const b=$('busy');b.style.display=on?'flex':'none';if(t)b.textContent=t;}
+function proj(lat,lon){return [lon2x(lon)-S.origin[0],lat2y(lat)-S.origin[1]]}
+function unproj(x,y){return [y2lat(y+S.origin[1]),x2lon(x+S.origin[0])]}
+function mPerUnit(){const lat=S.bbox?(S.bbox[0]+S.bbox[2])/2:DEF_CENTER[0];return 40075016.686*Math.cos(lat*Math.PI/180)/TS}
+function bboxLocal(){if(!S.bbox)return null;const [s,w,n,e]=S.bbox;const a=proj(n,w),b=proj(s,e);return {x:a[0],y:a[1],w:b[0]-a[0],h:b[1]-a[1]}}
+function normName(n){return (n||'').replace(/[（(][^）)]*[）)]/g,'').trim()}
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+
+// ---------- undo ----------
+const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style'];
+let undoStack=[],redoStack=[];
+function snap(){const o={};UNDO_KEYS.forEach(k=>o[k]=S[k]);return JSON.stringify(o)}
+let lastSnap=null;
+function commit(){const s=snap();if(s===lastSnap)return;if(lastSnap)undoStack.push(lastSnap);if(undoStack.length>60)undoStack.shift();redoStack=[];lastSnap=s;scheduleSave();updUndo()}
+function restoreSnap(s){Object.assign(S,JSON.parse(s));lastSnap=s;syncUI();refreshAll();scheduleSave();updUndo()}
+function undo(){if(!undoStack.length)return;redoStack.push(lastSnap);restoreSnap(undoStack.pop());msg('已復原')}
+function redo(){if(!redoStack.length)return;undoStack.push(lastSnap);restoreSnap(redoStack.pop());msg('已重做')}
+function updUndo(){$('bUndo').disabled=!undoStack.length;$('bRedo').disabled=!redoStack.length}
+
+// ---------- IndexedDB autosave ----------
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('mapmaker',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('kv','readonly');const r=tx.objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+let saveTimer=null;
+function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{S.savedAt=new Date().toISOString();await idbSet('autosave',JSON.stringify(S));}catch(e){console.warn(e)}},1500)}
+
+// ---------- data ingest ----------
+const KEEP_TAGS=['highway','name','name:en','name:zh','railway','leisure','landuse','natural','waterway','water','ref','layer','bridge','tunnel','area','public_transport','station','type','service'];
+function pickTags(t){if(!t)return undefined;const o={};let any=false;for(const k of KEEP_TAGS)if(t[k]!=null){o[k]=t[k];any=true}return any?o:undefined}
+function ingest(elements){
+  const nodes={},ways=[],rels=[],stations=[];
+  for(const e of elements){
+    if(e.type==='node'){
+      if(e.lat==null)continue;
+      nodes[e.id]=[+e.lat.toFixed(7),+e.lon.toFixed(7)];
+      const t=e.tags;
+      if(t&&(t.railway==='station'||t.railway==='halt'||t.public_transport==='station')&&t.name)
+        stations.push({id:e.id,name:t.name,en:t['name:en']||'',ref:t.ref||'',lat:e.lat,lon:e.lon,kind:t.station||t.railway||''});
+    }else if(e.type==='way'){
+      if(!e.nodes)continue;
+      ways.push({id:e.id,nodes:e.nodes,tags:pickTags(e.tags)});
+    }else if(e.type==='relation'){
+      if(!e.members)continue;
+      const t=pickTags(e.tags);if(!t)continue;
+      rels.push({id:e.id,members:e.members.filter(m=>m.type==='way').map(m=>({ref:m.ref,role:m.role||''})),tags:t});
+    }
+  }
+  const seen=new Set();const st=stations.filter(s=>{const k=s.name+'|'+(s.ref||'');if(seen.has(k))return false;seen.add(k);return true});
+  // keep only nodes referenced by ways
+  const used=new Set();ways.forEach(w=>w.nodes.forEach(id=>used.add(id)));
+  const nn={};for(const id of used)if(nodes[id])nn[id]=nodes[id];
+  const relWays=new Set();rels.forEach(r=>r.members.forEach(m=>relWays.add(m.ref)));
+  return {nodes:nn,ways:ways.filter(w=>w.tags||relWays.has(w.id)),rels,stations:st};
+}
+function parseOsmXml(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.querySelector('parsererror'))throw new Error('檔案格式錯誤');
+  const els=[];
+  const tagsOf=el=>{const t={};el.querySelectorAll(':scope>tag').forEach(g=>t[g.getAttribute('k')]=g.getAttribute('v'));return Object.keys(t).length?t:undefined};
+  doc.querySelectorAll('osm>node').forEach(n=>els.push({type:'node',id:+n.getAttribute('id'),lat:+n.getAttribute('lat'),lon:+n.getAttribute('lon'),tags:tagsOf(n)}));
+  doc.querySelectorAll('osm>way').forEach(w=>els.push({type:'way',id:+w.getAttribute('id'),nodes:[...w.querySelectorAll(':scope>nd')].map(n=>+n.getAttribute('ref')),tags:tagsOf(w)}));
+  doc.querySelectorAll('osm>relation').forEach(r=>els.push({type:'relation',id:+r.getAttribute('id'),members:[...r.querySelectorAll(':scope>member')].map(m=>({type:m.getAttribute('type'),ref:+m.getAttribute('ref'),role:m.getAttribute('role')})),tags:tagsOf(r)}));
+  const b=doc.querySelector('osm>bounds');
+  return {elements:els,bounds:b?[+b.getAttribute('minlat'),+b.getAttribute('minlon'),+b.getAttribute('maxlat'),+b.getAttribute('maxlon')]:null};
+}
+
+// ---------- features ----------
+function areaType(t){
+  if(!t)return null;
+  if(t.natural==='water'||t.waterway==='riverbank'||t.landuse==='reservoir'||t.landuse==='basin')return 'water';
+  if(/^(park|garden|playground|pitch|nature_reserve|recreation_ground)$/.test(t.leisure||'')||/^(grass|recreation_ground|forest|meadow|village_green)$/.test(t.landuse||'')||/^(wood|scrub|grassland)$/.test(t.natural||''))return 'park';
+  return null;
+}
+function joinRings(parts){
+  parts=parts.map(p=>p.slice()).filter(p=>p.length>1);const rings=[];
+  while(parts.length){
+    let cur=parts.shift();let guard=0;
+    while(cur[0]!==cur[cur.length-1]&&guard++<500){
+      const end=cur[cur.length-1];let idx=parts.findIndex(p=>p[0]===end||p[p.length-1]===end);
+      if(idx<0)break;let p=parts.splice(idx,1)[0];if(p[0]!==end)p=p.reverse();cur=cur.concat(p.slice(1));
+    }
+    if(cur[0]===cur[cur.length-1]&&cur.length>3)rings.push(cur);
+  }
+  return rings;
+}
+function buildFeatures(){
+  F={roads:[],rails:[],areas:[],wlines:[],groups:{},byId:{}};
+  if(!S.osm)return;
+  const N=S.osm.nodes;const wayById={};
+  for(const w of S.osm.ways){
+    wayById[w.id]=w;const t=w.tags||{};const nodes=w.nodes.filter(id=>N[id]);if(nodes.length<2)continue;
+    if(t.highway){
+      const lv=HW[(t.highway||'').replace('_link','')]||0;
+      if(lv&&t.area!=='yes'){
+        const nm=normName(t.name);const key=nm||('#'+w.id);
+        const r={id:w.id,nodes,lvl:lv,key,name:nm,en:t['name:en']||'',hw:t.highway,tunnel:!!t.tunnel&&t.tunnel!=='no'};
+        F.roads.push(r);F.byId[w.id]=r;
+        if(nm){const g=F.groups[key]||(F.groups[key]={key,name:nm,en:'',lvl:9,ways:[]});g.ways.push(r);g.lvl=Math.min(g.lvl,lv);if(r.en&&!g.en)g.en=r.en}
+        continue;
+      }
+    }
+    if(t.railway&&/^(rail|light_rail|subway|monorail|narrow_gauge|construction)$/.test(t.railway)){F.rails.push({id:w.id,nodes,kind:t.railway,name:t.name||''});continue}
+    const at=areaType(t);
+    if(at&&nodes[0]===nodes[nodes.length-1]&&nodes.length>3){F.areas.push({type:at,rings:[nodes]});continue}
+    if(t.waterway&&/^(river|stream|canal|drain|ditch)$/.test(t.waterway))F.wlines.push({id:w.id,nodes,kind:t.waterway});
+  }
+  for(const r of S.osm.rels){
+    const at=areaType(r.tags);if(!at||!(r.tags.type==='multipolygon'||r.tags.type==='boundary'||!r.tags.type))continue;
+    const outer=[],inner=[];
+    for(const m of r.members){const w=wayById[m.ref];if(!w)continue;const nd=w.nodes.filter(id=>N[id]);(m.role==='inner'?inner:outer).push(nd)}
+    const rings=joinRings(outer).concat(joinRings(inner));if(rings.length)F.areas.push({type:at,rings});
+  }
+}
+
+// ---------- geometry ----------
+function makeFish(force){
+  const c=S.core;if(!c.enabled||!c.rx||!c.ry||c.mag<=1.001)return null;
+  if(!force&&!c.preview)return null;if(!force&&mode==='core')return null;
+  let Smax=3;const b=bboxLocal();
+  if(b){Smax=0;for(const [x,y] of [[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]])Smax=Math.max(Smax,Math.hypot((x-c.cx)/c.rx,(y-c.cy)/c.ry))}
+  const m=c.mag,w=Math.min(c.band,0.9),a=1-w,bb=1+w;
+  if(Smax<bb+0.2)Smax=bb+0.2;
+  let k=(Smax-m*a-m*(bb-a)/2)/((bb-a)/2+Smax-bb);if(!(k>0.12))k=0.12;
+  const Fb=m*a+(m+k)/2*(bb-a);
+  const Ff=s=>{if(s<=a)return m*s;if(s<=bb){const t=s-a;return m*a+m*t+(k-m)/(bb-a)*t*t/2}return Fb+k*(s-bb)};
+  return (x,y)=>{const dx=(x-c.cx)/c.rx,dy=(y-c.cy)/c.ry;const s=Math.hypot(dx,dy);if(s<1e-9)return [x,y];const f=Ff(s)/s;return [c.cx+dx*f*c.rx,c.cy+dy*f*c.ry]};
+}
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const L=dx*dx+dy*dy;if(!L)return Math.hypot(p[0]-a[0],p[1]-a[1]);let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function dpIdx(pts,tol){
+  const n=pts.length;if(n<3)return pts.map((_,i)=>i);
+  const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const st=[[0,n-1]];
+  while(st.length){const [a,b]=st.pop();let md=0,mi=-1;for(let i=a+1;i<b;i++){const d=segDist(pts[i],pts[a],pts[b]);if(d>md){md=d;mi=i}}if(md>tol&&mi>0){keep[mi]=1;st.push([a,mi],[mi,b])}}
+  const r=[];for(let i=0;i<n;i++)if(keep[i])r.push(i);return r;
+}
+const f1=v=>Math.round(v*10)/10;
+function polyD(pts,close){if(!pts.length)return '';let d='M'+f1(pts[0][0])+' '+f1(pts[0][1]);for(let i=1;i<pts.length;i++)d+='L'+f1(pts[i][0])+' '+f1(pts[i][1]);return close?d+'Z':d}
+function smoothRunD(pts,first){
+  let d=first?'M'+f1(pts[0][0])+' '+f1(pts[0][1]):'';
+  if(pts.length===2)return d+'L'+f1(pts[1][0])+' '+f1(pts[1][1]);
+  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  let m=mid(pts[0],pts[1]);d+='L'+f1(m[0])+' '+f1(m[1]);
+  for(let i=1;i<pts.length-1;i++){const q=pts[i],m2=i<pts.length-2?mid(q,pts[i+1]):pts[i+1];d+='Q'+f1(q[0])+' '+f1(q[1])+' '+f1(m2[0])+' '+f1(m2[1])}
+  return d;
+}
+function relax(pos,edges){
+  const orig=new Map();pos.forEach((v,k)=>orig.set(k,v.slice()));
+  const Q=Math.PI/4;
+  for(let it=0;it<90;it++){
+    const acc=new Map();
+    for(const [a,b] of edges){
+      const pa=pos.get(a),pb=pos.get(b);const vx=pb[0]-pa[0],vy=pb[1]-pa[1];const L=Math.hypot(vx,vy);if(L<1e-6)continue;
+      const ta=Math.round(Math.atan2(vy,vx)/Q)*Q;const cx=(Math.cos(ta)*L-vx)/2,cy=(Math.sin(ta)*L-vy)/2;
+      const A=acc.get(a)||[0,0,0],B=acc.get(b)||[0,0,0];A[0]-=cx;A[1]-=cy;A[2]++;B[0]+=cx;B[1]+=cy;B[2]++;acc.set(a,A);acc.set(b,B);
+    }
+    acc.forEach((v,k)=>{const p=pos.get(k),o=orig.get(k);p[0]+=v[0]/v[2]*0.5+(o[0]-p[0])*0.02;p[1]+=v[1]/v[2]*0.5+(o[1]-p[1])*0.02});
+  }
+}
+function isVisible(r){const ws=S.wayState[r.id];if(ws)return ws==='keep';const gs=S.groupState[r.key];if(gs)return gs==='keep';return r.lvl<=S.maxLevel}
+function wcat(r){return S.groupWidth[r.key]||(r.lvl<=2?'L':r.lvl<=4?'M':'S')}
+let geomCache=null;
+function computeGeom(opt={}){
+  if(!F||!S.osm)return null;
+  const fish=makeFish(opt.forceFish),md=S.simplify.mode;
+  const sig=JSON.stringify([md,S.simplify.tolLight,S.simplify.tolStrong,S.maxLevel,S.groupState,S.wayState,fish?S.core:0,opt.noHidden?1:0,S.bbox]);
+  let c=geomCache;
+  if(!c||c.sig!==sig||c.osm!==S.osm){c=geomCache=computeBase(opt,fish,md);c.sig=sig;c.osm=S.osm}
+  const off=S.offsets[md]||{};const fin=new Map();
+  c.pre.forEach((p,id)=>{const o=off[id];fin.set(id,o?[p[0]+o[0],p[1]+o[1]]:p)});
+  const roads=[];
+  for(const r of c.vis){
+    const ids=c.kept.get(r.id);const pts=ids.map(id=>fin.get(id));let d;
+    if(md==='light'){d='';let s=0;for(let i=1;i<ids.length;i++){if(c.imp(ids[i])||i===ids.length-1){d+=smoothRunD(pts.slice(s,i+1),s===0);s=i}}}
+    else d=polyD(pts);
+    roads.push({r,d,cat:wcat(r)});
+  }
+  return {roads,hidden:c.hidden,areas:c.areas,wl:c.wl,rails:c.rails,stations:c.stations,pre:c.pre,fin,imp:c.imp,kept:c.kept,fish};
+}
+function computeBase(opt,fish,md){
+  const N=S.osm.nodes,mpu=mPerUnit();
+  const base=new Map();
+  const B=id=>{let p=base.get(id);if(!p){const ll=N[id];p=proj(ll[0],ll[1]);if(fish)p=fish(p[0],p[1]);base.set(id,p)}return p};
+  const vis=[],hid=[];for(const r of F.roads)(isVisible(r)?vis:hid).push(r);
+  const cnt=new Map();
+  for(const r of vis){const n=r.nodes.length;r.nodes.forEach((id,i)=>cnt.set(id,(cnt.get(id)||0)+((i===0||i===n-1)?2:1)))}
+  const imp=id=>(cnt.get(id)||0)>=2;
+  const tol=(md==='light'?S.simplify.tolLight:S.simplify.tolStrong)/mpu;
+  const kept=new Map();
+  for(const r of vis){
+    if(md==='raw'){kept.set(r.id,r.nodes.slice());continue}
+    const out=[r.nodes[0]];let s=0;
+    for(let i=1;i<r.nodes.length;i++){
+      if(imp(r.nodes[i])||i===r.nodes.length-1){
+        const run=r.nodes.slice(s,i+1);const idx=dpIdx(run.map(B),tol);
+        for(let j=1;j<idx.length;j++)out.push(run[idx[j]]);s=i;
+      }
+    }
+    kept.set(r.id,out);
+  }
+  const pre=new Map();kept.forEach(ids=>ids.forEach(id=>{if(!pre.has(id))pre.set(id,B(id).slice())}));
+  if(md==='strong'){const edges=[];kept.forEach(ids=>{for(let i=0;i<ids.length-1;i++)if(ids[i]!==ids[i+1])edges.push([ids[i],ids[i+1]])});relax(pre,edges)}
+  const lightTol=1.5/mpu;
+  const hidden=opt.noHidden?[]:hid.map(r=>{const pts=r.nodes.map(B);const ix=dpIdx(pts,lightTol);return {r,d:polyD(ix.map(i=>pts[i]))}});
+  const areas=F.areas.map(a=>({type:a.type,d:a.rings.map(ring=>{const pts=ring.map(B);const ix=dpIdx(pts,lightTol);return polyD(ix.map(i=>pts[i]),true)}).join('')}));
+  const wl=F.wlines.map(w=>{const pts=w.nodes.map(B);const ix=dpIdx(pts,lightTol);return {kind:w.kind,d:polyD(ix.map(i=>pts[i]))}});
+  const rails=F.rails.map(w=>{const pts=w.nodes.map(B);const ix=dpIdx(pts,lightTol*2);return {kind:w.kind,d:polyD(ix.map(i=>pts[i]))}});
+  const stations=(S.osm.stations||[]).map(s=>{let p=proj(s.lat,s.lon);if(fish)p=fish(p[0],p[1]);return {s,p}});
+  return {vis,hidden,areas,wl,rails,stations,pre,imp,kept};
+}
+
+// ---------- frame ----------
+function frameRect(){
+  if(!S.frame)return null;const f=S.frame;return {x:f.x,y:f.y,w:f.w,h:f.w*PAGE.bh/PAGE.bw};
+}
+function fitFrame(){
+  const b=bboxLocal();if(!b)return;const asp=PAGE.bw/PAGE.bh;
+  let w=b.w,h=w/asp;if(h>b.h){h=b.h;w=h*asp}
+  S.frame={x:b.x+(b.w-w)/2,y:b.y+(b.h-h)/2,w};
+}
+function upm(){const f=frameRect();return f?f.w/PAGE.bw:(1/0.5)} // world units per mm
+
+// ---------- rendering ----------
+function mapSVG(g,opt){
+  const st=S.style,u=upm();
+  const W={L:st.wL*u,M:st.wM*u,S:st.wS*u},C=st.wC*u;
+  let h='';
+  const b=bboxLocal();
+  if(opt.bgRect)h+=`<rect x="${opt.bgRect.x}" y="${opt.bgRect.y}" width="${opt.bgRect.w}" height="${opt.bgRect.h}" fill="${st.bg}"/>`;
+  for(const a of g.areas)if(a.type==='water')h+=`<path d="${a.d}" fill="${st.water}" fill-rule="evenodd"/>`;
+  for(const a of g.areas)if(a.type==='park')h+=`<path d="${a.d}" fill="${st.park}" fill-rule="evenodd"/>`;
+  for(const w of g.wl)h+=`<path d="${w.d}" fill="none" stroke="${st.water}" stroke-width="${(w.kind==='river'||w.kind==='canal'?2.2:0.9)*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const order=['S','M','L'];
+  if(C>0)for(const c of order){const ds=g.roads.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*C}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  for(const c of order){const ds=g.roads.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.road}" stroke-width="${W[c]}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  if(opt.rails){const ds=g.rails.map(r=>r.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.rail}" stroke-width="${0.9*u}" stroke-linecap="butt"/><path d="${ds}" fill="none" stroke="#ffffff" stroke-width="${0.5*u}" stroke-dasharray="${2.5*u} ${2.5*u}"/>`}
+  return h;
+}
+let rafPending=false;
+function refresh(){if(rafPending)return;rafPending=true;requestAnimationFrame(()=>{rafPending=false;renderMap();renderOverlay()})}
+function refreshAll(){buildFeaturesIfNeeded();renderRoadList();refresh();renderTiles();updStats()}
+let featuresFor=null;
+function buildFeaturesIfNeeded(){if(featuresFor!==S.osm){buildFeatures();featuresFor=S.osm}}
+function renderMap(){
+  if(!S.osm){gMap.innerHTML='';lastGeom=null;return}
+  const g=computeGeom();lastGeom=g;if(!g){gMap.innerHTML='';return}
+  const b=bboxLocal();
+  let h=`<g opacity="${S.tiles!=='none'&&S.tileOp>0.01?0.92:1}">`+mapSVG(g,{rails:true,bgRect:b})+'</g>';
+  const s=view.s,u=upm();
+  // stations
+  for(const t of g.stations){h+=`<g><circle cx="${f1(t.p[0])}" cy="${f1(t.p[1])}" r="${7/s}" fill="#fff" stroke="#2f7f8c" stroke-width="${2.5/s}"/><text x="${f1(t.p[0]+10/s)}" y="${f1(t.p[1]-8/s)}" font-size="${13/s}" fill="#1e5560" stroke="#fff" stroke-width="${3/s}" paint-order="stroke" font-weight="700">${esc(t.s.name)}${t.s.ref?' '+esc(t.s.ref):''}</text></g>`}
+  const pick=mode==='toggle'||mode==='select';
+  if(pick||mode==='view'){
+    const hd=g.hidden.map(x=>x.d).join('');
+    if(hd&&pick)h+=`<path d="${hd}" fill="none" stroke="#d0574a" stroke-opacity=".55" stroke-width="${2/s}" stroke-dasharray="${5/s} ${4/s}"/>`;
+  }
+  if(pick){
+    const hw=Math.max(12/s,S.style.wL*u);
+    h+='<g fill="none" stroke="transparent" stroke-linecap="round">';
+    for(const x of g.roads)h+=`<path data-w="${x.r.id}" d="${x.d}" stroke-width="${hw}" style="cursor:pointer"/>`;
+    for(const x of g.hidden)h+=`<path data-w="${x.r.id}" d="${x.d}" stroke-width="${hw}" style="cursor:pointer"/>`;
+    h+='</g>';
+  }
+  gMap.innerHTML=h;
+}
+function groupD(key){if(!lastGeom||!key)return '';return lastGeom.roads.filter(x=>x.r.key===key).map(x=>x.d).concat(lastGeom.hidden.filter(x=>x.r.key===key).map(x=>x.d)).join('')}
+function renderOverlay(){
+  const s=view.s;let h='';
+  const b=bboxLocal();
+  if(b&&(mode==='bbox'||!S.osm))h+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#e0a45c" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-dasharray="8 5"/>`;
+  if(dragRect)h+=`<rect x="${Math.min(dragRect.x0,dragRect.x1)}" y="${Math.min(dragRect.y0,dragRect.y1)}" width="${Math.abs(dragRect.x1-dragRect.x0)}" height="${Math.abs(dragRect.y1-dragRect.y0)}" fill="rgba(224,164,92,.12)" stroke="#e0a45c" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  // frame
+  const f=frameRect();
+  if(f&&S.osm){
+    const u=f.w/PAGE.bw;
+    h+=`<path d="M-1e6 -1e6H1e6V1e6H-1e6Z M${f.x} ${f.y}h${f.w}v${f.h}h${-f.w}Z" fill="rgba(20,22,26,${mode==='frame'?0.55:0.4})" fill-rule="evenodd"/>`;
+    h+=`<rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" fill="none" stroke="#e06c5c" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-dasharray="6 4"/>`;
+    h+=`<rect x="${f.x+3*u}" y="${f.y+3*u}" width="${f.w-6*u}" height="${f.h-6*u}" fill="none" stroke="#111" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`;
+    h+=`<rect x="${f.x+8*u}" y="${f.y+8*u}" width="${f.w-16*u}" height="${f.h-16*u}" fill="none" stroke="#3d7fd6" stroke-width="1.2" vector-effect="non-scaling-stroke" stroke-dasharray="4 4"/>`;
+    if(mode==='frame')h+=`<circle cx="${f.x+f.w}" cy="${f.y+f.h}" r="${9/s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-h="resize" style="cursor:nwse-resize"/>`;
+  }
+  // core ellipse
+  const c=S.core;
+  if(c.rx&&(c.enabled||mode==='core')){
+    const fish=makeFish();let pts=[];for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;let p=[c.cx+Math.cos(a)*c.rx,c.cy+Math.sin(a)*c.ry];if(fish)p=fish(p[0],p[1]);pts.push(p)}
+    h+=`<path d="${polyD(pts,true)}" fill="rgba(224,164,92,.08)" stroke="#e0a45c" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="3 5"/>`;
+  }
+  if(dragEll){const e=dragEll;h+=`<ellipse cx="${(e.x0+e.x1)/2}" cy="${(e.y0+e.y1)/2}" rx="${Math.abs(e.x1-e.x0)/2}" ry="${Math.abs(e.y1-e.y0)/2}" fill="rgba(224,164,92,.15)" stroke="#e0a45c" stroke-width="2" vector-effect="non-scaling-stroke"/>`}
+  // highlight
+  const hk=hoverKey||null;
+  if(hk&&(mode==='toggle'||mode==='select'))h+=`<path d="${groupD(hk)}" fill="none" stroke="#ffd166" stroke-opacity=".7" stroke-width="${6/s}" stroke-linecap="round" pointer-events="none"/>`;
+  if(selKey&&mode==='select')h+=`<path d="${groupD(selKey)}" fill="none" stroke="#5fb3a8" stroke-opacity=".85" stroke-width="${7/s}" stroke-linecap="round" pointer-events="none"/>`;
+  if(flashKey)h+=`<path d="${groupD(flashKey)}" fill="none" stroke="#ff4d6d" stroke-width="${8/s}" stroke-linecap="round" pointer-events="none"/>`;
+  // node handles
+  if(mode==='node'&&lastGeom){
+    const vr=visibleWorld();const off=S.offsets[S.simplify.mode]||{};
+    let n=0;
+    lastGeom.fin.forEach((p,id)=>{
+      if(p[0]<vr.x0||p[0]>vr.x1||p[1]<vr.y0||p[1]>vr.y1)return;if(n++>4000)return;
+      const im=lastGeom.imp(id);const moved=!!off[id];
+      h+=`<circle data-n="${id}" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${(im?6:4.5)/s}" fill="${moved?'#5fb3a8':(im?'#e0a45c':'#fff')}" stroke="#222" stroke-width="1.2" vector-effect="non-scaling-stroke" style="cursor:move"/>`;
+    });
+  }
+  gOver.innerHTML=h;
+}
+function visibleWorld(){const r=svg.getBoundingClientRect();return {x0:(-view.tx)/view.s,y0:(-view.ty)/view.s,x1:(r.width-view.tx)/view.s,y1:(r.height-view.ty)/view.s}}
+function applyView(){vp.setAttribute('transform',`translate(${view.tx} ${view.ty}) scale(${view.s})`)}
+let tileTimer=null;
+function renderTiles(){
+  clearTimeout(tileTimer);tileTimer=setTimeout(()=>{
+    if(S.tiles==='none'||S.tileOp<=0.01){gTiles.innerHTML='';return}
+    const z=Math.max(3,Math.min(19,Math.round(ZW+Math.log2(view.s))));
+    const ts=256*Math.pow(2,ZW-z);const vr=visibleWorld();const ox=S.origin[0],oy=S.origin[1];
+    const x0=Math.floor((vr.x0+ox)/ts),x1=Math.floor((vr.x1+ox)/ts),y0=Math.floor((vr.y0+oy)/ts),y1=Math.floor((vr.y1+oy)/ts);
+    if((x1-x0+1)*(y1-y0+1)>150){gTiles.innerHTML='';return}
+    const tpl=TILE_SRC[S.tiles];let h=`<g opacity="${S.tileOp}">`;
+    const n=Math.pow(2,z);
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(y<0||y>=n)continue;const xx=((x%n)+n)%n;
+      h+=`<image href="${tpl.replace('{z}',z).replace('{x}',xx).replace('{y}',y)}" x="${x*ts-ox}" y="${y*ts-oy}" width="${ts+0.5/view.s}" height="${ts+0.5/view.s}" preserveAspectRatio="none"/>`}
+    gTiles.innerHTML=h+'</g>';
+  },80);
+}
+
+// ---------- road list ----------
+function groupVisible(g){return g.ways.some(isVisible)}
+function renderRoadList(){
+  const el=$('roadList');if(!F||!S.osm){el.innerHTML='<div class="rl stat">下載資料後會列出有名稱的道路</div>';return}
+  const q=$('qRoad').value.trim();
+  const gs=Object.values(F.groups).filter(g=>!q||g.name.includes(q)||(g.en||'').toLowerCase().includes(q.toLowerCase()));
+  gs.sort((a,b)=>a.lvl-b.lvl||b.ways.length-a.ways.length||a.name.localeCompare(b.name,'zh-Hant'));
+  el.innerHTML=gs.map(g=>{const v=groupVisible(g);const w=S.groupWidth[g.key]||'';
+    return `<div class="rl${v?'':' off'}" data-k="${esc(g.key)}"><input type="checkbox" ${v?'checked':''}><span class="nm" title="點一下在地圖上標示">${esc(g.name)}</span><span class="lv">${LEVEL_NAMES[g.lvl]||''}</span><select><option value=""${w===''?' selected':''}>寬:自動</option><option value="L"${w==='L'?' selected':''}>寬:大</option><option value="M"${w==='M'?' selected':''}>寬:中</option><option value="S"${w==='S'?' selected':''}>寬:小</option></select></div>`}).join('')||'<div class="rl stat">沒有符合的道路</div>';
+}
+function updStats(){
+  if(!F||!S.osm){$('roadStat').textContent='';$('dataTxt').textContent='尚無資料';return}
+  const vis=F.roads.filter(isVisible).length;
+  $('roadStat').textContent=`顯示 ${vis} / ${F.roads.length} 段道路，具名道路 ${Object.keys(F.groups).length} 條`;
+  $('dataTxt').textContent=`道路 ${F.roads.length} 段、鐵道 ${F.rails.length} 段、綠地水域 ${F.areas.length} 處、車站 ${(S.osm.stations||[]).length} 個`;
+  const f=frameRect();
+  if(f){const mt=f.w*PAGE.tw/PAGE.bw*mPerUnit();$('scaleTxt').textContent=`頁面寬約涵蓋 ${Math.round(mt)} 公尺（未放大區域），比例約 1:${Math.round(mt*1000/PAGE.tw)}`}
+  if(S.bbox){const [s,w,n,e]=S.bbox;const mx=(lon2x(e)-lon2x(w))*mPerUnit(),my=(lat2y(s)-lat2y(n))*mPerUnit();$('bboxTxt').textContent=`範圍約 ${Math.round(mx)} × ${Math.round(my)} 公尺`}else $('bboxTxt').textContent='尚未設定範圍';
+}
+let flashKey=null,flashTimer=null;
+function flash(key){flashKey=key;renderOverlay();clearTimeout(flashTimer);flashTimer=setTimeout(()=>{flashKey=null;renderOverlay()},1400)}
+function setGroup(key,state){const g=F.groups[key];const ws=g?g.ways:F.roads.filter(r=>r.key===key);ws.forEach(r=>delete S.wayState[r.id]);if(state)S.groupState[key]=state;else delete S.groupState[key];}
+function toggleGroup(key){const ws=(F.groups[key]?F.groups[key].ways:F.roads.filter(r=>r.key===key));const anyVis=ws.some(isVisible);setGroup(key,anyVis?'hide':'keep');}
+function showSel(){
+  const p=$('selPanel');if(!selKey||!F){p.style.display='none';return}
+  const ws=F.roads.filter(r=>r.key===selKey);if(!ws.length){p.style.display='none';return}
+  const g=F.groups[selKey];p.style.display='block';
+  $('selName').textContent=g?g.name+(g.en?'（'+g.en+'）':''):'未命名道路';
+  const lv=Math.min(...ws.map(r=>r.lvl));
+  $('selInfo').textContent=`${LEVEL_NAMES[lv]}・${ws.length} 段・目前${ws.some(isVisible)?'顯示':'隱藏'}`;
+  $('sWidth').value=S.groupWidth[selKey]||'';
+}
+
+// ---------- interaction ----------
+let drag=null,dragRect=null,dragEll=null,spaceDown=false;
+function toWorld(ev){const r=svg.getBoundingClientRect();return [(ev.clientX-r.left-view.tx)/view.s,(ev.clientY-r.top-view.ty)/view.s]}
+function setMode(m){
+  mode=m;document.querySelectorAll('#tools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  svg.className.baseVal=(m==='bbox'||m==='core')?'cross':'pan';
+  const hints={view:'拖曳平移、滾輪縮放',bbox:'按住左鍵拖出要下載資料的範圍',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放'};
+  msg(hints[m]||'');
+  if(m!=='select'){selKey=null;showSel()}
+  refresh();
+}
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;const k=Math.exp(-e.deltaY*0.0015);const ns=Math.max(0.02,Math.min(40,view.s*k));const kk=ns/view.s;view.tx=mx-(mx-view.tx)*kk;view.ty=my-(my-view.ty)*kk;view.s=ns;applyView();refresh();renderTiles()},{passive:false});
+svg.addEventListener('pointerdown',e=>{
+  const w=toWorld(e);svg.setPointerCapture(e.pointerId);
+  const startPan=()=>{drag={type:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty,moved:false,target:e.target,alt:e.altKey}};
+  if(e.button===2||e.button===1||spaceDown){startPan();return}
+  if(mode==='bbox'){dragRect={x0:w[0],y0:w[1],x1:w[0],y1:w[1]};drag={type:'bbox'};return}
+  if(mode==='core'){dragEll={x0:w[0],y0:w[1],x1:w[0],y1:w[1]};drag={type:'core'};return}
+  if(mode==='node'&&e.target.dataset&&e.target.dataset.n){const id=e.target.dataset.n;const md=S.simplify.mode;const pre=lastGeom.pre.get(+id)||lastGeom.pre.get(id);drag={type:'node',id,md,pre,w0:w,o0:(S.offsets[md][id]||[0,0]).slice()};return}
+  if(mode==='frame'){const f=frameRect();if(f){if(e.target.dataset&&e.target.dataset.h==='resize'){drag={type:'resize',f0:{...S.frame}};return}if(w[0]>=f.x&&w[0]<=f.x+f.w&&w[1]>=f.y&&w[1]<=f.y+f.h){drag={type:'move',w0:w,f0:{...S.frame}};return}}}
+  startPan();
+});
+svg.addEventListener('pointermove',e=>{
+  const w=toWorld(e);const ll=unproj(w[0],w[1]);$('pos').textContent=`${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}`;
+  if(!drag){
+    if(mode==='toggle'||mode==='select'){const t=e.target.closest&&e.target.closest('[data-w]');const k=t&&F.byId[t.dataset.w]?F.byId[t.dataset.w].key:null;if(k!==hoverKey){hoverKey=k;renderOverlay()}}
+    return;
+  }
+  if(drag.type==='pan'){const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;view.tx=drag.tx+dx;view.ty=drag.ty+dy;applyView();if(drag.moved)renderTiles();return}
+  if(drag.type==='bbox'){dragRect.x1=w[0];dragRect.y1=w[1];renderOverlay();return}
+  if(drag.type==='core'){dragEll.x1=w[0];dragEll.y1=w[1];renderOverlay();return}
+  if(drag.type==='node'){const o=[drag.o0[0]+w[0]-drag.w0[0],drag.o0[1]+w[1]-drag.w0[1]];S.offsets[drag.md][drag.id]=o;drag.moved=true;refresh();return}
+  if(drag.type==='move'){S.frame.x=drag.f0.x+w[0]-drag.w0[0];S.frame.y=drag.f0.y+w[1]-drag.w0[1];drag.moved=true;renderOverlay();return}
+  if(drag.type==='resize'){const nw=Math.max(50,w[0]-drag.f0.x);S.frame.w=nw;drag.moved=true;refresh();return}
+});
+svg.addEventListener('pointerup',e=>{
+  const d=drag;drag=null;if(!d)return;
+  if(d.type==='pan'){
+    if(!d.moved&&(mode==='toggle'||mode==='select')){
+      const t=d.target.closest&&d.target.closest('[data-w]');
+      if(t&&F.byId[t.dataset.w]){const r=F.byId[t.dataset.w];
+        if(mode==='toggle'){if(d.alt){S.wayState[r.id]=isVisible(r)?'hide':'keep'}else toggleGroup(r.key);commit();refresh();renderRoadList();updStats()}
+        else{selKey=r.key;showSel();renderOverlay()}
+      }else if(mode==='select'){selKey=null;showSel();renderOverlay()}
+    }
+    renderTiles();return;
+  }
+  if(d.type==='bbox'){const r=dragRect;dragRect=null;const x0=Math.min(r.x0,r.x1),x1=Math.max(r.x0,r.x1),y0=Math.min(r.y0,r.y1),y1=Math.max(r.y0,r.y1);
+    if((x1-x0)*view.s>10&&(y1-y0)*view.s>10){const a=unproj(x0,y0),b=unproj(x1,y1);S.bbox=[+b[0].toFixed(6),+a[1].toFixed(6),+a[0].toFixed(6),+b[1].toFixed(6)];commit();updStats();msg('範圍已設定，請按左側「下載地圖資料」')}
+    renderOverlay();return}
+  if(d.type==='core'){const r=dragEll;dragEll=null;const rx=Math.abs(r.x1-r.x0)/2,ry=Math.abs(r.y1-r.y0)/2;
+    if(rx*view.s>8&&ry*view.s>8){Object.assign(S.core,{cx:(r.x0+r.x1)/2,cy:(r.y0+r.y1)/2,rx,ry,enabled:true});$('coreOn').checked=true;commit();msg('核心區已設定，切換到其他工具即可看到放大效果')}
+    refresh();return}
+  if(d.type==='node'||d.type==='move'||d.type==='resize'){if(d.moved){commit();updStats()}refresh();return}
+});
+svg.addEventListener('dblclick',e=>{if(mode==='node'&&e.target.dataset&&e.target.dataset.n){delete S.offsets[S.simplify.mode][e.target.dataset.n];commit();refresh()}});
+window.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if(e.code==='Space'){spaceDown=true;e.preventDefault()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveProject()}
+});
+window.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false});
+window.addEventListener('resize',()=>{refresh();renderTiles()});
+document.querySelectorAll('#tools [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+function fitTo(r){if(!r)return;const R=svg.getBoundingClientRect();const s=Math.min((R.width-60)/r.w,(R.height-90)/r.h);view.s=s;view.tx=R.width/2-(r.x+r.w/2)*s;view.ty=R.height/2+20-(r.y+r.h/2)*s;applyView();refresh();renderTiles()}
+$('bFit').onclick=()=>fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
+
+// ---------- road list events ----------
+$('roadList').addEventListener('change',e=>{const row=e.target.closest('.rl');if(!row)return;const k=row.dataset.k;
+  if(e.target.type==='checkbox'){setGroup(k,e.target.checked?'keep':'hide')}else if(e.target.tagName==='SELECT'){if(e.target.value)S.groupWidth[k]=e.target.value;else delete S.groupWidth[k]}
+  commit();refresh();renderRoadList();updStats();showSel()});
+$('roadList').addEventListener('click',e=>{if(e.target.classList.contains('nm')){flash(e.target.closest('.rl').dataset.k)}});
+$('qRoad').oninput=renderRoadList;
+$('bRoadReset').onclick=()=>{if(!confirm('清除所有手動的保留／刪除與寬度設定？'))return;S.groupState={};S.wayState={};S.groupWidth={};commit();refreshAll()};
+$('sKeep').onclick=()=>{setGroup(selKey,'keep');commit();refreshAll();showSel()};
+$('sHide').onclick=()=>{setGroup(selKey,'hide');commit();refreshAll();showSel()};
+$('sAuto').onclick=()=>{setGroup(selKey,null);commit();refreshAll();showSel()};
+$('sWidth').onchange=()=>{const v=$('sWidth').value;if(v)S.groupWidth[selKey]=v;else delete S.groupWidth[selKey];commit();refreshAll()};
+
+// ---------- controls ----------
+function bindRange(id,get,set,fmt){const el=$(id),v=$(id+'V');el.oninput=()=>{set(+el.value);if(v)v.textContent=fmt(+el.value);refresh();updStats()};el.onchange=()=>commit();el._sync=()=>{el.value=get();if(v)v.textContent=fmt(+el.value)}}
+bindRange('maxLevel',()=>S.maxLevel,x=>{S.maxLevel=x;renderRoadList()},x=>LEVEL_NAMES[x]);
+bindRange('tolLight',()=>S.simplify.tolLight,x=>S.simplify.tolLight=x,x=>x+' m');
+bindRange('tolStrong',()=>S.simplify.tolStrong,x=>S.simplify.tolStrong=x,x=>x+' m');
+bindRange('coreMag',()=>S.core.mag,x=>S.core.mag=x,x=>'×'+x.toFixed(2));
+bindRange('coreBand',()=>S.core.band,x=>S.core.band=x,x=>x.toFixed(2));
+bindRange('tileOp',()=>S.tileOp,x=>{S.tileOp=x;renderTiles()},x=>Math.round(x*100)+'%');
+for(const k of ['wL','wM','wS','wC'])bindRange(k,()=>S.style[k],x=>S.style[k]=x,x=>x.toFixed(2));
+const colorMap={cBg:'bg',cRoad:'road',cCasing:'casing',cPark:'park',cWater:'water',cRail:'rail'};
+for(const [id,k] of Object.entries(colorMap)){$(id).oninput=()=>{S.style[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
+$('simMode').onchange=()=>{S.simplify.mode=$('simMode').value;commit();refresh()};
+$('coreOn').onchange=()=>{S.core.enabled=$('coreOn').checked;if(S.core.enabled&&!S.core.rx){msg('請先用工具列「核心區」在地圖上拖出範圍',true)}commit();refresh()};
+$('corePrev').onchange=()=>{S.core.preview=$('corePrev').checked;commit();refresh()};
+$('outRail').onchange=()=>{S.style.outRail=$('outRail').checked;commit()};
+$('outMarks').onchange=()=>{S.style.marks=$('outMarks').checked;commit()};
+$('tileSrc').onchange=()=>{S.tiles=$('tileSrc').value;commit();renderTiles();refresh()};
+$('bResetOff').onclick=()=>{const md=S.simplify.mode;if(!Object.keys(S.offsets[md]).length){msg('本模式沒有拖曳修改');return}if(!confirm('清除「'+$('simMode').selectedOptions[0].text+'」模式的所有拖曳修改？'))return;S.offsets[md]={};commit();refresh()};
+$('bFrameFit').onclick=()=>{fitFrame();commit();refresh();updStats();fitTo(frameRect())};
+$('aiPrompt').oninput=()=>{S.prompt=$('aiPrompt').value;scheduleSave()};
+$('bCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);msg('提示詞已複製')}catch(e){$('aiPrompt').select();document.execCommand('copy');msg('提示詞已複製')}};
+function syncUI(){
+  ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','wL','wM','wS','wC'].forEach(id=>$(id)._sync());
+  for(const [id,k] of Object.entries(colorMap))$(id).value=S.style[k];
+  $('simMode').value=S.simplify.mode;$('coreOn').checked=S.core.enabled;$('corePrev').checked=S.core.preview;
+  $('outRail').checked=S.style.outRail;$('outMarks').checked=S.style.marks;$('tileSrc').value=S.tiles;$('aiPrompt').value=S.prompt||DEFAULT_PROMPT;
+}
+
+// ---------- fetch data ----------
+function fetchT(url,opt,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(t))}
+function overpassQuery(b){const bb=`${b[0]},${b[1]},${b[2]},${b[3]}`;
+  return `[out:json][timeout:90];(way["highway"](${bb});way["railway"](${bb});way["leisure"~"^(park|garden|playground|pitch|recreation_ground)$"](${bb});way["landuse"~"^(grass|recreation_ground|forest|meadow|village_green|reservoir|basin)$"](${bb});way["natural"~"^(water|wood|scrub|grassland)$"](${bb});way["waterway"](${bb});relation["natural"="water"](${bb});relation["waterway"="riverbank"](${bb});relation["leisure"="park"](${bb});node["railway"~"^(station|halt)$"](${bb});node["public_transport"="station"](${bb}););(._;>;);out body qt;`}
+async function fetchData(){
+  if(!S.bbox){msg('請先設定範圍（預設範圍或框選）',true);return}
+  const b=S.bbox;const area=(b[2]-b[0])*(b[3]-b[1]);if(area>0.0016&&!confirm('範圍偏大，下載與操作可能較慢，確定繼續？'))return;
+  busy(true,'下載地圖資料中…');let data=null,errs=[];
+  for(const ep of OVERPASS){
+    const host=new URL(ep).host;busy(true,'下載中…（'+host+'）');
+    try{const r=await fetchT(ep,{method:'POST',body:'data='+encodeURIComponent(overpassQuery(b)),headers:{'Content-Type':'application/x-www-form-urlencoded'}},100000);
+      if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.remark&&/error/i.test(j.remark))throw new Error(j.remark);if(!j.elements||!j.elements.length)throw new Error('沒有資料');
+      data=j.elements;break}catch(e){errs.push(host+'：'+e.message)}
+  }
+  if(!data){busy(true,'改用 OpenStreetMap 官方 API…');
+    try{const r=await fetchT(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${b[1]},${b[0]},${b[3]},${b[2]}`,{},100000);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();data=j.elements}catch(e){errs.push('OSM API：'+e.message)}}
+  busy(false);
+  if(!data){console.warn(errs);msg('下載失敗，伺服器可能忙碌。請稍後再試，或用「匯入 OSM 檔」。',true);alert('下載失敗：\n'+errs.join('\n')+'\n\n可以稍後再試，或到 openstreetmap.org 匯出 .osm 檔後匯入。');return}
+  loadOsm(ingest(data));
+}
+function loadOsm(osm){
+  S.osm=osm;undoStack=[];redoStack=[];lastSnap=snap();
+  buildFeaturesIfNeeded();
+  if(!S.frame)fitFrame();
+  syncUI();refreshAll();fitTo(frameRect()||bboxLocal());scheduleSave();updUndo();
+  msg(`資料載入完成：道路 ${F.roads.length} 段`);
+}
+$('bFetch').onclick=fetchData;
+$('bPreset').onclick=()=>{S.bbox=PRESET_BBOX.slice();commit();updStats();fitTo(bboxLocal());renderOverlay();msg('已套用預設範圍，請按「下載地圖資料」')};
+$('bImport').onclick=()=>$('fOsm').click();
+$('fOsm').onchange=async()=>{const f=$('fOsm').files[0];if(!f)return;$('fOsm').value='';busy(true,'讀取檔案中…');
+  try{const text=await f.text();let els,bounds=null;
+    if(text.trim().startsWith('{')){const j=JSON.parse(text);els=j.elements;if(!els)throw new Error('不是 OSM JSON 檔')}else{const p=parseOsmXml(text);els=p.elements;bounds=p.bounds}
+    const osm=ingest(els);
+    if(!S.bbox){if(bounds)S.bbox=bounds;else{let s=90,w=180,n=-90,e=-180;Object.values(osm.nodes).forEach(([la,lo])=>{s=Math.min(s,la);n=Math.max(n,la);w=Math.min(w,lo);e=Math.max(e,lo)});S.bbox=[s,w,n,e]}}
+    busy(false);loadOsm(osm);
+  }catch(e){busy(false);msg('匯入失敗：'+e.message,true)}};
+
+// ---------- search ----------
+$('bSearch').onclick=async()=>{const q=$('qSearch').value.trim();if(!q)return;
+  const m=q.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);
+  if(m){const p=proj(+m[1],+m[2]);view.s=1;const R=svg.getBoundingClientRect();view.tx=R.width/2-p[0];view.ty=R.height/2-p[1];applyView();refresh();renderTiles();return}
+  try{busy(true,'搜尋中…');const r=await fetchT('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=zh-TW&q='+encodeURIComponent(q),{},20000);const j=await r.json();busy(false);
+    if(!j.length){msg('找不到這個地點',true);return}const p=proj(+j[0].lat,+j[0].lon);view.s=1;const R=svg.getBoundingClientRect();view.tx=R.width/2-p[0];view.ty=R.height/2-p[1];applyView();refresh();renderTiles();msg('已移到：'+j[0].display_name)}
+  catch(e){busy(false);msg('搜尋失敗，可以直接輸入座標，例如 24.9518,121.35',true)}};
+$('qSearch').onkeydown=e=>{if(e.key==='Enter')$('bSearch').click()};
+
+// ---------- export ----------
+function marksSVG(f){const u=f.w/PAGE.bw;let h='';const ins=10*u,r=3*u,L=6*u,sw=0.35*u;
+  for(const [x,y] of [[f.x+ins,f.y+ins],[f.x+f.w-ins,f.y+ins],[f.x+ins,f.y+f.h-ins],[f.x+f.w-ins,f.y+f.h-ins]])
+    h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#000" stroke-width="${sw}"/><path d="M${x-L} ${y}H${x+L}M${x} ${y-L}V${y+L}" stroke="#000" stroke-width="${sw}"/>`;
+  return h}
+function exportSVGString(px){
+  const f=frameRect();if(!f||!S.osm)return null;
+  const g=computeGeom({forceFish:true,noHidden:true});
+  let body=mapSVG(g,{rails:S.style.outRail,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}});
+  if(S.style.marks)body+=marksSVG(f);
+  const wh=px?`width="${PAGE.pxW}" height="${PAGE.pxH}"`:`width="${PAGE.bw}mm" height="${PAGE.bh}mm"`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" ${wh}>\n<!-- ${APP.name} v${APP.ver} / 地圖資料 © OpenStreetMap contributors (ODbL) -->\n${body}\n</svg>`;
+}
+$('bSvg').onclick=()=>{const s=exportSVGString(false);if(!s){msg('請先載入資料',true);return}download(new Blob([s],{type:'image/svg+xml'}),`mapmaker_base_${stamp()}.svg`);msg('SVG 已輸出')};
+$('bPng').onclick=()=>{const s=exportSVGString(true);if(!s){msg('請先載入資料',true);return}busy(true,'產生 PNG 中…');
+  const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
+  img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=S.style.bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    c.toBlob(b=>{busy(false);download(b,`mapmaker_base_${stamp()}.png`);msg('PNG 已輸出（3579×2551，含出血）')},'image/png')};
+  img.onerror=()=>{busy(false);msg('PNG 產生失敗',true)};img.src=url};
+
+// ---------- project ----------
+function saveProject(){S.savedAt=new Date().toISOString();download(new Blob([JSON.stringify(S)],{type:'application/json'}),`mapmaker_project_${stamp()}.json`);msg('專案已儲存（下載的 .json 檔）')}
+function loadProject(obj){
+  if(!obj||obj.app!=='mapmaker')throw new Error('不是地圖製作的專案檔');
+  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
+  featuresFor=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
+}
+$('bSave').onclick=saveProject;
+$('bOpen').onclick=()=>$('fProject').click();
+$('fProject').onchange=async()=>{const f=$('fProject').files[0];if(!f)return;$('fProject').value='';try{loadProject(JSON.parse(await f.text()));scheduleSave();msg('已開啟專案：'+f.name)}catch(e){msg('開啟失敗：'+e.message,true)}};
+$('bNew').onclick=()=>{if(!confirm('開新專案？目前的進度若未儲存將會遺失（自動暫存也會被覆蓋）。'))return;S=defaultState();featuresFor=null;F=null;selKey=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();scheduleSave();initView();msg('已開新專案')};
+$('bUndo').onclick=undo;$('bRedo').onclick=redo;
+
+// ---------- init ----------
+function initView(){const R=svg.getBoundingClientRect();view.s=0.6;view.tx=R.width/2;view.ty=R.height/2;applyView();refresh();renderTiles()}
+async function init(){
+  syncUI();setMode('view');initView();lastSnap=snap();updUndo();
+  try{const raw=await idbGet('autosave');if(raw){const o=JSON.parse(raw);if(o&&o.app==='mapmaker'&&(o.osm||o.bbox)){loadProject(o);const t=o.savedAt?new Date(o.savedAt).toLocaleString('zh-TW'):'';const bn=$('banner');bn.innerHTML=`已自動載入上次的進度（${t}）　<button id="bnOk">好</button>`;bn.style.display='block';$('bnOk').onclick=()=>bn.style.display='none';setTimeout(()=>bn.style.display='none',8000)}}}catch(e){console.warn(e)}
+  updStats();
+  if(!S.osm)msg('第一步：按「使用預設範圍」或「框選範圍」，再按「下載地圖資料」');
+}
+window.__mm={get S(){return S},get F(){return F},loadOsm,ingest,computeGeom,exportSVGString,setMode,fitTo,frameRect,bboxLocal,commit,refreshAll};
+init();
+</script>
+</body>
+</html>
