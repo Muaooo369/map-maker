@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v1.9</title>
+<title>地圖製作 v2.0</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -61,7 +61,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.9</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.0</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -163,8 +163,11 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>電梯</label><input type="text" id="coElev" style="flex:1"></div>
   <div class="row"><label>指引文字</label><textarea id="coGuide" style="min-height:60px"></textarea></div>
   <div class="row"><label>文字 mm</label><input type="range" id="coFs" min="2.2" max="5" step="0.1"><span class="val" id="coFsV"></span></div>
-  <div class="row"><label>引線</label><select id="coLeader"><option value="line">直線</option><option value="elbow">折線</option><option value="mark">對應記號</option><option value="none">不顯示</option></select><label>記號</label><input type="text" id="coMark" style="width:50px"></div>
-  <div class="hint">引線會連到勾選「我的店」的景點（老街陶館）。</div>
+  <div class="row"><label>引線</label><select id="coLeader"><option value="curve">弧線</option><option value="line">直線</option><option value="elbow">折線</option><option value="mark">對應記號</option><option value="none">不顯示</option></select><label>記號</label><input type="text" id="coMark" style="width:50px"></div>
+  <div class="row"><label>引線粗 mm</label><input type="range" id="coLw" min="0.3" max="2" step="0.1"><span class="val" id="coLwV"></span><input type="color" id="coLColor" title="引線顏色"></div>
+  <div class="row"><label>彎曲程度</label><input type="range" id="coBend" min="-0.8" max="0.8" step="0.05"><span class="val" id="coBendV"></span></div>
+  <div class="row"><label><input type="checkbox" id="coArrow"> 弧線末端加箭頭</label></div>
+  <div class="hint">引線會連到勾選「我的店」的景點（老街陶館）。彎曲程度往負值是反方向彎。</div>
   <div class="row"><button id="bPrint" class="pri" style="flex:1">列印測試（A4）</button><button id="bPreviewPng2" style="flex:1">成品預覽 PNG</button></div>
   <div class="hint">列印測試會開新視窗：選 A4、橫向、邊界「無」、比例 100%。也能選「另存為 PDF」。</div>
 </div></details>
@@ -210,8 +213,11 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <div class="row"><label>分類</label><select id="pCat" style="flex:1"></select></div>
     <div class="row"><label>備註</label><input type="text" id="pNote" placeholder="例：周一公休" style="flex:1"></div>
     <div class="row"><label><input type="checkbox" id="pMine"> 我的店</label><label><input type="checkbox" id="pRec"> 推薦</label><label><input type="checkbox" id="pHide"> 隱藏</label><label><input type="checkbox" id="pVerify"> 位置待確認</label></div>
+    <div class="row"><label>文字位置</label><button data-side="r">右</button><button data-side="l">左</button><button data-side="t">上</button><button data-side="b">下</button></div>
     <div class="row"><button id="pLocate">在地圖上找</button><button id="pReset">還原位置</button><button id="pDel" style="color:var(--danger)">刪除</button></div>
   </div>
+  <div class="row"><button id="bAutoLbl" class="pri" style="flex:1">自動避開重疊</button><button id="bClearLbl" style="flex:1">清除手動文字位置</button></div>
+  <div class="hint">「📍 景點」模式下，文字和其他文字或圖示重疊時會出現紅色虛線框。文字拖離圖示時會自動加上細引線。</div>
   <div class="row"><label>圖示大小 mm</label><input type="range" id="poiIcon" min="3" max="9" step="0.5"><span class="val" id="poiIconV"></span></div>
   <div class="row"><label>文字大小 mm</label><input type="range" id="poiFont" min="2" max="6" step="0.1"><span class="val" id="poiFontV"></span></div>
   <div class="hint">文字 3 mm 約 8.5 pt；給長者看建議 3.5 mm（約 10 pt）以上。</div>
@@ -251,7 +257,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'1.9',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.0',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -301,7 +307,7 @@ function defaultState(){
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
     pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true},
-    layout:{panel:{on:true,side:'left',w:78,color:'#e8d9bf'},callout:{on:true,x:null,y:null,w:null,h:null,fs:3.2,title:'老街陶館 2F',shop:'仙道木雕坊',rest:'甕仔麵',restNote:'推薦・周二公休',elev:'電梯',guide:'出電梯右轉，左手邊就是我們，\n對面是甕仔麵。',leader:'line',mark:'A',anchor:null}},
+    layout:{panel:{on:true,side:'left',w:78,color:'#e8d9bf'},callout:{on:true,x:null,y:null,w:null,h:null,fs:3.2,title:'老街陶館 2F',shop:'仙道木雕坊',rest:'甕仔麵',restNote:'推薦・周二公休',elev:'電梯',guide:'出電梯右轉，左手邊就是我們，\n對面是甕仔麵。',leader:'curve',mark:'A',anchor:null,lColor:'#c0392b',lw:0.9,bend:0.35,arrow:true}},
     labels:{},labelStyle:{zh:3.4,en:2.0,enOn:true,color:'#4a3424',enColor:'#6e5a46'},
     savedAt:null
   };
@@ -421,7 +427,7 @@ function buildFeatures(){
     }
     if(t.railway&&/^(rail|light_rail|subway|monorail|narrow_gauge)$/.test(t.railway)){
       if(/^(siding|yard|spur|crossover)$/.test(t.service||''))continue;
-      railCand.push({id:w.id,nodes,kind:/^(rail|narrow_gauge)$/.test(t.railway)?'rail':'metro',name:t.name||''});continue}
+      railCand.push({id:w.id,nodes,kind:/^(rail|narrow_gauge)$/.test(t.railway)?'rail':'metro',name:t.name||'',bridge:!!t.bridge&&t.bridge!=='no'});continue}
     const at=areaType(t);
     if(at&&nodes[0]===nodes[nodes.length-1]&&nodes.length>3){F.areas.push({type:at,rings:[nodes]});continue}
     if(t.waterway&&/^(river|stream|canal|drain|ditch)$/.test(t.waterway))F.wlines.push({id:w.id,nodes,kind:t.waterway});
@@ -457,7 +463,7 @@ function buildFeatures(){
     for(const p of c.samples){let hit=false;for(const [a,b] of segs){if(segDist(p,a,b)<near){hit=true;break}}if(hit)close++}
     if(close/c.samples.length>0.6)continue;
     for(let i=0;i<c.pts.length-1;i++)segs.push([c.pts[i],c.pts[i+1]]);
-    F.rails.push({id:c.id,nodes:c.nodes,kind:c.kind,name:c.name});
+    F.rails.push({id:c.id,nodes:c.nodes,kind:c.kind,name:c.name,bridge:c.bridge});
   }
 }
 
@@ -544,7 +550,7 @@ function computeGeom(opt={}){
       hidden:c.hiddenP.map(h=>({r:h.r,d:polyD(mv(h.pts))})),
       areas:c.areasP.map(a=>({type:a.type,d:a.rings.map(r=>polyD(mv(r),true)).join('')})),
       wl:c.wlP.map(w=>({kind:w.kind,d:polyD(mv(w.pts))})),
-      rails:c.railsP.map(w=>({kind:w.kind,d:polyD(mv(w.pts))})),
+      rails:c.railsP.map(w=>{const pts=mv(w.pts);return {kind:w.kind,bridge:w.bridge,pts,d:polyD(pts)}}),
       stations:c.stationsP.map(t=>({s:t.s,p:D?D(t.p[0],t.p[1]):t.p}))
     };
   }
@@ -579,7 +585,7 @@ function computeBase(opt,fish,md){
   const hiddenP=opt.noHidden?[]:hid.map(r=>({r,pts:simp(r.nodes,lightTol)}));
   const areasP=F.areas.map(a=>({type:a.type,rings:a.rings.map(ring=>simp(ring,lightTol))}));
   const wlP=F.wlines.map(w=>({kind:w.kind,pts:simp(w.nodes,lightTol)}));
-  const railsP=F.rails.map(w=>({kind:w.kind,pts:simp(w.nodes,lightTol*2)}));
+  const railsP=F.rails.map(w=>({kind:w.kind,bridge:w.bridge,pts:simp(w.nodes,lightTol*2)}));
   const stationsP=(S.osm.stations||[]).map(s=>{let p=proj(s.lat,s.lon);if(fish)p=fish(p[0],p[1]);return {s,p}});
   return {vis,hiddenP,areasP,wlP,railsP,stationsP,pre,imp,kept,B,dsig:null};
 }
@@ -611,8 +617,10 @@ function mapSVG(g,opt){
   for(const a of g.areas)if(a.type==='park')h+=`<path d="${a.d}" fill="${st.park}" fill-rule="evenodd"/>`;
   for(const w of g.wl)h+=`<path d="${w.d}" fill="none" stroke="${st.water}" stroke-width="${(w.kind==='river'||w.kind==='canal'?2.2:0.9)*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const order=['S','M','L'];
-  if(C>0)for(const c of order){const ds=g.roads.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*C}" stroke-linecap="round" stroke-linejoin="round"/>`}
-  for(const c of order){const ds=g.roads.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.road}" stroke-width="${W[c]}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  const tun=g.roads.filter(x=>x.r.tunnel),nor=g.roads.filter(x=>!x.r.tunnel);
+  for(const c of order){const ds=tun.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*Math.max(C,0.25*u)}" stroke-dasharray="${1.3*u} ${0.9*u}" stroke-linejoin="round"/><path d="${ds}" fill="none" stroke="${st.road}" stroke-opacity=".75" stroke-width="${W[c]}" stroke-linejoin="round"/>`}
+  if(C>0)for(const c of order){const ds=nor.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*C}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  for(const c of order){const ds=nor.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.road}" stroke-width="${W[c]}" stroke-linecap="round" stroke-linejoin="round"/>`}
   if(opt.rails){
     const rr=g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join(''),mm=g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join('');
     h+=`<g opacity="${st.railOp}">`;
@@ -621,6 +629,10 @@ function mapSVG(g,opt){
       if(ms==='double'){h+=`<path d="${mm}" fill="none" stroke="${st.metro}" stroke-width="${mw}" stroke-linecap="round" stroke-linejoin="round"/><path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${mw*0.45}" stroke-linecap="round" stroke-linejoin="round"/>`}
       else{h+=`<path d="${mm}" fill="none" stroke="${st.metro}" stroke-width="${mw}" stroke-linecap="round" stroke-linejoin="round"/>`;
         if(ms==='dash')h+=`<path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${mw*0.3}" stroke-dasharray="${1.8*u} ${1.4*u}" stroke-linejoin="round"/>`}}
+    for(const br of g.rails.filter(r=>r.kind==='rail'&&r.bridge&&r.pts&&r.pts.length>1)){
+      h+=`<path d="${br.d}" fill="none" stroke="#6b5a48" stroke-width="${rw+1.7*u}" stroke-linecap="butt" stroke-linejoin="round"/><path d="${br.d}" fill="none" stroke="${st.bg}" stroke-width="${rw+0.9*u}" stroke-linecap="butt" stroke-linejoin="round"/>`;
+      for(const [a,b] of [[br.pts[0],br.pts[1]],[br.pts[br.pts.length-1],br.pts[br.pts.length-2]]]){const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;const tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,nx=-ty,ny=tx;
+        for(const sd of [1,-1]){const bx=a[0]+nx*sd*(rw/2+0.85*u),by=a[1]+ny*sd*(rw/2+0.85*u);h+=`<path d="M${f1(bx)} ${f1(by)}L${f1(bx+nx*sd*1*u-tx*1*u)} ${f1(by+ny*sd*1*u-ty*1*u)}" stroke="#6b5a48" stroke-width="${0.4*u}" stroke-linecap="round"/>`}}}
     if(rr)h+=`<path d="${rr}" fill="none" stroke="${st.rail}" stroke-width="${rw}" stroke-linejoin="round"/><path d="${rr}" fill="none" stroke="#ffffff" stroke-width="${rw*0.5}" stroke-dasharray="${rw*2} ${rw*2}" stroke-linejoin="round"/>`;
     h+='</g>';
   }
@@ -781,8 +793,8 @@ svg.addEventListener('pointerdown',e=>{
   if(mode==='label'){const lb=e.target.closest&&e.target.closest('[data-lb]');if(lb){drag={type:'lbl',key:lb.dataset.lb,w0:w};return}}
   if(mode==='poi'){const ic=e.target.closest&&e.target.closest('[data-p]'),lb=e.target.closest&&e.target.closest('[data-pl]');
     if(ic){const p=poiById(ic.dataset.p);drag={type:'poiIcon',p,w0:w,o0:[p.dx||0,p.dy||0]};return}
-    if(lb){const p=poiById(lb.dataset.pl);const it=lastGeom.pois.find(x=>x.p===p);const cat=CATS[p.cat]||CATS.other;const r=S.poiStyle.icon/2*(cat.size||1)*(p.mine?1.25:1);
-      drag={type:'poiLabel',p,w0:w,l0:[p.lx!=null?p.lx:r+1,p.ly!=null?p.ly:S.poiStyle.font*0.35]};return}}
+    if(lb){const p=poiById(lb.dataset.pl);const it=lastGeom.pois.find(x=>x.p===p);const gg=poiGeom(p,it.pos);const u=upm();
+      drag={type:'poiLabel',p,w0:w,l0:[(gg.bx-it.pos[0])/u,(gg.by+gg.fs*0.86-it.pos[1])/u]};return}}
   if(mode==='bbox'){const b=bboxLocal();
     if(b&&!e.shiftKey&&e.target.dataset&&e.target.dataset.h==='bboxResize'){dragBox={...b};drag={type:'bboxResize',b0:b};return}
     if(b&&!e.shiftKey&&w[0]>=b.x&&w[0]<=b.x+b.w&&w[1]>=b.y&&w[1]<=b.y+b.h){dragBox={...b};drag={type:'bboxMove',b0:b,w0:w};return}
@@ -890,6 +902,8 @@ bindRange('coreMag',()=>S.core.mag,x=>S.core.mag=x,x=>'×'+x.toFixed(2));
 bindRange('coreBand',()=>S.core.band,x=>S.core.band=x,x=>x.toFixed(2));
 bindRange('tileOp',()=>S.tileOp,x=>{S.tileOp=x;renderTiles()},x=>Math.round(x*100)+'%');
 bindRange('lpW',()=>S.layout.panel.w,x=>{S.layout.panel.w=x},x=>x+' mm');
+bindRange('coLw',()=>S.layout.callout.lw||0.9,x=>S.layout.callout.lw=x,x=>x.toFixed(1));
+bindRange('coBend',()=>S.layout.callout.bend!=null?S.layout.callout.bend:0.35,x=>S.layout.callout.bend=x,x=>x.toFixed(2));
 bindRange('coFs',()=>S.layout.callout.fs,x=>S.layout.callout.fs=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
 bindRange('lblZh',()=>S.labelStyle.zh,x=>S.labelStyle.zh=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
 bindRange('lblEnS',()=>S.labelStyle.en,x=>S.labelStyle.en=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
@@ -1030,6 +1044,8 @@ const CATS={
   sight:{n:'景點',color:'#d08a1e',g:'camera'},
   post:{n:'郵局',color:'#2e8b57',g:'mail'},
   shop:{n:'商店',color:'#b0703a',g:'bag'},
+  parking:{n:'停車場',color:'#2f6db5',g:'park_p'},
+  tunnel:{n:'隧道／地下道',color:'#8a6d4b',g:'arch'},
   other:{n:'其他',color:'#7a7a7a',g:'dot'}
 };
 const GLYPH={
@@ -1050,16 +1066,19 @@ const GLYPH={
   camera:'<rect x="-9" y="-5" width="18" height="12" rx="2"/><circle cx="0" cy="1" r="3.5" fill="BG"/><path d="M-4 -5l2-3h4l2 3z"/>',
   mail:'<rect x="-9" y="-6" width="18" height="12" rx="1.5"/><path d="M-9 -6l9 7 9-7" fill="none" stroke="BG" stroke-width="1.6"/>',
   bag:'<path d="M-7 -3h14l-1 11h-12z"/><path d="M-3 -3v-2a3 3 0 0 1 6 0v2" fill="none" stroke-width="1.6"/>',
+  park_p:'<text x="0" y="6.2" text-anchor="middle" font-size="17.5" font-weight="900" font-family="Arial,sans-serif" stroke="none">P</text>',
+  arch:'<path d="M-9 8V0a9 9 0 0 1 18 0v8h-4.6V0.6a4.4 4.4 0 0 0-8.8 0V8z"/><path d="M-10 8.5h20" fill="none" stroke-width="1.4"/>',
   dot:'<circle r="4"/>'
 };
 const POI_FONT="'Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei','PingFang TC',sans-serif";
 const WISH_DEFAULT=['老街陶館','鶯歌陶瓷博物館','新北市美術館','阿婆壽司','八條壽司','晶業越南料理','章記包子','日利素食','厚道飲食店','喝茶天','甕仔麵','星巴克','7-ELEVEN','全家','光點','古鐘樓公園','鶯歌國小','鶯歌郵局'].join('\n');
-const DRAFT_POIS=[{"name": "老街陶館", "cat": "taoguan", "lat": 24.9522004, "lon": 121.3480395, "note": "仙道木雕坊在2樓", "mine": true}, {"name": "甕仔麵", "cat": "food", "lat": 24.9522004, "lon": 121.3480395, "note": "老街陶館2樓・周二公休", "rec": true, "hidden": true}, {"name": "鶯歌陶瓷博物館", "cat": "museum", "lat": 24.9492281, "lon": 121.3520952, "note": ""}, {"name": "新北市美術館", "cat": "art", "lat": 24.9525351, "lon": 121.3574905, "note": ""}, {"name": "阿婆壽司", "cat": "sushi", "lat": 24.954429, "lon": 121.35222, "note": "24小時營業"}, {"name": "鶯歌郵局", "cat": "post", "lat": 24.9537949, "lon": 121.3522682, "note": ""}, {"name": "星巴克", "cat": "cafe", "lat": 24.9521743, "lon": 121.3473163, "note": ""}, {"name": "鶯歌光點美學館", "cat": "sight", "lat": 24.9517707, "lon": 121.3486522, "note": ""}, {"name": "三號公園", "cat": "park", "lat": 24.9526286, "lon": 121.3493209, "note": ""}, {"name": "古鐘樓公園", "cat": "park", "lat": 24.9518261, "lon": 121.3534415, "note": "很高的溜滑梯"}, {"name": "鶯歌國小", "cat": "school", "lat": 24.9516302, "lon": 121.3458361, "note": ""}, {"name": "八條壽司", "cat": "sushi", "lat": 24.9552, "lon": 121.3465, "note": "周一公休", "verify": true}, {"name": "晶業越南料理", "cat": "food", "lat": 24.9552, "lon": 121.3475, "note": "", "verify": true}, {"name": "章記包子", "cat": "food", "lat": 24.9547, "lon": 121.3531, "note": "", "verify": true}, {"name": "喝茶天", "cat": "food", "lat": 24.95195, "lon": 121.34905, "note": "", "verify": true}, {"name": "厚道飲食店", "cat": "food", "lat": 24.951, "lon": 121.3476, "note": "", "verify": true}, {"name": "日利素食", "cat": "food", "lat": 24.9503, "lon": 121.3447, "note": "周一公休", "verify": true}, {"name": "7-ELEVEN", "cat": "conv", "lat": 24.95125, "lon": 121.34745, "note": "", "verify": true}, {"name": "全家", "cat": "conv", "lat": 24.9539, "lon": 121.3461, "note": "", "verify": true}, {"name": "鐵橋（拍火車／夕陽）", "cat": "sight", "lat": 24.9502, "lon": 121.3478, "note": "", "verify": true}];
+const DRAFT_POIS=[{"name": "老街陶館", "cat": "taoguan", "lat": 24.9522004, "lon": 121.3480395, "note": "仙道木雕坊在2樓", "mine": true}, {"name": "甕仔麵", "cat": "food", "lat": 24.9522004, "lon": 121.3480395, "note": "老街陶館2樓・周二公休", "rec": true, "hidden": true}, {"name": "鶯歌陶瓷博物館", "cat": "museum", "lat": 24.9492281, "lon": 121.3520952, "note": ""}, {"name": "新北市美術館", "cat": "art", "lat": 24.9525351, "lon": 121.3574905, "note": ""}, {"name": "阿婆壽司", "cat": "sushi", "lat": 24.954429, "lon": 121.35222, "note": "24小時營業"}, {"name": "鶯歌郵局", "cat": "post", "lat": 24.9537949, "lon": 121.3522682, "note": ""}, {"name": "星巴克", "cat": "cafe", "lat": 24.9521743, "lon": 121.3473163, "note": ""}, {"name": "鶯歌光點美學館", "cat": "sight", "lat": 24.9517707, "lon": 121.3486522, "note": ""}, {"name": "三號公園", "cat": "park", "lat": 24.9526286, "lon": 121.3493209, "note": ""}, {"name": "古鐘樓公園", "cat": "park", "lat": 24.9518261, "lon": 121.3534415, "note": "很高的溜滑梯"}, {"name": "鶯歌國小", "cat": "school", "lat": 24.9516302, "lon": 121.3458361, "note": ""}, {"name": "八條壽司", "cat": "sushi", "lat": 24.9552, "lon": 121.3465, "note": "周一公休", "verify": true}, {"name": "晶業越南料理", "cat": "food", "lat": 24.9552, "lon": 121.3475, "note": "", "verify": true}, {"name": "章記包子", "cat": "food", "lat": 24.9547, "lon": 121.3531, "note": "", "verify": true}, {"name": "喝茶天", "cat": "food", "lat": 24.95195, "lon": 121.34905, "note": "", "verify": true}, {"name": "厚道飲食店", "cat": "food", "lat": 24.951, "lon": 121.3476, "note": "", "verify": true}, {"name": "日利素食", "cat": "food", "lat": 24.9503, "lon": 121.3447, "note": "周一公休", "verify": true}, {"name": "7-ELEVEN", "cat": "conv", "lat": 24.95125, "lon": 121.34745, "note": "", "verify": true}, {"name": "全家", "cat": "conv", "lat": 24.9539, "lon": 121.3461, "note": "", "verify": true}, {"name": "穿越隧道", "cat": "tunnel", "lat": 24.9523, "lon": 121.3516, "note": "有行人專用道", "verify": true}, {"name": "鐵橋（拍火車／夕陽）", "cat": "sight", "lat": 24.9502, "lon": 121.3478, "note": "", "verify": true}];
 const DEFAULT_ON=new Set(['toilet','conv','museum','art','school','park','sight','post','taoguan']);
 function catOf(t,name){
   const n=name||'';t=t||{};
   if(/陶館/.test(n))return 'taoguan';
   if(t.amenity==='toilets')return 'toilet';
+  if(t.amenity==='parking')return 'parking';
   if(/壽司|sushi/i.test(n)||/sushi/.test(t.cuisine||''))return 'sushi';
   if(/^(restaurant|fast_food|ice_cream|food_court)$/.test(t.amenity||''))return 'food';
   if(t.amenity==='cafe')return 'cafe';
@@ -1083,6 +1102,7 @@ function shortName(t,name){
   if(/萊爾富|hi-?life/i.test(b))return '萊爾富';
   if(/ok便利|ok mart|okmart/i.test(b))return 'OK超商';
   if(!n&&t.amenity==='toilets')return '洗手間';
+  if(!n&&t.amenity==='parking')return '停車場';
   let m=n.replace(/^新北市立?(鶯歌區)?/,'').replace(/國民小學$/,'國小').replace(/國民中學$/,'國中');
   return m.length>=4?m:n;
 }
@@ -1112,10 +1132,33 @@ function placePois(c,fin,fish){
   }
   return out;
 }
+function txtW(s,size){let w=0;for(const ch of String(s||''))w+=/[\u0000-ɏ]/.test(ch)?(/[A-Z0-9MW]/.test(ch)?0.64:0.55):1.0;return w*size}
+const SIDES=['r','l','b','t','tr','br','tl','bl'];
+function poiGeom(p,pos,side){
+  const u=upm(),st=S.poiStyle,cat=CATS[p.cat]||CATS.other;const big=(cat.size||1)*(p.mine?1.25:1);const r=st.icon/2*big*u;
+  const fs=st.font*u*(p.mine?1.25:1);const gap=0.9*u;const x=pos[0],y=pos[1];
+  const nameW=txtW(p.name,fs)+(p.ref?txtW(' '+p.ref,fs*0.7):0);const hasNote=st.notes&&p.note;const noteW=hasNote?txtW(p.note,fs*0.75):0;
+  const bw=Math.max(nameW,noteW),bh=fs*(hasNote?1.95:1.05);
+  let bx,by,anchor='start';const s=side||p.side||'r';
+  if(p.lx!=null&&!side){bx=x+p.lx*u;by=y+p.ly*u-fs*0.86}
+  else if(s==='l'){bx=x-r-gap-bw;by=y-fs*0.55;anchor='end'}
+  else if(s==='t'){bx=x-bw/2;by=y-r-gap-bh;anchor='middle'}
+  else if(s==='b'){bx=x-bw/2;by=y+r+gap*0.6;anchor='middle'}
+  else if(s==='tr'){bx=x+r*0.75;by=y-r*0.75-bh}
+  else if(s==='br'){bx=x+r*0.75;by=y+r*0.75}
+  else if(s==='tl'){bx=x-r*0.75-bw;by=y-r*0.75-bh;anchor='end'}
+  else if(s==='bl'){bx=x-r*0.75-bw;by=y+r*0.75;anchor='end'}
+  else {bx=x+r+gap;by=y-fs*0.55}
+  return {r,fs,bx,by,bw,bh,anchor,hasNote,box:[bx,by,bx+bw,by+bh]};
+}
+function boxOverlap(a,b){const w=Math.min(a[2],b[2])-Math.max(a[0],b[0]),h=Math.min(a[3],b[3])-Math.max(a[1],b[1]);return w>0&&h>0?w*h:0}
 function poiSVG(items,interactive){
-  const u=upm(),st=S.poiStyle;let icons='',labels='';
-  for(const {p,pos} of items){
-    const cat=CATS[p.cat]||CATS.other;const big=(cat.size||1)*(p.mine?1.25:1);const r=st.icon/2*big*u;
+  const u=upm(),st=S.poiStyle;let icons='',labels='',warn='';
+  const geoms=items.map(it=>({it,g:poiGeom(it.p,it.pos)}));
+  const iconBoxes=geoms.map(({it,g})=>[it.pos[0]-g.r,it.pos[1]-g.r,it.pos[0]+g.r,it.pos[1]+g.r]);
+  geoms.forEach(({it,g},i)=>{
+    const p=it.p,pos=it.pos;
+    const cat=CATS[p.cat]||CATS.other;const r=g.r;
     const col=p.mine?'#c0392b':cat.color;const x=f1(pos[0]),y=f1(pos[1]);
     const glyph=(GLYPH[cat.g]||'').replace(/BG/g,col);
     const ia=interactive&&!p.station;
@@ -1127,19 +1170,48 @@ function poiSVG(items,interactive){
     if(ia&&p.verify)icons+=`<circle r="${r*1.35}" fill="none" stroke="#ff9f1c" stroke-width="${2/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}"/>`;
     if(ia&&poiSel===p.id)icons+=`<circle r="${r*1.6}" fill="none" stroke="#ffd166" stroke-width="${2.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`;
     icons+='</g>';
-    const fs=st.font*u*(p.mine?1.25:1);
-    const lx=(p.lx!=null?p.lx:(r/u+1))*u,ly=(p.ly!=null?p.ly:st.font*0.35)*u;
+    // leader when label is far from icon
+    const b=g.box;const nx=Math.max(b[0],Math.min(b[2],pos[0])),ny=Math.max(b[1],Math.min(b[3],pos[1]));const dd=Math.hypot(nx-pos[0],ny-pos[1]);
+    if(dd>r+2.2*u){const ux=(nx-pos[0])/dd,uy=(ny-pos[1])/dd;labels+=`<path d="M${f1(pos[0]+ux*r*1.05)} ${f1(pos[1]+uy*r*1.05)}L${f1(nx-ux*0.5*u)} ${f1(ny-uy*0.5*u)}" stroke="#fff" stroke-width="${0.9*u}" stroke-linecap="round"/><path d="M${f1(pos[0]+ux*r*1.05)} ${f1(pos[1]+uy*r*1.05)}L${f1(nx-ux*0.5*u)} ${f1(ny-uy*0.5*u)}" stroke="#7a6a5a" stroke-width="${0.3*u}" stroke-linecap="round"/>`}
+    const tx=g.anchor==='start'?g.bx:g.anchor==='end'?g.bx+g.bw:g.bx+g.bw/2,ty=g.by+g.fs*0.86;const fs=g.fs;
     const nm=esc(p.name||'')+(p.ref?`<tspan font-size="${fs*0.7}" font-weight="500"> ${esc(p.ref)}</tspan>`:'');
-    labels+=`<g${ia?` data-pl="${p.id}" style="cursor:move"`:''} font-family="${POI_FONT}" paint-order="stroke" stroke="#fff" stroke-linejoin="round">`;
-    labels+=`<text x="${f1(pos[0]+lx)}" y="${f1(pos[1]+ly)}" font-size="${fs}" font-weight="700" fill="${p.mine?'#8e2a1e':'#3a2a1e'}" stroke-width="${fs*0.28}">${nm}</text>`;
-    if(st.notes&&p.note)labels+=`<text x="${f1(pos[0]+lx)}" y="${f1(pos[1]+ly+fs*1.05)}" font-size="${fs*0.75}" fill="#a0522d" stroke-width="${fs*0.22}">${esc(p.note)}</text>`;
+    labels+=`<g${ia?` data-pl="${p.id}" style="cursor:move"`:''} font-family="${POI_FONT}" paint-order="stroke" stroke="#fff" stroke-linejoin="round" text-anchor="${g.anchor}">`;
+    labels+=`<text x="${f1(tx)}" y="${f1(ty)}" font-size="${fs}" font-weight="700" fill="${p.mine?'#8e2a1e':'#3a2a1e'}" stroke-width="${fs*0.28}">${nm}</text>`;
+    if(g.hasNote)labels+=`<text x="${f1(tx)}" y="${f1(ty+fs*1.05)}" font-size="${fs*0.75}" fill="#a0522d" stroke-width="${fs*0.22}">${esc(p.note)}</text>`;
     labels+='</g>';
-  }
-  return `<g class="pois"${interactive?'':' pointer-events="none"'}>${icons}${labels}</g>`;
+    if(interactive){let hit=false;for(let j=0;j<geoms.length&&!hit;j++){if(j===i)continue;if(boxOverlap(b,geoms[j].g.box)>0||boxOverlap(b,iconBoxes[j])>0)hit=true}
+      if(hit)warn+=`<rect x="${f1(b[0])}" y="${f1(b[1])}" width="${f1(b[2]-b[0])}" height="${f1(b[3]-b[1])}" fill="none" stroke="#e5484d" stroke-width="${1.5/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}" pointer-events="none"/>`}
+  });
+  return `<g class="pois"${interactive?'':' pointer-events="none"'}>${icons}${labels}${warn}</g>`;
 }
+function countPoiOverlaps(g){const items=g.pois;const geoms=items.map(it=>poiGeom(it.p,it.pos));let n=0;geoms.forEach((a,i)=>{for(let j=0;j<geoms.length;j++){if(j===i)continue;const b=geoms[j];const ib=[items[j].pos[0]-b.r,items[j].pos[1]-b.r,items[j].pos[0]+b.r,items[j].pos[1]+b.r];if(boxOverlap(a.box,b.box)>0||boxOverlap(a.box,ib)>0){n++;break}}});return n}
+function autoPlaceLabels(){
+  const g=computeGeom({forceFish:true,noHidden:true});if(!g)return;
+  const items=g.pois;const u=upm();
+  const fixed=[];
+  for(const l of g.labels||[])for(const c of l.chars)fixed.push([c.x-l.zs*0.5,c.y-l.zs*0.5,c.x+l.zs*0.5,c.y+l.zs*0.5]);
+  const icons=items.map(it=>{const gg=poiGeom(it.p,it.pos);return [it.pos[0]-gg.r,it.pos[1]-gg.r,it.pos[0]+gg.r,it.pos[1]+gg.r]});
+  const P=(typeof pgMM==='function')?pgMM():null;const avoid=[];
+  if(P&&S.layout){const pr=panelRect();if(pr)avoid.push([P.X(pr.x),P.Y(pr.y),P.X(pr.x+pr.w),P.Y(pr.y+pr.h)]);const c=S.layout.callout;if(c&&c.on&&c.x!=null)avoid.push([P.X(c.x),P.Y(c.y),P.X(c.x+c.w),P.Y(c.y+c.h)]);
+    const B=PAGE.bleed+4,W=PAGE.bw,Hh=PAGE.bh,BIG=1e7;avoid.push([P.X(-50),P.Y(-50),P.X(B),P.Y(Hh+50)],[P.X(W-B),P.Y(-50),P.X(W+50),P.Y(Hh+50)],[P.X(-50),P.Y(-50),P.X(W+50),P.Y(B)],[P.X(-50),P.Y(Hh-B),P.X(W+50),P.Y(Hh+50)])}
+  const placed=[];const order=items.map((it,i)=>i).sort((a,b)=>{const pa=items[a].p,pb=items[b].p;const ka=(pa.mine?0:pa.station?1:(CATS[pa.cat]||{}).size?2:3),kb=(pb.mine?0:pb.station?1:(CATS[pb.cat]||{}).size?2:3);return ka-kb});
+  for(const i of order){const it=items[i];if(it.p.lx!=null)placed.push(poiGeom(it.p,it.pos).box)}
+  let changed=0;
+  for(const i of order){const it=items[i];const p=it.p;if(p.lx!=null||p.station)continue;
+    let best='r',bc=Infinity;
+    SIDES.forEach((s,k)=>{const b=poiGeom(p,it.pos,s).box;let c=k*0.02*u*u;
+      for(const q of placed)c+=boxOverlap(b,q)*3;for(let j=0;j<icons.length;j++)if(j!==i)c+=boxOverlap(b,icons[j])*4;for(const q of fixed)c+=boxOverlap(b,q)*1.5;for(const q of avoid)c+=boxOverlap(b,q)*6;
+      if(c<bc){bc=c;best=s}});
+    if((p.side||'r')!==best){p.side=best;changed++}
+    placed.push(poiGeom(p,it.pos,best).box);
+  }
+  // stations: place too (their side stored in S.stationSide)
+  return changed;
+}
+
 // ----- POI fetch -----
 function poiQuery(b){const bb=`${b[0]},${b[1]},${b[2]},${b[3]}`;
-  return `[out:json][timeout:90];(nwr["amenity"~"^(toilets|restaurant|cafe|fast_food|ice_cream|school|kindergarten|place_of_worship|post_office)$"](${bb});nwr["shop"~"^(convenience|supermarket|bakery|gift|pottery|art|craft|tea)$"](${bb});nwr["tourism"~"^(museum|gallery|attraction|viewpoint|artwork)$"](${bb});nwr["leisure"~"^(park|playground)$"]["name"](${bb});nwr["building"]["name"](${bb}););out center tags;`}
+  return `[out:json][timeout:90];(nwr["amenity"~"^(parking|toilets|restaurant|cafe|fast_food|ice_cream|school|kindergarten|place_of_worship|post_office)$"](${bb});nwr["shop"~"^(convenience|supermarket|bakery|gift|pottery|art|craft|tea)$"](${bb});nwr["tourism"~"^(museum|gallery|attraction|viewpoint|artwork)$"](${bb});nwr["leisure"~"^(park|playground)$"]["name"](${bb});nwr["building"]["name"](${bb}););out center tags;`}
 function poolFrom(elements){
   const nodes={};for(const e of elements)if(e.type==='node'&&e.lat!=null)nodes[e.id]=[e.lat,e.lon];
   const pool=[],seen=new Set();
@@ -1239,6 +1311,9 @@ function initPoiUI(){
   $('pReset').onclick=()=>{const p=poiById(poiSel);if(!p)return;p.dx=p.dy=0;p.lx=p.ly=null;commit();refresh()};
   $('pDel').onclick=()=>{const p=poiById(poiSel);if(!p||!confirm('刪除「'+(p.name||'')+'」？'))return;S.pois=S.pois.filter(o=>o!==p);poiSel=null;commit();renderPoiList();refresh()};
   $('pLocate').onclick=()=>{const it=lastGeom&&lastGeom.pois.find(x=>x.p.id===poiSel);if(!it)return;const R=svg.getBoundingClientRect();view.s=Math.max(view.s,1.2);view.tx=R.width/2-it.pos[0]*view.s;view.ty=R.height/2-it.pos[1]*view.s;applyView();refresh();renderTiles()};
+  document.querySelectorAll('#poiPanel [data-side]').forEach(b=>b.onclick=()=>{const p=poiById(poiSel);if(!p)return;p.side=b.dataset.side;p.lx=p.ly=null;commit();refresh()});
+  $('bAutoLbl').onclick=()=>{const n=autoPlaceLabels();commit();refresh();setTimeout(()=>{const g=computeGeom({forceFish:true,noHidden:true});msg(`已調整 ${n||0} 個文字位置；仍有重疊：${countPoiOverlaps(g)} 個（可用「文字位置」或拖曳處理）`)},50)};
+  $('bClearLbl').onclick=()=>{if(!confirm('清除所有景點手動拖曳過的文字位置？'))return;(S.pois||[]).forEach(p=>{p.lx=p.ly=null});commit();refresh()};
   $('bPreviewPng').onclick=()=>{const s=exportPreviewString();if(!s){msg('請先載入資料',true);return}svgToPng(s,`mapmaker_preview_${stamp()}.png`,'成品預覽 PNG 已輸出')};
 }
 function exportPreviewString(){
@@ -1349,45 +1424,76 @@ function pgMM(){const f=frameRect();if(!f)return null;const u=f.w/PAGE.bw;return
 function panelRect(){const l=L().panel;if(!l.on)return null;const w=l.w+PAGE.bleed;if(l.side==='bottom')return {x:0,y:PAGE.bh-w,w:PAGE.bw,h:w};return l.side==='right'?{x:PAGE.bw-w,y:0,w,h:PAGE.bh}:{x:0,y:0,w,h:PAGE.bh}}
 function defaultCallout(){const pr=panelRect();if(pr&&L().panel.side==='bottom'){const h=Math.max(28,pr.h-PAGE.bleed-10);return {x:PAGE.bleed+8,y:pr.y+5,w:Math.min(h*2.1,150),h}}const w=pr?Math.min(pr.w-PAGE.bleed-10,78):72;const x=pr?(L().panel.side==='right'?pr.x+5:PAGE.bleed+5):PAGE.bleed+8;return {x,y:PAGE.bleed+30,w,h:w*0.92}}
 function wrapLines(t){return String(t||'').split(/\n/)}
+function fitTxt(t,size,maxW,maxH,allowV){
+  t=String(t||'');const w=txtW(t,size);
+  if(w<=maxW&&size*1.1<=maxH)return {size,vertical:false};
+  const n=[...t].length;
+  if(allowV&&maxH>maxW*1.15&&n>1){const sv=Math.min(size,maxW*0.92,maxH/(n*1.12));const sh=Math.min(size,maxW/(w/size),maxH/1.1);if(sv>=sh)return {size:sv,vertical:true}}
+  return {size:Math.max(size*0.4,Math.min(size,maxW/(w/size||1),maxH/1.1)),vertical:false};
+}
+function txtSVG(X,Y,u,cx,cy,t,size,col,wt,maxW,maxH,allowV){
+  const f=fitTxt(t,size,maxW,maxH,allowV);const ch=[...String(t||'')];
+  if(f.vertical){const step=f.size*1.08;const y0=cy-(ch.length-1)*step/2;return ch.map((c,i)=>`<text x="${X(cx)}" y="${Y(y0+i*step)+f.size*0.36*u}" text-anchor="middle" font-size="${f.size*u}" font-weight="${wt||700}" fill="${col}">${esc(c)}</text>`).join('')}
+  return `<text x="${X(cx)}" y="${Y(cy)+f.size*0.36*u}" text-anchor="middle" font-size="${f.size*u}" font-weight="${wt||700}" fill="${col}">${esc(t)}</text>`;
+}
 function calloutSVG(c,P){
   const X=P.X,Y=P.Y,u=P.u,fs=c.fs;let h='';
   const bx=c.x,by=c.y,bw=c.w,bh=c.h,pad=3;
   h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="#fffdf8" stroke="#b9a58c" stroke-width="${0.4*u}"/>`;
   const title=(c.leader==='mark'&&c.mark?c.mark+'　':'')+c.title;
-  h+=`<text x="${X(bx+pad)}" y="${Y(by+pad+fs*1.05)}" font-size="${fs*1.2*u}" font-weight="800" fill="#8e2a1e">${esc(title)}</text>`;
-  const guide=wrapLines(c.guide);const horiz=bw/bh>1.6;const gH=(!horiz&&guide.filter(x=>x).length)?guide.length*fs*1.35+2:0;
-  const gW=horiz?Math.min(bw*0.42,Math.max(...guide.map(x=>x.length))*fs*1.02+4):0;
+  const tf=fitTxt(title,fs*1.2,bw-pad*2,fs*1.6,false);
+  h+=`<text x="${X(bx+pad)}" y="${Y(by+pad+tf.size*0.9)}" font-size="${tf.size*u}" font-weight="800" fill="#8e2a1e">${esc(title)}</text>`;
+  const guide=wrapLines(c.guide);const horiz=bw/bh>1.6;const gl=guide.filter(x=>x).length;
+  let gfs=fs;const gH=(!horiz&&gl)?guide.length*fs*1.35+2:0;
+  let gW=horiz&&gl?Math.min(bw*0.45,Math.max(...guide.map(x=>txtW(x,fs)))+4):0;
+  if(horiz&&gl){const need=Math.max(...guide.map(x=>txtW(x,fs)))+4;if(need>gW)gfs=fs*Math.max(0.6,(gW-4)/(need-4))}
+  else if(gl){const need=Math.max(...guide.map(x=>txtW(x,fs)));if(need>bw-pad*2)gfs=fs*Math.max(0.6,(bw-pad*2)/need)}
   const px=bx+pad,py=by+pad+fs*1.9,pw=bw-pad*2-gW,ph=bh-pad*2-fs*1.9-gH;
-  if(ph>8){
-    const R=(x0,y0,x1,y1,fill,stroke,sw)=>`<rect x="${X(px+pw*x0)}" y="${Y(py+ph*y0)}" width="${pw*(x1-x0)*u}" height="${ph*(y1-y0)*u}" rx="${1.2*u}" fill="${fill}" stroke="${stroke}" stroke-width="${(sw||0.35)*u}"/>`;
-    const T=(x,y,t,size,col,w)=>`<text x="${X(px+pw*x)}" y="${Y(py+ph*y)+size*0.36*u}" text-anchor="middle" font-size="${size*u}" font-weight="${w||700}" fill="${col}">${esc(t)}</text>`;
-    h+=R(0,0.40,1,0.58,'#efe6d6','#cbbba3');
-    h+=T(0.80,0.49,'走廊',fs*0.8,'#9a8a74',500);
-    h+=R(0.22,0,0.64,0.36,'#fbe3df','#c0392b',0.6);
-    h+=T(0.43,0.15,c.shop,fs,'#a8301f',800);h+=T(0.43,0.27,'我們在這裡',fs*0.7,'#c0392b',600);
-    h+=R(0,0.62,0.18,0.92,'#dff0ee','#3b9a8e');h+=T(0.09,0.77,c.elev,fs*0.8,'#2a7a70');
-    h+=R(0.22,0.62,0.64,1,'#f8e9cc','#d08a1e');h+=T(0.43,0.78,c.rest,fs*0.95,'#8a5410',800);
-    if(c.restNote)h+=T(0.43,0.91,c.restNote,fs*0.7,'#b0701c',600);
-    const ax=px+pw*0.09,ay0=py+ph*0.62,ay1=py+ph*0.49,ax1=px+pw*0.38;const aw=0.5*u,hs=1.6;
-    h+=`<path d="M${X(ax)} ${Y(ay0)}V${Y(ay1)}H${X(ax1)}" fill="none" stroke="#c0392b" stroke-width="${aw}" stroke-linejoin="round"/><path d="M${X(ax1)} ${Y(ay1)}l${-hs*u} ${-hs*0.7*u}v${hs*1.4*u}z" fill="#c0392b"/>`;
-    const nx=X(px+pw*0.92),ny=Y(py+ph*0.06);
-    h+=`<path d="M${nx} ${ny}l${1.6*u} ${4*u}l${-1.6*u} ${-1.1*u}l${-1.6*u} ${1.1*u}z" fill="#5a4a3a"/><text x="${nx}" y="${ny+7.2*u}" text-anchor="middle" font-size="${fs*0.7*u}" font-weight="700" fill="#5a4a3a">N</text>`;
+  if(ph>8&&pw>14){
+    // column widths follow the text
+    const elevNeed=Math.min(txtW(c.elev,fs*0.8)+2.4,pw*0.3);const eV=[...String(c.elev||'')].length>1&&txtW(c.elev,fs*0.8)+2.4>pw*0.2;
+    const eW=Math.max(pw*0.13,Math.min(pw*0.3,eV?fs*0.8+2.6:elevNeed));
+    const gap=Math.max(1.2,pw*0.03);const nW=Math.min(9,pw*0.12);
+    const mainNeed=Math.max(txtW(c.shop,fs)+3,txtW('我們在這裡',fs*0.7)+3,txtW(c.rest,fs*0.95)+3,txtW(c.restNote||'',fs*0.7)+3);
+    const mW=Math.max(pw*0.34,Math.min(pw-eW-gap-nW,mainNeed));const mx=px+eW+gap;
+    const R=(x,y,w,hh,fill,stroke,sw)=>`<rect x="${X(x)}" y="${Y(y)}" width="${w*u}" height="${hh*u}" rx="${1.2*u}" fill="${fill}" stroke="${stroke}" stroke-width="${(sw||0.35)*u}"/>`;
+    const topH=ph*0.36,corY=py+ph*0.40,corH=ph*0.18,botY=py+ph*0.62,botH=ph*0.38;
+    h+=R(px,corY,pw,corH,'#efe6d6','#cbbba3');
+    const corLabelX=mx+mW+(pw-(mx-px)-mW)/2;if(pw-(mx-px)-mW>txtW('走廊',fs*0.8)+1)h+=txtSVG(X,Y,u,Math.min(corLabelX,px+pw-txtW('走廊',fs*0.8)/2-1),corY+corH/2,'走廊',fs*0.8,'#9a8a74',500,pw,corH,false);
+    h+=R(mx,py,mW,topH,'#fbe3df','#c0392b',0.6);
+    h+=txtSVG(X,Y,u,mx+mW/2,py+topH*0.4,c.shop,fs,'#a8301f',800,mW-1.5,topH*0.55,false);
+    h+=txtSVG(X,Y,u,mx+mW/2,py+topH*0.78,'我們在這裡',fs*0.7,'#c0392b',600,mW-1.5,topH*0.35,false);
+    h+=R(px,botY,eW,botH*0.8,'#dff0ee','#3b9a8e');h+=txtSVG(X,Y,u,px+eW/2,botY+botH*0.4,c.elev,fs*0.8,'#2a7a70',700,eW-1.2,botH*0.8-1.2,true);
+    h+=R(mx,botY,mW,botH,'#f8e9cc','#d08a1e');
+    h+=txtSVG(X,Y,u,mx+mW/2,botY+botH*(c.restNote?0.38:0.5),c.rest,fs*0.95,'#8a5410',800,mW-1.5,botH*0.5,false);
+    if(c.restNote)h+=txtSVG(X,Y,u,mx+mW/2,botY+botH*0.76,c.restNote,fs*0.7,'#b0701c',600,mW-1.5,botH*0.35,false);
+    const ax=px+eW/2,ay0=botY,ay1=corY+corH/2,ax1=mx+mW*0.35;const hs=1.6;
+    h+=`<path d="M${X(ax)} ${Y(ay0)}V${Y(ay1)}H${X(ax1)}" fill="none" stroke="#c0392b" stroke-width="${0.5*u}" stroke-linejoin="round"/><path d="M${X(ax1)} ${Y(ay1)}l${-hs*u} ${-hs*0.7*u}v${hs*1.4*u}z" fill="#c0392b"/>`;
+    const nx=X(px+pw-nW/2),ny=Y(py+1);
+    h+=`<path d="M${nx} ${ny}l${1.6*u} ${4*u}l${-1.6*u} ${-1.1*u}l${-1.6*u} ${1.1*u}z" fill="#5a4a3a"/><text x="${nx}" y="${ny+7.2*u}" text-anchor="middle" font-size="${Math.min(fs*0.7,3)*u}" font-weight="700" fill="#5a4a3a">N</text>`;
   }
-  if(horiz){const gx=bx+bw-pad-gW+3,gy0=py+Math.max(0,(ph-guide.length*fs*1.35)/2);guide.forEach((line,i)=>{h+=`<text x="${X(gx)}" y="${Y(gy0+(i+0.8)*fs*1.35)}" font-size="${fs*u}" font-weight="600" fill="#4a3424">${esc(line)}</text>`})}
-  else guide.forEach((line,i)=>{h+=`<text x="${X(bx+pad)}" y="${Y(by+bh-pad-gH+2+(i+0.8)*fs*1.35)}" font-size="${fs*u}" font-weight="600" fill="#4a3424">${esc(line)}</text>`});
+  if(horiz){const gx=bx+bw-pad-gW+3,gy0=py+Math.max(0,(ph-guide.length*gfs*1.35)/2);guide.forEach((line,i)=>{h+=`<text x="${X(gx)}" y="${Y(gy0+(i+0.8)*gfs*1.35)}" font-size="${gfs*u}" font-weight="600" fill="#4a3424">${esc(line)}</text>`})}
+  else guide.forEach((line,i)=>{h+=`<text x="${X(bx+pad)}" y="${Y(by+bh-pad-gH+2+(i+0.8)*fs*1.35)}" font-size="${gfs*u}" font-weight="600" fill="#4a3424">${esc(line)}</text>`});
   return h;
 }
 function leaderSVG(c,P,g){
   if(c.leader==='none'||!g||!g.pois)return '';
   const it=g.pois.find(x=>c.anchor?x.p.id===c.anchor:x.p.mine);if(!it)return '';
-  const u=P.u,p=it.pos;const r=S.poiStyle.icon/2*1.6*u;
+  const u=P.u,p=it.pos;const r=S.poiStyle.icon/2*1.6*u;const col=c.lColor||'#c0392b',lw=(c.lw||0.9)*u;
   if(c.leader==='mark'){const mx=p[0]+r*1.1,my=p[1]+r*1.1;return `<circle cx="${mx}" cy="${my}" r="${2.6*u}" fill="#8e2a1e" stroke="#fff" stroke-width="${0.4*u}"/><text x="${mx}" y="${my+1.1*u}" text-anchor="middle" font-size="${3.2*u}" font-weight="900" fill="#fff">${esc(c.mark||'A')}</text>`}
   const bx=P.X(c.x),by=P.Y(c.y),bw=c.w*u,bh=c.h*u;
-  const tx=Math.max(bx,Math.min(bx+bw,p[0])),ty=Math.max(by,Math.min(by+bh,p[1]));
-  let ex=tx,ey=ty;if(p[0]<bx||p[0]>bx+bw){ex=p[0]<bx?bx:bx+bw;ey=Math.max(by+bh*0.15,Math.min(by+bh*0.85,p[1]))}else{ey=p[1]<by?by:by+bh}
+  let ex,ey;if(p[0]<bx||p[0]>bx+bw){ex=p[0]<bx?bx:bx+bw;ey=Math.max(by+bh*0.15,Math.min(by+bh*0.85,p[1]))}else{ex=Math.max(bx,Math.min(bx+bw,p[0]));ey=p[1]<by?by:by+bh}
   const dx=ex-p[0],dy=ey-p[1];const d=Math.hypot(dx,dy)||1;const sx=p[0]+dx/d*r*1.05,sy=p[1]+dy/d*r*1.05;
-  const path=c.leader==='elbow'?`M${sx} ${sy}V${ey}H${ex}`:`M${sx} ${sy}L${ex} ${ey}`;
-  return `<path d="${path}" fill="none" stroke="#fff" stroke-width="${1.4*u}" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="#8e2a1e" stroke-width="${0.55*u}" stroke-dasharray="${1.6*u} ${1*u}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${sx}" cy="${sy}" r="${0.9*u}" fill="#8e2a1e"/>`;
+  let path,tx,ty;
+  if(c.leader==='curve'){const bend=(c.bend!=null?c.bend:0.35);const mx=(sx+ex)/2,my=(sy+ey)/2;const L=Math.hypot(ex-sx,ey-sy);const cx=mx+(-(ey-sy)/L)*bend*L,cy=my+((ex-sx)/L)*bend*L;
+    const ah=c.arrow!==false?lw*2.2:0;const tl=Math.hypot(ex-cx,ey-cy)||1;const ux=(ex-cx)/tl,uy=(ey-cy)/tl;const ex2=ex-ux*ah,ey2=ey-uy*ah;
+    path=`M${f1(sx)} ${f1(sy)}Q${f1(cx)} ${f1(cy)} ${f1(ex2)} ${f1(ey2)}`;tx=ux;ty=uy;
+    let hh=`<path d="${path}" fill="none" stroke="#fff" stroke-width="${lw+0.9*u}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-dasharray="${lw*0.01} ${lw*2.1}" stroke-linecap="round"/>`;
+    if(ah){const bxp=ex-ux*ah*1.6,byp=ey-uy*ah*1.6,nx=-uy,ny=ux;hh+=`<path d="M${f1(ex)} ${f1(ey)}L${f1(bxp+nx*ah)} ${f1(byp+ny*ah)}L${f1(bxp-nx*ah)} ${f1(byp-ny*ah)}Z" fill="${col}" stroke="#fff" stroke-width="${0.3*u}" stroke-linejoin="round"/>`}
+    return hh+`<circle cx="${f1(sx)}" cy="${f1(sy)}" r="${lw*1.1}" fill="${col}" stroke="#fff" stroke-width="${0.3*u}"/>`;
+  }
+  path=c.leader==='elbow'?`M${sx} ${sy}V${ey}H${ex}`:`M${sx} ${sy}L${ex} ${ey}`;
+  return `<path d="${path}" fill="none" stroke="#fff" stroke-width="${lw+0.9*u}" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-dasharray="${lw*1.8} ${lw*1.3}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${sx}" cy="${sy}" r="${lw*1.1}" fill="${col}"/>`;
 }
 function layoutSVG(g,interactive){
   const P=pgMM();if(!P)return '';const l=L();let h=`<g class="layout" font-family="${POI_FONT}"${interactive?'':' pointer-events="none"'}>`;
@@ -1401,7 +1507,7 @@ function layoutSVG(g,interactive){
   return h+'</g>';
 }
 function syncLayoutUI(){const l=L();$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
-  const c=l.callout;$('coOn').checked=c.on;$('coTitle').value=c.title;$('coShop').value=c.shop;$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coMark').value=c.mark||'';$('coFs')._sync()}
+  const c=l.callout;$('coOn').checked=c.on;$('coTitle').value=c.title;$('coShop').value=c.shop;$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 function initLayoutUI(){
   const l=()=>L();
   $('lpOn').onchange=()=>{l().panel.on=$('lpOn').checked;commit();refresh()};
@@ -1410,6 +1516,8 @@ function initLayoutUI(){
   $('coOn').onchange=()=>{l().callout.on=$('coOn').checked;commit();refresh()};
   for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
   $('coLeader').onchange=()=>{l().callout.leader=$('coLeader').value;commit();refresh()};
+  $('coLColor').oninput=()=>{l().callout.lColor=$('coLColor').value;refresh()};$('coLColor').onchange=()=>commit();
+  $('coArrow').onchange=()=>{l().callout.arrow=$('coArrow').checked;commit();refresh()};
   $('bCoReset').onclick=()=>{Object.assign(l().callout,defaultCallout());commit();refresh()};
   $('bPrint').onclick=printTest;
   $('bPreviewPng2').onclick=()=>$('bPreviewPng').click();

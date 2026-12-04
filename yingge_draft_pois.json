@@ -1,6 +1,6 @@
 {
  "app": "mapmaker-pois",
- "ver": "1.4",
+ "ver": "2.0",
  "pois": [
   {
    "name": "老街陶館",
@@ -144,6 +144,14 @@
    "lat": 24.9539,
    "lon": 121.3461,
    "note": "",
+   "verify": true
+  },
+  {
+   "name": "穿越隧道",
+   "cat": "tunnel",
+   "lat": 24.9523,
+   "lon": 121.3516,
+   "note": "有行人專用道",
    "verify": true
   },
   {
