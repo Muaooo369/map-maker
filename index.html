@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.10</title>
+<title>地圖製作 v2.11</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.10</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.11</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -185,6 +185,8 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>標題</label><input type="text" id="coTitle" style="flex:1"></div>
   <div class="row"><label>我的店</label><textarea id="coShop" rows="2" style="flex:1;min-height:34px"></textarea></div>
   <div class="row"><label>標題字級</label><input type="range" id="coTfs" min="0.6" max="1.8" step="0.05"><span class="val" id="coTfsV"></span></div>
+  <div class="row"><label><input type="checkbox" id="coEmph"> 強調我的店（深紅底、其他淡灰）</label><label><input type="checkbox" id="coShadow"> 陰影</label></div>
+  <div class="row"><label>匾額底</label><select id="coPlqBg"><option value="band">米白橫帶（像掛在門口上方）</option><option value="red">直接放在紅底上</option></select></div>
   <div class="row"><label><input type="checkbox" id="coPlq"> 招牌匾額（居中福）</label><input type="range" id="coPlqS" min="0.6" max="1.6" step="0.05" style="width:80px"><span class="val" id="coPlqSV"></span></div>
   <div class="row"><label>店名下小字</label><input type="text" id="coHere" style="flex:1" placeholder="清空就不顯示"></div>
   <div class="row"><label>對面餐廳</label><textarea id="coRest" rows="2" style="flex:1;min-height:34px"></textarea></div>
@@ -203,6 +205,18 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>彎曲程度</label><input type="range" id="coBend" min="-0.8" max="0.8" step="0.05"><span class="val" id="coBendV"></span></div>
   <div class="row"><label><input type="checkbox" id="coArrow"> 弧線末端加箭頭</label></div>
   <div class="hint">引線會連到勾選「我的店」的景點（老街陶館）。彎曲程度往負值是反方向彎。</div>
+  <div class="row" style="margin-top:8px"><label><input type="checkbox" id="infOn"> 店家資訊＋QR Code 框</label><button id="bInfReset">放回預設位置</button></div>
+  <div class="row"><label>店名</label><input type="text" id="infName" style="flex:1"></div>
+  <div class="row"><label>地址</label><input type="text" id="infAddr" style="flex:1"></div>
+  <div class="row"><label>電話</label><input type="text" id="infPhone" style="flex:1" placeholder="例：02-2678-xxxx"></div>
+  <div class="row"><label>介紹</label><textarea id="infIntro" rows="3" style="flex:1;min-height:54px" placeholder="幾句話的店家介紹，可按 Enter 換行"></textarea></div>
+  <div class="row"><label>QR 1 網址</label><input type="text" id="infQ0Url" style="flex:1" placeholder="Google 地圖分享連結"></div>
+  <div class="row"><label>QR 1 說明</label><textarea id="infQ0Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
+  <div class="row"><label>QR 2 網址</label><input type="text" id="infQ1Url" style="flex:1" placeholder="官方 LINE 加好友連結"></div>
+  <div class="row"><label>QR 2 說明</label><textarea id="infQ1Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
+  <div class="row"><label>文字 mm</label><input type="range" id="infFs" min="2.6" max="5" step="0.1"><span class="val" id="infFsV"></span></div>
+  <div class="row"><label>QR 大小</label><input type="range" id="infQs" min="18" max="32" step="1"><span class="val" id="infQsV"></span></div>
+  <div class="hint">「🗂 版面」模式可拖曳這個框、拖右下角圓點縮放。QR Code 建議至少 20 mm；網址空白時顯示虛線框。說明文字第一行是粗體。</div>
   <div class="row"><button id="bPrint" class="pri" style="flex:1">列印測試（A4）</button><button id="bPreviewPng2" style="flex:1">成品預覽 PNG</button></div>
   <div class="row"><button id="bPdf" class="pri" style="flex:1">📄 輸出正式 PDF（送印）</button><label><input type="checkbox" id="pdfMarks" checked> 加裁切線</label></div>
   <div class="hint">PDF：向量、含 3mm 出血、字型內嵌（思源黑體＋霞鶩文楷，可商用）。勾「加裁切線」時頁面四周各多 10mm 放裁切線；印刷店若只要 303×216mm 的出血檔，就取消勾選。</div>
@@ -366,9 +380,10 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <footer><span id="msg">準備就緒</span><span id="pos" style="margin-left:auto"></span><span>右鍵拖曳＝平移，滾輪＝縮放</span></footer>
 </div>
 
+<script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.10',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.11',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -934,7 +949,7 @@ svg.addEventListener('pointerdown',e=>{
     const tt=cl('[data-ttl]');if(tt){const o=L().title,q=titlePos();drag={type:'txtbox',o,w0:w,c0:[q.x,q.y],rv:'ttlBox'};return}
     const cr=cl('[data-cr]');if(cr){const o=L().credit,q=creditPos();drag={type:'txtbox',o,w0:w,c0:[q.x,q.y],rv:'crBox'};return}
     if(mode==='arrow'){drag={type:'arrowNew',w0:w,sx:e.clientX,sy:e.clientY};return}}
-  if(mode==='layout'){const co=e.target.closest&&e.target.closest('[data-co]');if(co){const c=L().callout;drag={type:co.dataset.co==='resize'?'coResize':'coMove',w0:w,c0:{...c}};return}}
+  if(mode==='layout'){const inf=e.target.closest&&e.target.closest('[data-inf]');if(inf){const I=INF();drag={type:inf.dataset.inf==='resize'?'infResize':'infMove',w0:w,c0:{...I}};return}const co=e.target.closest&&e.target.closest('[data-co]');if(co){const c=L().callout;drag={type:co.dataset.co==='resize'?'coResize':'coMove',w0:w,c0:{...c}};return}}
   if(mode==='zone'){if(zoneEdit){zoneClick(w);return}const zl=e.target.closest&&e.target.closest('[data-zl]');if(zl){const z=zoneById(zl.dataset.zl);selectZone(z.id);drag={type:'zoneLbl',z,w0:w,o0:[z.ldx||0,z.ldy||0]};return}}
   if(mode==='label'){const lb=e.target.closest&&e.target.closest('[data-lb]');if(lb){drag={type:'lbl',key:lb.dataset.lb,w0:w};return}}
   if(mode==='poi'){const ic=e.target.closest&&e.target.closest('[data-p]'),lb=e.target.closest&&e.target.closest('[data-pl]');
@@ -956,6 +971,8 @@ svg.addEventListener('pointermove',e=>{
     if(mode==='toggle'||mode==='select'){const t=e.target.closest&&e.target.closest('[data-w]');const k=t&&F.byId[t.dataset.w]?F.byId[t.dataset.w].key:null;if(k!==hoverKey){hoverKey=k;renderOverlay()}}
     return;
   }
+  if(drag.type==='infMove'||drag.type==='infResize'){const u=upm();const dx=(w[0]-drag.w0[0])/u,dy=(w[1]-drag.w0[1])/u;const I=INF();
+    if(drag.type==='infMove'){I.x=drag.c0.x+dx;I.y=drag.c0.y+dy}else{I.w=Math.max(40,drag.c0.w+dx);I.h=Math.max(25,drag.c0.h+dy)}drag.moved=true;refresh();return}
   if(drag.type==='coMove'||drag.type==='coResize'){const u=upm();const dx=(w[0]-drag.w0[0])/u,dy=(w[1]-drag.w0[1])/u;const c=L().callout;
     if(drag.type==='coMove'){c.x=drag.c0.x+dx;c.y=drag.c0.y+dy}else{c.w=Math.max(30,drag.c0.w+dx);c.h=Math.max(25,drag.c0.h+dy)}drag.moved=true;refresh();return}
   if(drag.type==='zoneLbl'){const u=upm();drag.z.ldx=drag.o0[0]+(w[0]-drag.w0[0])/u;drag.z.ldy=drag.o0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
@@ -983,6 +1000,7 @@ svg.addEventListener('pointermove',e=>{
 });
 svg.addEventListener('pointerup',e=>{
   const d=drag;drag=null;if(!d)return;
+  if(d.type==='infMove'||d.type==='infResize'){if(d.moved)commit();else reveal('infOn');refresh();return}
   if(d.type==='coMove'||d.type==='coResize'){if(d.moved)commit();else reveal('coOn');refresh();return}
   if(d.type==='arrowMove'||d.type==='arrowTxt'||d.type==='arrowHead'){if(d.moved)commit();reveal('arrowPanel');refresh();return}
   if(d.type==='stkMove'||d.type==='stkHandle'){if(d.moved)commit();reveal('stkPanel');refresh();return}
@@ -1199,7 +1217,7 @@ $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 // ---------- init ----------
 function initView(){const R=svg.getBoundingClientRect();view.s=0.6;view.tx=R.width/2;view.ty=R.height/2;applyView();refresh();renderTiles()}
 async function init(){
-  initPoiUI();initLblUI();initLayoutUI();syncUI();setMode('view');initView();lastSnap=snap();updUndo();
+  initPoiUI();initLblUI();initLayoutUI();initInfoUI();syncUI();setMode('view');initView();lastSnap=snap();updUndo();
   try{const raw=await idbGet('autosave');if(raw){const o=JSON.parse(raw);if(o&&o.app==='mapmaker'&&(o.osm||o.bbox)){loadProject(o);const t=o.savedAt?new Date(o.savedAt).toLocaleString('zh-TW'):'';const bn=$('banner');bn.innerHTML=`已自動載入上次的進度（${t}）　<button id="bnOk">好</button>`;bn.style.display='block';$('bnOk').onclick=()=>bn.style.display='none';setTimeout(()=>bn.style.display='none',8000)}}}catch(e){console.warn(e)}
   updStats();
   if(!S.osm)msg('第一步：按「使用預設範圍」或「框選範圍」，再按「下載地圖資料」');
@@ -1569,6 +1587,49 @@ function exportPreviewString(){
 function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
   img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=S.style.bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>{busy(false);saveOut(b,name,doneMsg)},'image/png')};
   img.onerror=()=>{busy(false);msg('PNG 產生失敗',true)};img.src=url}
+
+// ---------- shop info block + QR codes (v2.11) ----------
+function infoDefaults(){return {on:true,x:null,y:null,w:null,h:null,fs:3.6,qs:22,name:'仙道木雕坊',addr:'新北市鶯歌區重慶街99號2樓（老街陶館內）',phone:'',intro:'',
+  qr:[{url:'',cap:'Google 地圖\n歡迎留下評論'},{url:'',cap:'官方 LINE\n網購與最新消息'}]}}
+function INF(){const l=L();if(!l.info)l.info=infoDefaults();return l.info}
+function defaultInfoBox(){const pr=panelRect(),c=L().callout,side=L().panel.side,M=PAGE.bleed+5;
+  if(pr&&side==='bottom'){const x=(c&&c.on&&c.x!=null?c.x+c.w+6:M+3);const y=pr.y+5;return {x,y,w:Math.max(60,PAGE.bw-M-3-x),h:Math.max(30,PAGE.bh-M-y)}}
+  if(pr){const x=c&&c.x!=null?c.x:pr.x+5,w=c&&c.w?c.w:Math.min(pr.w-PAGE.bleed-10,78);const y=c&&c.on&&c.y!=null?c.y+c.h+5:PAGE.bleed+30;return {x,y,w,h:Math.max(40,PAGE.bh-M-y)}}
+  return {x:M+3,y:PAGE.bh-M-50,w:120,h:48}}
+function qrMatrix(text){if(typeof qrcode!=='function')return null;try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(text,'Byte');q.make();const n=q.getModuleCount(),m=[];for(let r=0;r<n;r++){const row=[];for(let c=0;c<n;c++)row.push(q.isDark(r,c));m.push(row)}return m}catch(e){return null}}
+function qrSVG(X,Y,u,x,y,size,url){
+  const m=url?qrMatrix(url):null;
+  if(!m)return `<rect x="${X(x)}" y="${Y(y)}" width="${size*u}" height="${size*u}" fill="#fff" stroke="#b9a58c" stroke-width="${0.3*u}" stroke-dasharray="${1.2*u} ${0.8*u}"/><text x="${X(x+size/2)}" y="${Y(y+size/2)+1*u}" text-anchor="middle" font-size="${2.6*u}" fill="#a89a86">${url?'網址太長':'請填網址'}</text>`;
+  const n=m.length,q=2,cell=size/(n+q*2);let d='';
+  for(let r=0;r<n;r++){let c=0;while(c<n){if(!m[r][c]){c++;continue}let e=c;while(e<n&&m[r][e])e++;d+=`M${X(x+(q+c)*cell).toFixed(2)} ${Y(y+(q+r)*cell).toFixed(2)}h${((e-c)*cell*u).toFixed(3)}v${(cell*u).toFixed(3)}h${(-(e-c)*cell*u).toFixed(3)}z`;c=e}}
+  return `<rect x="${X(x)}" y="${Y(y)}" width="${size*u}" height="${size*u}" fill="#fff"/><path d="${d}" fill="#000"/>`}
+function infoSVG(P,interactive){const I=INF();if(!I.on)return '';if(I.x==null)Object.assign(I,defaultInfoBox());
+  const X=P.X,Y=P.Y,u=P.u,fs=I.fs||3.6,pad=3,bx=I.x,by=I.y,bw=I.w,bh=I.h;let h=`<g${interactive?' data-inf="move" style="cursor:move"':''}>`;
+  h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="#fffdf8" stroke="#b9a58c" stroke-width="${0.4*u}"/>`;
+  const qrs=(I.qr||[]).filter(q=>q&&(q.url||q.cap));const capFs=fs*0.72;
+  const capLines=Math.max(1,...qrs.map(q=>String(q.cap||'').split('\n').length));
+  let qs=Math.min(I.qs||22,bh-pad*2-capLines*capFs*1.3-1);const qg=4;const qW=qrs.length?qrs.length*qs+(qrs.length-1)*qg:0;
+  const qx0=bx+bw-pad-qW,qy=by+pad;
+  qrs.forEach((q,i)=>{const x=qx0+i*(qs+qg);h+=qrSVG(X,Y,u,x,qy,qs,q.url);
+    String(q.cap||'').split('\n').forEach((line,k)=>{h+=`<text x="${X(x+qs/2)}" y="${Y(qy+qs+1+(k+0.85)*capFs*1.25)}" text-anchor="middle" font-size="${capFs*u}" font-weight="${k===0?700:500}" fill="${k===0?'#4a3424':'#7a6a56'}">${esc(line)}</text>`})});
+  const tw=Math.max(20,bw-pad*2-(qW?qW+5:0));const tx=bx+pad+1;let ty=by+pad;
+  if(String(I.name||'').trim()){const nf=fitTxt(I.name,fs*1.55,tw,fs*2,false);ty+=nf.size*1.05;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${nf.size*u}" font-weight="800" fill="#8e2a1e">${esc(I.name)}</text>`;ty+=nf.size*0.45}
+  const line=(t,sz,col,wt)=>{for(const l of wrapText(t,sz,tw)){ty+=sz*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${sz*u}" font-weight="${wt}" fill="${col}">${esc(l)}</text>`}};
+  if(String(I.addr||'').trim())line('地址｜'+I.addr,fs,'#3a2a1e',600);
+  if(String(I.phone||'').trim())line('電話｜'+I.phone,fs,'#3a2a1e',600);
+  if(String(I.intro||'').trim()){ty+=fs*0.5;const room=by+bh-pad-ty;const W=fitWrap(I.intro,fs*0.95,tw,Math.max(fs,room));W.lines.forEach(l=>{ty+=W.size*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${W.size*u}" font-weight="500" fill="#4a3a2c">${esc(l)}</text>`})}
+  h+='</g>';
+  if(interactive)h+=`<circle cx="${X(bx+bw)}" cy="${Y(by+bh)}" r="${8/view.s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-inf="resize" style="cursor:nwse-resize"/>`;
+  return h}
+function syncInfoUI(){if(!$('infOn'))return;const I=INF();$('infOn').checked=!!I.on;$('infName').value=I.name||'';$('infAddr').value=I.addr||'';$('infPhone').value=I.phone||'';$('infIntro').value=I.intro||'';
+  for(const i of [0,1]){const q=(I.qr||[])[i]||{};$('infQ'+i+'Url').value=q.url||'';$('infQ'+i+'Cap').value=q.cap||''}$('infFs')._sync&&$('infFs')._sync();$('infQs')._sync&&$('infQs')._sync()}
+function initInfoUI(){const I=()=>INF();
+  $('infOn').onchange=()=>{I().on=$('infOn').checked;commit();refresh()};
+  for(const [id,k] of [['infName','name'],['infAddr','addr'],['infPhone','phone'],['infIntro','intro']]){$(id).oninput=()=>{I()[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
+  for(const i of [0,1])for(const [s,k] of [['Url','url'],['Cap','cap']]){const id='infQ'+i+s;$(id).oninput=()=>{const q=I().qr=I().qr||[{},{}];q[i]=q[i]||{};q[i][k]=k==='url'?$(id).value.trim():$(id).value;refresh()};$(id).onchange=()=>commit()}
+  $('bInfReset').onclick=()=>{Object.assign(I(),defaultInfoBox());commit();refresh()};
+  bindRange('infFs',()=>I().fs||3.6,x=>I().fs=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
+  bindRange('infQs',()=>I().qs||22,x=>I().qs=x,x=>x.toFixed(0)+' mm')}
 
 // ---------- formal PDF (v2.10) ----------
 const PDF_FONT_FILES=['MMSans-Regular.ttf','MMSans-Bold.ttf','MMKai.ttf'];let pdfFontCache=null;
@@ -2079,11 +2140,11 @@ function calloutSVG(c,P){
     const R=(x,y,w,hh,fill,stroke,sw)=>`<rect x="${X(x)}" y="${Y(y)}" width="${w*u}" height="${hh*u}" rx="${1.2*u}" fill="${fill}" stroke="${stroke}" stroke-width="${(sw||0.35)*u}"/>`;
     const gap=Math.max(1.2,pw*0.03);
     // left shop column (exit elevator, turn left)
-    let lx=px,lpw=pw;
+    let lx=px,lpw=pw;const E=c.emph!==false;
     if(c.lOn!==false&&String(c.lName||'').trim()){const lW=Math.max(pw*0.14,Math.min(pw*0.24,Math.max(...String(c.lName).split('\n').map(l=>txtW(l,fs*0.85)))+3));
-      h+=R(px,py,lW,ph,'#efe6f5','#8e6bb0',0.5);const nmH=c.lNote?ph*0.7:ph-2;
-      h+=mtxtSVG(X,Y,u,px+lW/2,py+(c.lNote?ph*0.42:ph/2),c.lName,fs*0.85,'#6b4590',800,lW-1.6,nmH,true);
-      if(c.lNote)h+=txtSVG(X,Y,u,px+lW/2,py+ph*0.86,c.lNote,fs*0.62,'#8e6bb0',600,lW-1.4,ph*0.2,true);
+      h+=E?R(px,py,lW,ph,'#f1f0ee','#c9c6c1',0.4):R(px,py,lW,ph,'#efe6f5','#8e6bb0',0.5);const nmH=c.lNote?ph*0.7:ph-2;
+      h+=mtxtSVG(X,Y,u,px+lW/2,py+(c.lNote?ph*0.42:ph/2),c.lName,fs*0.85,E?'#8d8984':'#6b4590',E?700:800,lW-1.6,nmH,true);
+      if(c.lNote)h+=txtSVG(X,Y,u,px+lW/2,py+ph*0.86,c.lNote,fs*0.62,E?'#a19d97':'#8e6bb0',600,lW-1.4,ph*0.2,true);
       lx=px+lW+gap;lpw=pw-lW-gap}
     const elevNeed=Math.min(txtW(c.elev,fs*0.8)+2.4,lpw*0.3);const eV=[...String(c.elev||'')].length>1&&txtW(c.elev,fs*0.8)+2.4>lpw*0.2;
     const eW=Math.max(lpw*0.13,Math.min(lpw*0.3,eV?fs*0.8+2.6:elevNeed));
@@ -2092,22 +2153,24 @@ function calloutSVG(c,P){
     const mainNeed=Math.max(ml(c.shop)*fs+3,txtW(c.here!=null?c.here:'我們在這裡',fs*0.7)+3,ml(c.rest)*fs*0.95+3,txtW(c.restNote||'',fs*0.7)+3);
     const mW=Math.max(lpw*0.34,Math.min(lpw-eW-gap-nW,mainNeed));const mx=lx+eW+gap;
     const plqOn=c.plq!==false&&ILLU.plaque;const topH=ph*(plqOn?0.46:0.36),corY=py+ph*(plqOn?0.49:0.40),corH=ph*(plqOn?0.15:0.18),botY=py+ph*(plqOn?0.66:0.62),botH=ph*(plqOn?0.34:0.38);
-    h+=R(lx,corY,lpw,corH,'#efe6d6','#cbbba3');
-    const corLabelX=mx+mW+(lpw-(mx-lx)-mW)/2;if(lpw-(mx-lx)-mW>txtW('走廊',fs*0.8)+1)h+=txtSVG(X,Y,u,Math.min(corLabelX,lx+lpw-txtW('走廊',fs*0.8)/2-1),corY+corH/2,'走廊',fs*0.8,'#9a8a74',500,lpw,corH,false);
-    h+=R(mx,py,mW,topH,'#fbe3df','#c0392b',0.6);
+    h+=E?R(lx,corY,lpw,corH,'#f3f1ed','#dcd7cf'):R(lx,corY,lpw,corH,'#efe6d6','#cbbba3');
+    const corLabelX=mx+mW+(lpw-(mx-lx)-mW)/2;if(lpw-(mx-lx)-mW>txtW('走廊',fs*0.8)+1)h+=txtSVG(X,Y,u,Math.min(corLabelX,lx+lpw-txtW('走廊',fs*0.8)/2-1),corY+corH/2,'走廊',fs*0.8,E?'#aaa49a':'#9a8a74',500,lpw,corH,false);
+    if(c.shadow)h+=`<rect x="${X(mx+0.9)}" y="${Y(py+0.9)}" width="${mW*u}" height="${topH*u}" rx="${1.2*u}" fill="#000" opacity="0.2"/>`;
+    h+=E?R(mx,py,mW,topH,'#a8301f','#7a1f14',0.6):R(mx,py,mW,topH,'#fbe3df','#c0392b',0.6);
     let t0=py,tH=topH;
     if(plqOn){let pH=Math.min(topH*0.36*(c.plqS||1),topH*0.6);let pW=pH*100/40;if(pW>mW-2){pW=mW-2;pH=pW*0.40}const sc=pW/100;
+      if(E&&c.plqBg!=='red')h+=`<rect x="${X(mx+0.35)}" y="${Y(py+0.35)}" width="${(mW-0.7)*u}" height="${(pH+1.2)*u}" rx="${0.9*u}" fill="#fbf1df"/>`;
       h+=`<g transform="translate(${X(mx+mW/2-pW/2)} ${Y(py+0.8)}) scale(${(sc*u).toFixed(4)}) translate(0 -30)" stroke-linejoin="round">${ILLU.plaque.replace(/<ellipse[^>]*\/>/,'')}</g>`;
       t0=py+0.8+pH;tH=py+topH-t0}
     const hereT=c.here!=null?c.here:'我們在這裡';const hasHere=String(hereT).trim().length>0;
-    h+=mtxtSVG(X,Y,u,mx+mW/2,t0+tH*(hasHere?0.4:0.5),c.shop,fs,'#a8301f',800,mW-1.5,tH*(hasHere?0.6:0.85),false);
-    if(hasHere)h+=txtSVG(X,Y,u,mx+mW/2,t0+tH*0.82,hereT,fs*0.7,'#c0392b',600,mW-1.5,tH*0.3,false);
-    h+=R(lx,botY,eW,botH*0.8,'#dff0ee','#3b9a8e');h+=txtSVG(X,Y,u,lx+eW/2,botY+botH*0.4,c.elev,fs*0.8,'#2a7a70',700,eW-1.2,botH*0.8-1.2,true);
+    h+=mtxtSVG(X,Y,u,mx+mW/2,t0+tH*(hasHere?0.4:0.5),c.shop,fs,E?'#fff':'#a8301f',800,mW-1.5,tH*(hasHere?0.6:0.85),false);
+    if(hasHere)h+=txtSVG(X,Y,u,mx+mW/2,t0+tH*0.82,hereT,fs*0.7,E?'#ffd9cf':'#c0392b',600,mW-1.5,tH*0.3,false);
+    h+=E?R(lx,botY,eW,botH*0.8,'#eeeeec','#bdbab4'):R(lx,botY,eW,botH*0.8,'#dff0ee','#3b9a8e');h+=txtSVG(X,Y,u,lx+eW/2,botY+botH*0.4,c.elev,fs*0.8,E?'#7d7a74':'#2a7a70',700,eW-1.2,botH*0.8-1.2,true);
     h+=R(mx,botY,mW,botH,'#f8e9cc','#d08a1e');
     h+=mtxtSVG(X,Y,u,mx+mW/2,botY+botH*(c.restNote?0.38:0.5),c.rest,fs*0.95,'#8a5410',800,mW-1.5,botH*(c.restNote?0.55:0.8),false);
     if(c.restNote)h+=txtSVG(X,Y,u,mx+mW/2,botY+botH*0.8,c.restNote,fs*0.7,'#b0701c',600,mW-1.5,botH*0.3,false);
-    const ax=lx+eW/2,ay0=botY,ay1=corY+corH/2,ax1=mx+mW*0.35;const hs=1.6;
-    h+=`<path d="M${X(ax)} ${Y(ay0)}V${Y(ay1)}H${X(ax1)}" fill="none" stroke="#c0392b" stroke-width="${0.5*u}" stroke-linejoin="round"/><path d="M${X(ax1)} ${Y(ay1)}l${-hs*u} ${-hs*0.7*u}v${hs*1.4*u}z" fill="#c0392b"/>`;
+    const ax=lx+eW/2,ay0=botY,ay1=corY+corH/2,ax1=mx+mW*0.35;const hs=E?2.2:1.6,ac=E?'#a8301f':'#c0392b';
+    h+=`<path d="M${X(ax)} ${Y(ay0)}V${Y(ay1)}H${X(ax1-(E?hs*0.6:0))}" fill="none" stroke="${ac}" stroke-width="${(E?0.85:0.5)*u}" stroke-linejoin="round"/><path d="M${X(ax1)} ${Y(ay1)}l${-hs*u} ${-hs*0.7*u}v${hs*1.4*u}z" fill="${ac}"/>`;
   }
   if(GL){const L=GL.lines,gs=GL.size,lh=gs*1.35;
     if(horiz){const gx0=bx+bw-pad-gW+2,gwid=gW-3,gy0=py+Math.max(0,(ph-L.length*lh)/2);const tx=align==='middle'?gx0+gwid/2:gx0;
@@ -2146,19 +2209,23 @@ function layoutSVG(g,interactive){
     h+=`<g${interactive?' data-co="move" style="cursor:move"':''}>`+calloutSVG(c,P)+'</g>';
     if(interactive)h+=`<circle cx="${P.X(c.x+c.w)}" cy="${P.Y(c.y+c.h)}" r="${8/view.s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-co="resize" style="cursor:nwse-resize"/>`;
   }
+  h+=infoSVG(P,interactive);
   h+=arrowsSVG(P,lite);
   return h+'</g>';
 }
-function syncLayoutUI(){const l=L();$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
+function syncLayoutUI(){const l=L();syncInfoUI();$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
   {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
-  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
+  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 function initLayoutUI(){
   const l=()=>L();
   $('lpOn').onchange=()=>{l().panel.on=$('lpOn').checked;commit();refresh()};
-  $('lpSide').onchange=()=>{const prev=l().panel.side;l().panel.side=$('lpSide').value;if(prev==='bottom'&&l().panel.side!=='bottom'){l().panel.w=78;$('lpW')._sync()}$('lpWLabel').textContent=l().panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';if(l().panel.side==='bottom'&&l().panel.w>70)l().panel.w=48,$('lpW')._sync();if(l().panel.side!=='bottom'&&l().panel.w<45)l().panel.w=78,$('lpW')._sync();Object.assign(l().callout,defaultCallout());commit();refresh()};
+  $('lpSide').onchange=()=>{const prev=l().panel.side;l().panel.side=$('lpSide').value;if(prev==='bottom'&&l().panel.side!=='bottom'){l().panel.w=78;$('lpW')._sync()}$('lpWLabel').textContent=l().panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';if(l().panel.side==='bottom'&&l().panel.w>70)l().panel.w=48,$('lpW')._sync();if(l().panel.side!=='bottom'&&l().panel.w<45)l().panel.w=78,$('lpW')._sync();Object.assign(l().callout,defaultCallout());if(l().info)Object.assign(l().info,defaultInfoBox());commit();refresh()};
   $('lpColor').oninput=()=>{l().panel.color=$('lpColor').value;refresh()};$('lpColor').onchange=()=>commit();
   $('coOn').onchange=()=>{l().callout.on=$('coOn').checked;commit();refresh()};
+  $('coEmph').onchange=()=>{l().callout.emph=$('coEmph').checked;commit();refresh()};
+  $('coShadow').onchange=()=>{l().callout.shadow=$('coShadow').checked;commit();refresh()};
+  $('coPlqBg').onchange=()=>{l().callout.plqBg=$('coPlqBg').value;commit();refresh()};
   $('coPlq').onchange=()=>{l().callout.plq=$('coPlq').checked;commit();refresh()};
   $('coLOn').onchange=()=>{l().callout.lOn=$('coLOn').checked;commit();refresh()};
   $('coGAlign').onchange=()=>{l().callout.galign=$('coGAlign').value;commit();refresh()};
