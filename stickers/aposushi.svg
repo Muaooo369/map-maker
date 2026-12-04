@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><g stroke-linejoin="round">
+<ellipse cx="50" cy="93" rx="46" ry="4" fill="#e3d6bf"/>
+<rect x="22" y="8" width="66" height="84" fill="#eceae4" stroke="#7d7f82" stroke-width="2"/>
+<g fill="#9fb9c8" stroke="#6b7a86" stroke-width="1"><rect x="27" y="13" width="56" height="13"/><rect x="27" y="31" width="56" height="13"/><rect x="27" y="49" width="56" height="13"/></g>
+<g stroke="#8a7462" stroke-width="1.6"><path d="M27 17h56M27 21h56M27 35h56M27 39h56"/></g>
+<path d="M30 16l8-2M40 52l10-3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+<rect x="22" y="66" width="66" height="26" fill="#d9d6ce"/>
+<rect x="36" y="70" width="40" height="22" fill="#8cc4dc" stroke="#5a8aa3" stroke-width="1.4"/><path d="M56 70v22" stroke="#cfe6ef" stroke-width="1.4"/>
+<rect x="64" y="22" width="15" height="52" rx="1.5" fill="#1d1d1f" stroke="#000" stroke-width="1"/>
+<g font-family="'Noto Sans TC','Microsoft JhengHei',sans-serif" font-size="11" font-weight="900" fill="#f6d02f" text-anchor="middle"><text x="71.5" y="35">阿</text><text x="71.5" y="47.5">婆</text><text x="71.5" y="60">壽</text><text x="71.5" y="72.5">司</text></g>
+<path d="M18 92V60" stroke="#6b4a2f" stroke-width="3.5"/>
+<circle cx="16" cy="40" r="14" fill="#4f8f34"/><circle cx="8" cy="50" r="9" fill="#5c9e3c"/><circle cx="24" cy="50" r="10" fill="#6fb04a"/><circle cx="18" cy="30" r="9" fill="#6fb04a"/>
+<g fill="#5a4a3a"><circle cx="84" cy="74" r="2.4"/><rect x="82" y="76.5" width="4" height="9" rx="1.5"/><circle cx="91" cy="76" r="2.4"/><rect x="89" y="78.5" width="4" height="9" rx="1.5"/></g>
+<rect x="83" y="85.5" width="2" height="6" fill="#5a4a3a"/><rect x="90" y="87.5" width="2" height="4.5" fill="#5a4a3a"/>
+</g></svg>
