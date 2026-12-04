@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.0</title>
+<title>地圖製作 v2.1</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -61,7 +61,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.0</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.1</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -213,6 +213,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <div class="row"><label>分類</label><select id="pCat" style="flex:1"></select></div>
     <div class="row"><label>備註</label><input type="text" id="pNote" placeholder="例：周一公休" style="flex:1"></div>
     <div class="row"><label><input type="checkbox" id="pMine"> 我的店</label><label><input type="checkbox" id="pRec"> 推薦</label><label><input type="checkbox" id="pHide"> 隱藏</label><label><input type="checkbox" id="pVerify"> 位置待確認</label></div>
+    <div class="row"><label><input type="checkbox" id="pWc"> 有洗手間</label><span class="stat">圖示右下角加藍色小角標（開放大家使用的才勾）</span></div>
     <div class="row"><label>文字位置</label><button data-side="r">右</button><button data-side="l">左</button><button data-side="t">上</button><button data-side="b">下</button></div>
     <div class="row"><button id="pLocate">在地圖上找</button><button id="pReset">還原位置</button><button id="pDel" style="color:var(--danger)">刪除</button></div>
   </div>
@@ -257,7 +258,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.0',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.1',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1009,7 +1010,7 @@ $('bPng').onclick=()=>{const s=exportSVGString(true);if(!s){msg('請先載入資
 function saveProject(){S.savedAt=new Date().toISOString();download(new Blob([JSON.stringify(S)],{type:'application/json'}),`mapmaker_project_${stamp()}.json`);msg('專案已儲存（下載的 .json 檔）')}
 function loadProject(obj){
   if(!obj||obj.app!=='mapmaker')throw new Error('不是地圖製作的專案檔');
-  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.labelStyle=Object.assign(defaultState().labelStyle,obj.labelStyle||{});S.labels=obj.labels||{};{const dl=defaultState().layout;const ol=obj.layout||{};S.layout={panel:Object.assign(dl.panel,ol.panel||{}),callout:Object.assign(dl.callout,ol.callout||{})}}S.pois=obj.pois||[];S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
+  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.labelStyle=Object.assign(defaultState().labelStyle,obj.labelStyle||{});S.labels=obj.labels||{};{const dl=defaultState().layout;const ol=obj.layout||{};S.layout={panel:Object.assign(dl.panel,ol.panel||{}),callout:Object.assign(dl.callout,ol.callout||{})}}S.pois=obj.pois||[];S.pois.forEach(p=>{if(p.wc===undefined)p.wc=/^(老街陶館|鶯歌光點美學館)$/.test(p.name||'')});S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
   featuresFor=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
 }
 $('bSave').onclick=saveProject;
@@ -1068,11 +1069,12 @@ const GLYPH={
   bag:'<path d="M-7 -3h14l-1 11h-12z"/><path d="M-3 -3v-2a3 3 0 0 1 6 0v2" fill="none" stroke-width="1.6"/>',
   park_p:'<text x="0" y="6.2" text-anchor="middle" font-size="17.5" font-weight="900" font-family="Arial,sans-serif" stroke="none">P</text>',
   arch:'<path d="M-9 8V0a9 9 0 0 1 18 0v8h-4.6V0.6a4.4 4.4 0 0 0-8.8 0V8z"/><path d="M-10 8.5h20" fill="none" stroke-width="1.4"/>',
-  dot:'<circle r="4"/>'
+  dot:'<circle r="4"/>',
+  person:'<circle cx="-4.3" cy="-6.3" r="2.3"/><rect x="-7" y="-3.2" width="5.4" height="6.6" rx="1.2"/><rect x="-6.3" y="2.8" width="4" height="6.4"/><circle cx="4.3" cy="-6.3" r="2.3"/><path d="M4.3 -3.4L8.4 4.2H0.2z"/><rect x="2.6" y="3.8" width="3.4" height="5.4"/>'
 };
 const POI_FONT="'Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei','PingFang TC',sans-serif";
 const WISH_DEFAULT=['老街陶館','鶯歌陶瓷博物館','新北市美術館','阿婆壽司','八條壽司','晶業越南料理','章記包子','日利素食','厚道飲食店','喝茶天','甕仔麵','星巴克','7-ELEVEN','全家','光點','古鐘樓公園','鶯歌國小','鶯歌郵局'].join('\n');
-const DRAFT_POIS=[{"name": "老街陶館", "cat": "taoguan", "lat": 24.9522004, "lon": 121.3480395, "note": "仙道木雕坊在2樓", "mine": true}, {"name": "甕仔麵", "cat": "food", "lat": 24.9522004, "lon": 121.3480395, "note": "老街陶館2樓・周二公休", "rec": true, "hidden": true}, {"name": "鶯歌陶瓷博物館", "cat": "museum", "lat": 24.9492281, "lon": 121.3520952, "note": ""}, {"name": "新北市美術館", "cat": "art", "lat": 24.9525351, "lon": 121.3574905, "note": ""}, {"name": "阿婆壽司", "cat": "sushi", "lat": 24.954429, "lon": 121.35222, "note": "24小時營業"}, {"name": "鶯歌郵局", "cat": "post", "lat": 24.9537949, "lon": 121.3522682, "note": ""}, {"name": "星巴克", "cat": "cafe", "lat": 24.9521743, "lon": 121.3473163, "note": ""}, {"name": "鶯歌光點美學館", "cat": "sight", "lat": 24.9517707, "lon": 121.3486522, "note": ""}, {"name": "三號公園", "cat": "park", "lat": 24.9526286, "lon": 121.3493209, "note": ""}, {"name": "古鐘樓公園", "cat": "park", "lat": 24.9518261, "lon": 121.3534415, "note": "很高的溜滑梯"}, {"name": "鶯歌國小", "cat": "school", "lat": 24.9516302, "lon": 121.3458361, "note": ""}, {"name": "八條壽司", "cat": "sushi", "lat": 24.9552, "lon": 121.3465, "note": "周一公休", "verify": true}, {"name": "晶業越南料理", "cat": "food", "lat": 24.9552, "lon": 121.3475, "note": "", "verify": true}, {"name": "章記包子", "cat": "food", "lat": 24.9547, "lon": 121.3531, "note": "", "verify": true}, {"name": "喝茶天", "cat": "food", "lat": 24.95195, "lon": 121.34905, "note": "", "verify": true}, {"name": "厚道飲食店", "cat": "food", "lat": 24.951, "lon": 121.3476, "note": "", "verify": true}, {"name": "日利素食", "cat": "food", "lat": 24.9503, "lon": 121.3447, "note": "周一公休", "verify": true}, {"name": "7-ELEVEN", "cat": "conv", "lat": 24.95125, "lon": 121.34745, "note": "", "verify": true}, {"name": "全家", "cat": "conv", "lat": 24.9539, "lon": 121.3461, "note": "", "verify": true}, {"name": "穿越隧道", "cat": "tunnel", "lat": 24.9523, "lon": 121.3516, "note": "有行人專用道", "verify": true}, {"name": "鐵橋（拍火車／夕陽）", "cat": "sight", "lat": 24.9502, "lon": 121.3478, "note": "", "verify": true}];
+const DRAFT_POIS=[{"name": "老街陶館", "cat": "taoguan", "lat": 24.9522004, "lon": 121.3480395, "note": "仙道木雕坊在2樓", "mine": true, "wc": true}, {"name": "甕仔麵", "cat": "food", "lat": 24.9522004, "lon": 121.3480395, "note": "老街陶館2樓・周二公休", "rec": true, "hidden": true}, {"name": "鶯歌陶瓷博物館", "cat": "museum", "lat": 24.9492281, "lon": 121.3520952, "note": ""}, {"name": "新北市美術館", "cat": "art", "lat": 24.9525351, "lon": 121.3574905, "note": ""}, {"name": "阿婆壽司", "cat": "sushi", "lat": 24.954429, "lon": 121.35222, "note": "24小時營業"}, {"name": "鶯歌郵局", "cat": "post", "lat": 24.9537949, "lon": 121.3522682, "note": ""}, {"name": "星巴克", "cat": "cafe", "lat": 24.9521743, "lon": 121.3473163, "note": ""}, {"name": "鶯歌光點美學館", "cat": "sight", "lat": 24.9517707, "lon": 121.3486522, "note": "", "wc": true}, {"name": "三號公園", "cat": "park", "lat": 24.9526286, "lon": 121.3493209, "note": ""}, {"name": "古鐘樓公園", "cat": "park", "lat": 24.9518261, "lon": 121.3534415, "note": "很高的溜滑梯"}, {"name": "鶯歌國小", "cat": "school", "lat": 24.9516302, "lon": 121.3458361, "note": ""}, {"name": "八條壽司", "cat": "sushi", "lat": 24.9552, "lon": 121.3465, "note": "周一公休", "verify": true}, {"name": "晶業越南料理", "cat": "food", "lat": 24.9552, "lon": 121.3475, "note": "", "verify": true}, {"name": "章記包子", "cat": "food", "lat": 24.9547, "lon": 121.3531, "note": "", "verify": true}, {"name": "喝茶天", "cat": "food", "lat": 24.95195, "lon": 121.34905, "note": "", "verify": true}, {"name": "厚道飲食店", "cat": "food", "lat": 24.951, "lon": 121.3476, "note": "", "verify": true}, {"name": "日利素食", "cat": "food", "lat": 24.9503, "lon": 121.3447, "note": "周一公休", "verify": true}, {"name": "7-ELEVEN", "cat": "conv", "lat": 24.95125, "lon": 121.34745, "note": "", "verify": true}, {"name": "全家", "cat": "conv", "lat": 24.9539, "lon": 121.3461, "note": "", "verify": true}, {"name": "穿越隧道", "cat": "tunnel", "lat": 24.9523, "lon": 121.3516, "note": "有行人專用道", "verify": true}, {"name": "鐵橋（拍火車／夕陽）", "cat": "sight", "lat": 24.9502, "lon": 121.3478, "note": "", "verify": true}];
 const DEFAULT_ON=new Set(['toilet','conv','museum','art','school','park','sight','post','taoguan']);
 function catOf(t,name){
   const n=name||'';t=t||{};
@@ -1167,6 +1169,7 @@ function poiSVG(items,interactive){
     icons+=`<circle r="${r}" fill="${col}" stroke="#fff" stroke-width="${0.45*u}"/><g transform="scale(${(r*0.78/10).toFixed(4)})" fill="#fff" stroke="#fff" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>`;
     if(p.mine)icons+=`<g transform="translate(${r*0.8} ${-r*0.8}) scale(${(r*0.5/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
     else if(p.rec)icons+=`<g transform="translate(${r*0.8} ${-r*0.8})"><circle r="${r*0.42}" fill="#f2b632" stroke="#fff" stroke-width="${0.25*u}"/><text y="${r*0.16}" text-anchor="middle" font-size="${r*0.5}" font-weight="900" fill="#fff" font-family="${POI_FONT}">推</text></g>`;
+    if(p.wc&&p.cat!=='toilet'&&!p.station){const br=r*0.47;icons+=`<g transform="translate(${f1(r*0.78)} ${f1(r*0.78)})"><circle r="${br}" fill="${CATS.toilet.color}" stroke="#fff" stroke-width="${0.25*u}"/><g transform="scale(${(br*0.86/10).toFixed(4)})" fill="#fff">${GLYPH.person}</g></g>`}
     if(ia&&p.verify)icons+=`<circle r="${r*1.35}" fill="none" stroke="#ff9f1c" stroke-width="${2/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}"/>`;
     if(ia&&poiSel===p.id)icons+=`<circle r="${r*1.6}" fill="none" stroke="#ffd166" stroke-width="${2.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`;
     icons+='</g>';
@@ -1223,7 +1226,7 @@ function poolFrom(elements){
     else continue;
     const osm=e.type[0]+e.id;if(seen.has(osm))continue;seen.add(osm);
     const name=shortName(t,t.name);if(!name)continue;
-    pool.push({osm,name,full:t.name||'',cat,lat:+lat.toFixed(7),lon:+lon.toFixed(7)});
+    pool.push({osm,name,full:t.name||'',cat,lat:+lat.toFixed(7),lon:+lon.toFixed(7),wc:cat!=='toilet'&&t.toilets==='yes'});
   }
   return pool;
 }
@@ -1250,14 +1253,14 @@ function showImport(){
 function importPois(list){
   S.pois=S.pois||[];const have=new Set(S.pois.map(p=>p.name));let n=0;
   for(const x of list){if(!x||!x.name||x.lat==null||have.has(x.name))continue;have.add(x.name);
-    const p={id:newPid(),osm:x.osm,name:x.name,cat:CATS[x.cat]?x.cat:'other',note:x.note||'',lat:+x.lat,lon:+x.lon,dx:0,dy:0,lx:null,ly:null,mine:!!x.mine,rec:!!x.rec,hidden:!!x.hidden,verify:!!x.verify};
+    const p={id:newPid(),osm:x.osm,name:x.name,cat:CATS[x.cat]?x.cat:'other',note:x.note||'',lat:+x.lat,lon:+x.lon,dx:0,dy:0,lx:null,ly:null,mine:!!x.mine,rec:!!x.rec,hidden:!!x.hidden,verify:!!x.verify,wc:!!x.wc};
     if(p.mine)S.pois.forEach(o=>o.mine=false);S.pois.push(p);n++}
   return n;
 }
 function addFromPool(list){
   S.pois=S.pois||[];const have=new Set(S.pois.map(p=>p.osm).filter(Boolean));let n=0;
   for(const x of list){if(have.has(x.osm))continue;have.add(x.osm);
-    const p={id:newPid(),osm:x.osm,name:x.name,cat:x.cat,note:'',lat:x.lat,lon:x.lon,dx:0,dy:0,lx:null,ly:null,mine:false,rec:false,hidden:false};
+    const p={id:newPid(),osm:x.osm,name:x.name,cat:x.cat,note:'',lat:x.lat,lon:x.lon,dx:0,dy:0,lx:null,ly:null,mine:false,rec:false,hidden:false,wc:!!x.wc};
     if(x.cat==='taoguan')p.mine=true;S.pois.push(p);n++}
   return n;
 }
@@ -1283,12 +1286,12 @@ function renderPoiList(){
   const el=$('poiList');if(!el)return;const q=$('qPoi').value.trim();
   const ps=(S.pois||[]).filter(p=>!q||(p.name||'').includes(q));
   $('poiCount').textContent=`${(S.pois||[]).length} 個`;
-  el.innerHTML=ps.map(p=>{const c=CATS[p.cat]||CATS.other;return `<div class="rl${p.hidden?' off':''}${poiSel===p.id?' sel':''}" data-id="${p.id}"><span style="width:12px;height:12px;border-radius:50%;flex:none;background:${p.mine?'#c0392b':c.color}"></span><span class="nm">${p.verify?'⚠ ':''}${p.mine?'★ ':''}${esc(p.name||'(未命名)')}</span><span class="lv">${c.n}${p.note?'・'+esc(p.note):''}</span></div>`}).join('')||'<div class="rl stat">還沒有景點：下載景點資料後用分類或清單加入</div>';
+  el.innerHTML=ps.map(p=>{const c=CATS[p.cat]||CATS.other;return `<div class="rl${p.hidden?' off':''}${poiSel===p.id?' sel':''}" data-id="${p.id}"><span style="width:12px;height:12px;border-radius:50%;flex:none;background:${p.mine?'#c0392b':c.color}"></span><span class="nm">${p.verify?'⚠ ':''}${p.mine?'★ ':''}${esc(p.name||'(未命名)')}${p.wc&&p.cat!=='toilet'?' 🚻':''}</span><span class="lv">${c.n}${p.note?'・'+esc(p.note):''}</span></div>`}).join('')||'<div class="rl stat">還沒有景點：下載景點資料後用分類或清單加入</div>';
   showPoi();
 }
 function showPoi(){
   const p=poiById(poiSel),el=$('poiPanel');if(!p){el.style.display='none';return}
-  el.style.display='block';$('pName').value=p.name||'';$('pCat').value=p.cat;$('pNote').value=p.note||'';$('pMine').checked=!!p.mine;$('pRec').checked=!!p.rec;$('pHide').checked=!!p.hidden;$('pVerify').checked=!!p.verify;
+  el.style.display='block';$('pName').value=p.name||'';$('pCat').value=p.cat;$('pNote').value=p.note||'';$('pMine').checked=!!p.mine;$('pRec').checked=!!p.rec;$('pHide').checked=!!p.hidden;$('pVerify').checked=!!p.verify;$('pWc').checked=!!p.wc;$('pWc').disabled=p.cat==='toilet';
 }
 function selectPoi(id){poiSel=id;renderPoiList();refresh()}
 function initPoiUI(){
@@ -1302,10 +1305,10 @@ function initPoiUI(){
   const upd=(k,v)=>{const p=poiById(poiSel);if(!p)return;p[k]=v;if(k==='mine'&&v)(S.pois||[]).forEach(o=>{if(o!==p)o.mine=false});commit();renderPoiList();refresh()};
   $('pName').oninput=()=>{const p=poiById(poiSel);if(p){p.name=$('pName').value;refresh()}};$('pName').onchange=()=>{commit();renderPoiList()};
   $('pNote').oninput=()=>{const p=poiById(poiSel);if(p){p.note=$('pNote').value;refresh()}};$('pNote').onchange=()=>{commit();renderPoiList()};
-  $('pCat').onchange=()=>upd('cat',$('pCat').value);
-  $('pMine').onchange=()=>upd('mine',$('pMine').checked);$('pRec').onchange=()=>upd('rec',$('pRec').checked);$('pHide').onchange=()=>upd('hidden',$('pHide').checked);$('pVerify').onchange=()=>upd('verify',$('pVerify').checked);
+  $('pCat').onchange=()=>{upd('cat',$('pCat').value);showPoi()};
+  $('pMine').onchange=()=>upd('mine',$('pMine').checked);$('pRec').onchange=()=>upd('rec',$('pRec').checked);$('pHide').onchange=()=>upd('hidden',$('pHide').checked);$('pVerify').onchange=()=>upd('verify',$('pVerify').checked);$('pWc').onchange=()=>upd('wc',$('pWc').checked);
   $('bDraftPois').onclick=()=>{const n=importPois(DRAFT_POIS);commit();refreshAll();const v=(S.pois||[]).filter(p=>p.verify).length;msg(`已載入 ${n} 個草稿店家${v?`，其中 ${v} 個位置待確認（清單標 ⚠）`:''}`)};
-  $('bPoisOut').onclick=()=>{if(!(S.pois||[]).length){msg('目前沒有景點',true);return}const o={app:'mapmaker-pois',ver:APP.ver,pois:S.pois.map(p=>({name:p.name,cat:p.cat,lat:p.lat,lon:p.lon,note:p.note||'',mine:!!p.mine,rec:!!p.rec,hidden:!!p.hidden,verify:!!p.verify,osm:p.osm||undefined}))};download(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),`mapmaker_pois_${stamp()}.json`);msg('景點清單已匯出')};
+  $('bPoisOut').onclick=()=>{if(!(S.pois||[]).length){msg('目前沒有景點',true);return}const o={app:'mapmaker-pois',ver:APP.ver,pois:S.pois.map(p=>({name:p.name,cat:p.cat,lat:p.lat,lon:p.lon,note:p.note||'',mine:!!p.mine,rec:!!p.rec,hidden:!!p.hidden,verify:!!p.verify,wc:!!p.wc,osm:p.osm||undefined}))};download(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),`mapmaker_pois_${stamp()}.json`);msg('景點清單已匯出')};
   $('bPoisIn').onclick=()=>$('fPois').click();
   $('fPois').onchange=async()=>{const f=$('fPois').files[0];if(!f)return;$('fPois').value='';try{const o=JSON.parse(await f.text());if(o.app!=='mapmaker-pois'||!Array.isArray(o.pois))throw new Error('不是景點清單檔');const n=importPois(o.pois);commit();refreshAll();msg(`已匯入 ${n} 個景點（同名的已略過）`)}catch(e){msg('匯入失敗：'+e.message,true)}};
   $('pReset').onclick=()=>{const p=poiById(poiSel);if(!p)return;p.dx=p.dy=0;p.lx=p.ly=null;commit();refresh()};
