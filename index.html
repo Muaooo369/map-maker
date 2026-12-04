@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.13.5</title>
+<title>地圖製作 v2.14</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.13.5</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.14</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -338,7 +338,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <div class="row"><label>文字倍率</label><input type="range" id="pFsz" min="0.6" max="2" step="0.05"><span class="val" id="pFszV"></span><button id="pStyleReset">樣式回預設</button></div>
     <div class="row"><label><input type="checkbox" id="pGlow"> 底光（淡黃光暈）</label><input type="range" id="pGlowS" min="0.6" max="1.8" step="0.05" style="width:80px"><span class="val" id="pGlowSV"></span></div>
     <div class="row"><label><input type="checkbox" id="pTag"> 紅底名牌</label><input type="color" id="pTagColor" title="名牌顏色"></div>
-    <div class="row"><label><input type="checkbox" id="pWc"> 有洗手間</label><span class="stat">圖示右下角加藍色小角標（開放大家使用的才勾）</span></div>
+    <div class="row"><label><input type="checkbox" id="pWc"> 有洗手間</label><label><input type="checkbox" id="pAtm"> 有 ATM</label><span class="stat">圖示右下角加藍色小角標（開放大家使用的才勾）</span></div>
     <div class="row"><label>文字位置</label><button data-side="r">右</button><button data-side="l">左</button><button data-side="t">上</button><button data-side="b">下</button></div>
     <div class="row"><button id="pLocate">在地圖上找</button><button id="pReset">還原位置</button><button id="pDel" style="color:var(--danger)">刪除</button></div>
   </div>
@@ -397,7 +397,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.13.5',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.14',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1371,6 +1371,7 @@ function placePois(c,fin,fish){
 }
 function txtW(s,size){let w=0;for(const ch of String(s||''))w+=/[\u0000-ɏ]/.test(ch)?(/[A-Z0-9MW]/.test(ch)?0.64:0.55):/[\u2000-\u206F]/.test(ch)?0.5:1.0;return w*size}
 const SIDES=['r','l','b','t','tr','br','tl','bl'];
+function atmPill(cx,cy,h,u){const w=h*2.3;return `<g transform="translate(${f1(cx)} ${f1(cy)})"><rect x="${f1(-w/2)}" y="${f1(-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h/2)}" fill="#2e7d4f" stroke="#fff" stroke-width="${f1(0.3*u)}"/><text y="${f1(h*0.24)}" text-anchor="middle" font-size="${f1(h*0.66)}" font-weight="900" fill="#fff" font-family="${POI_FONT}">ATM</text></g>`}
 function poiGeom(p,pos,side){
   const u=upm(),st=S.poiStyle,cat=CATS[p.cat]||CATS.other;const big=(cat.size||1)*(p.isz||1)*(p.mine?1.25:1)*(p.station?((S.stationStyle||{}).size||1.25):1);const r=p.illu&&ILLU[p.illu]?(p.illuSize||14)/2*0.82*u:st.icon/2*big*u;
   const fs=st.font*u*(p.fsz||1)*(p.mine?1.25:1);const gap=0.9*u;const x=pos[0],y=pos[1];
@@ -1406,6 +1407,7 @@ function poiSVG(items,interactive){
       icons+=`<g transform="${p.illuFlip?'scale(-1 1) ':''}translate(${f1(-S2/2)} ${f1(-S2/2)}) scale(${sc.toFixed(4)})" stroke-linejoin="round">${ILLU[p.illu]}</g>`;
       if(p.illuBadge!==false){icons+=`<g transform="translate(${f1(S2*0.42)} ${f1(S2*0.38)})"><circle r="${f1(br)}" fill="${col}" stroke="#fff" stroke-width="${f1(0.35*u)}"/><g transform="scale(${(br*0.78/10).toFixed(4)})" fill="#fff" stroke="#fff" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></g>`}
       if(p.wc&&p.cat!=='toilet'){icons+=`<g transform="translate(${f1(p.illuBadge!==false?S2*0.42-br-0.3*u-bw:S2*0.42+br-bw)} ${f1(S2*0.38+br-bw)})"><circle r="${f1(bw)}" fill="${CATS.toilet.color}" stroke="#fff" stroke-width="${f1(0.35*u)}"/><g transform="scale(${(bw*0.86/10).toFixed(4)})" fill="#fff">${GLYPH.person}</g></g>`}
+      if(p.atm){const h=bw*1.4,pw=h*2.3;const wcx=p.illuBadge!==false?S2*0.42-br-0.3*u-bw:S2*0.42+br-bw;const cy=S2*0.38+br-h/2;const cx=(p.wc&&p.cat!=='toilet')?wcx-bw-0.4*u-pw/2:wcx+bw-pw/2;icons+=atmPill(cx,cy,h,u)}
       if(p.mine&&st.mineStar)icons+=`<g transform="translate(${f1(S2*0.42)} ${f1(-S2*0.42)}) scale(${(br/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
       if(ia&&poiSel===p.id)icons+=`<rect x="${f1(-S2/2-1*u)}" y="${f1(-S2/2-1*u)}" width="${f1(S2+2*u)}" height="${f1(S2+2*u)}" rx="${f1(2*u)}" fill="none" stroke="#ffd166" stroke-width="${2.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`;
       if(ia&&p.verify)icons+=`<rect x="${f1(-S2/2)}" y="${f1(-S2/2)}" width="${f1(S2)}" height="${f1(S2)}" fill="none" stroke="#ff9f1c" stroke-width="${2/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}"/>`;
@@ -1415,6 +1417,8 @@ function poiSVG(items,interactive){
     if(p.mine&&st.mineStar)icons+=`<g transform="translate(${r*0.8} ${-r*0.8}) scale(${(r*0.5/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
     else if(p.rec&&!p.mine)icons+=`<g transform="translate(${r*0.8} ${-r*0.8})"><circle r="${r*0.42}" fill="#f2b632" stroke="#fff" stroke-width="${0.25*u}"/><text y="${r*0.16}" text-anchor="middle" font-size="${r*0.5}" font-weight="900" fill="#fff" font-family="${POI_FONT}">推</text></g>`;
     if(p.wc&&p.cat!=='toilet'&&!p.station){const side=st.wcMode==='side';const wk=side?Math.max(0.6,st.wcSize||0.65):(st.wcSize||0.65),br=r*wk;const sd=(p.side||'r')==='l'||(p.lx!=null&&p.lx<0)?1:-1;const bxx=side?sd*(r+br+0.3*u):r*(0.95-0.35*wk),byy=side?0:r*(0.95-0.35*wk);icons+=`<g transform="translate(${f1(bxx)} ${f1(byy)})"><circle r="${br}" fill="${CATS.toilet.color}" stroke="#fff" stroke-width="${0.25*u}"/><g transform="scale(${(br*0.86/10).toFixed(4)})" fill="#fff">${GLYPH.person}</g></g>`}
+    if(p.atm&&!p.station){const side=st.wcMode==='side';const wk=side?Math.max(0.6,st.wcSize||0.65):(st.wcSize||0.65),br=r*wk,h=br*1.5,pw=h*2.3;const hasWc=p.wc&&p.cat!=='toilet';const sd=(p.side||'r')==='l'||(p.lx!=null&&p.lx<0)?1:-1;
+      let cx,cy;if(side){cx=sd*(r+(hasWc?br*2+0.6*u:0.3*u)+pw/2);cy=0}else{cx=-r*(0.95-0.35*wk)-(pw/2-br)*0.6;cy=r*(0.95-0.35*wk)}icons+=atmPill(cx,cy,h,u)}
     if(ia&&p.verify)icons+=`<circle r="${r*1.35}" fill="none" stroke="#ff9f1c" stroke-width="${2/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}"/>`;
     if(ia&&poiSel===p.id)icons+=`<circle r="${r*1.6}" fill="none" stroke="#ffd166" stroke-width="${2.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`;
     icons+='</g>';}
@@ -1534,7 +1538,7 @@ function showImport(){
 function importPois(list){
   S.pois=S.pois||[];const have=new Set(S.pois.map(p=>p.name));let n=0;
   for(const x of list){if(!x||!x.name||x.lat==null||have.has(x.name))continue;have.add(x.name);
-    const p={id:newPid(),osm:x.osm,name:x.name,cat:CATS[x.cat]?x.cat:'other',note:x.note||'',lat:+x.lat,lon:+x.lon,dx:0,dy:0,lx:null,ly:null,mine:!!x.mine,rec:!!x.rec,hidden:!!x.hidden,verify:!!x.verify,wc:!!x.wc};['glyph','color','isz','fsz','illu','illuSize','illuBadge','illuFlip','illuWc','glow','glowS','tag','tagColor'].forEach(k=>{if(x[k]!=null)p[k]=x[k]});
+    const p={id:newPid(),osm:x.osm,name:x.name,cat:CATS[x.cat]?x.cat:'other',note:x.note||'',lat:+x.lat,lon:+x.lon,dx:0,dy:0,lx:null,ly:null,mine:!!x.mine,rec:!!x.rec,hidden:!!x.hidden,verify:!!x.verify,wc:!!x.wc,atm:!!x.atm};['glyph','color','isz','fsz','illu','illuSize','illuBadge','illuFlip','illuWc','glow','glowS','tag','tagColor'].forEach(k=>{if(x[k]!=null)p[k]=x[k]});
     if(p.mine)S.pois.forEach(o=>o.mine=false);S.pois.push(p);n++}
   return n;
 }
@@ -1574,7 +1578,7 @@ function showPoi(){
   const p=poiById(poiSel),el=$('poiPanel');$('stPanel').style.display='none';
   if(p&&p.station){el.style.display='none';$('stPanel').style.display='block';$('stTitle').textContent='車站：'+(p.osmT.name||'')+(p.osmT.ref?'（'+p.osmT.ref+'）':'');$('stZh').value=p.cfg.zh||'';$('stEn').value=p.cfg.en||'';renderStList();return}
   renderStList();if(!p){el.style.display='none';return}
-  el.style.display='block';$('pName').value=p.name||'';$('pCat').value=p.cat;$('pNote').value=p.note||'';$('pMine').checked=!!p.mine;$('pRec').checked=!!p.rec;$('pHide').checked=!!p.hidden;$('pVerify').checked=!!p.verify;$('pWc').checked=!!p.wc;$('pGlyph').value=p.glyph||'';$('pIllu').value=p.illu||'';$('pIlluBadge').checked=p.illuBadge!==false;$('pIlluSize').value=p.illuSize||14;$('pIlluSizeV').textContent=(p.illuSize||14)+' mm';$('pIlluFlip').checked=!!p.illuFlip;$('pGlow').checked=!!p.glow;$('pGlowS').value=p.glowS||1;$('pGlowSV').textContent='×'+(+(p.glowS||1)).toFixed(2);$('pTag').checked=!!p.tag;$('pTagColor').value=p.tagColor||'#a8301f';$('pIlluWc').value=p.illuWc||1;$('pIlluWcV').textContent='×'+(+(p.illuWc||1)).toFixed(2);$('pIlluWc').disabled=!p.wc||!p.illu;$('pColOn').checked=!!p.color;$('pColor').value=p.color||(CATS[p.cat]||CATS.other).color;$('pIsz').value=p.isz||1;$('pIszV').textContent='×'+(+(p.isz||1)).toFixed(2);$('pFsz').value=p.fsz||1;$('pFszV').textContent='×'+(+(p.fsz||1)).toFixed(2);$('pWc').disabled=p.cat==='toilet';
+  el.style.display='block';$('pName').value=p.name||'';$('pCat').value=p.cat;$('pNote').value=p.note||'';$('pMine').checked=!!p.mine;$('pRec').checked=!!p.rec;$('pHide').checked=!!p.hidden;$('pVerify').checked=!!p.verify;$('pWc').checked=!!p.wc;$('pAtm').checked=!!p.atm;$('pGlyph').value=p.glyph||'';$('pIllu').value=p.illu||'';$('pIlluBadge').checked=p.illuBadge!==false;$('pIlluSize').value=p.illuSize||14;$('pIlluSizeV').textContent=(p.illuSize||14)+' mm';$('pIlluFlip').checked=!!p.illuFlip;$('pGlow').checked=!!p.glow;$('pGlowS').value=p.glowS||1;$('pGlowSV').textContent='×'+(+(p.glowS||1)).toFixed(2);$('pTag').checked=!!p.tag;$('pTagColor').value=p.tagColor||'#a8301f';$('pIlluWc').value=p.illuWc||1;$('pIlluWcV').textContent='×'+(+(p.illuWc||1)).toFixed(2);$('pIlluWc').disabled=!p.wc||!p.illu;$('pColOn').checked=!!p.color;$('pColor').value=p.color||(CATS[p.cat]||CATS.other).color;$('pIsz').value=p.isz||1;$('pIszV').textContent='×'+(+(p.isz||1)).toFixed(2);$('pFsz').value=p.fsz||1;$('pFszV').textContent='×'+(+(p.fsz||1)).toFixed(2);$('pWc').disabled=p.cat==='toilet';
 }
 function selectPoi(id,fromMap){poiSel=id;renderPoiList();refresh();if(fromMap){const p=poiById(id);reveal(p&&p.station?'stPanel':'poiPanel')}}
 function renderStList(){const el=$('stList');if(!el)return;const ts=(S.osm&&S.osm.stations)||[];
@@ -1612,9 +1616,10 @@ function initPoiUI(){
   $('pName').oninput=()=>{const p=poiById(poiSel);if(p){p.name=$('pName').value;refresh()}};$('pName').onchange=()=>{commit();renderPoiList()};
   $('pNote').oninput=()=>{const p=poiById(poiSel);if(p){p.note=$('pNote').value;refresh()}};$('pNote').onchange=()=>{commit();renderPoiList()};
   $('pCat').onchange=()=>{upd('cat',$('pCat').value);showPoi()};
-  $('pMine').onchange=()=>upd('mine',$('pMine').checked);$('pRec').onchange=()=>upd('rec',$('pRec').checked);$('pHide').onchange=()=>upd('hidden',$('pHide').checked);$('pVerify').onchange=()=>upd('verify',$('pVerify').checked);$('pWc').onchange=()=>upd('wc',$('pWc').checked);
+  $('pMine').onchange=()=>upd('mine',$('pMine').checked);$('pRec').onchange=()=>upd('rec',$('pRec').checked);$('pHide').onchange=()=>upd('hidden',$('pHide').checked);$('pVerify').onchange=()=>upd('verify',$('pVerify').checked);$('pAtm').onchange=()=>{const p=poiById(poiSel);if(p&&!p.station){if($('pAtm').checked)p.atm=true;else delete p.atm;commit();refresh();renderPoiList()}};
+  $('pWc').onchange=()=>upd('wc',$('pWc').checked);
   $('bDraftPois').onclick=()=>{const n=importPois(DRAFT_POIS);commit();refreshAll();const v=(S.pois||[]).filter(p=>p.verify).length;msg(`已載入 ${n} 個草稿店家${v?`，其中 ${v} 個位置待確認（清單標 ⚠）`:''}`)};
-  $('bPoisOut').onclick=()=>{if(!(S.pois||[]).length){msg('目前沒有景點',true);return}const o={app:'mapmaker-pois',ver:APP.ver,pois:S.pois.map(p=>({name:p.name,cat:p.cat,lat:p.lat,lon:p.lon,note:p.note||'',mine:!!p.mine,rec:!!p.rec,hidden:!!p.hidden,verify:!!p.verify,wc:!!p.wc,glyph:p.glyph,color:p.color,isz:p.isz,fsz:p.fsz,illu:p.illu,illuSize:p.illuSize,illuBadge:p.illuBadge,illuFlip:p.illuFlip,illuWc:p.illuWc,glow:p.glow,glowS:p.glowS,tag:p.tag,tagColor:p.tagColor,osm:p.osm||undefined}))};saveOut(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),outName('pois','json'),'景點清單已匯出');msg('景點清單已匯出')};
+  $('bPoisOut').onclick=()=>{if(!(S.pois||[]).length){msg('目前沒有景點',true);return}const o={app:'mapmaker-pois',ver:APP.ver,pois:S.pois.map(p=>({name:p.name,cat:p.cat,lat:p.lat,lon:p.lon,note:p.note||'',mine:!!p.mine,rec:!!p.rec,hidden:!!p.hidden,verify:!!p.verify,wc:!!p.wc,atm:!!p.atm,glyph:p.glyph,color:p.color,isz:p.isz,fsz:p.fsz,illu:p.illu,illuSize:p.illuSize,illuBadge:p.illuBadge,illuFlip:p.illuFlip,illuWc:p.illuWc,glow:p.glow,glowS:p.glowS,tag:p.tag,tagColor:p.tagColor,osm:p.osm||undefined}))};saveOut(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),outName('pois','json'),'景點清單已匯出');msg('景點清單已匯出')};
   $('bPoisIn').onclick=()=>$('fPois').click();
   $('fPois').onchange=async()=>{const f=$('fPois').files[0];if(!f)return;$('fPois').value='';try{const o=JSON.parse(await f.text());if(o.app!=='mapmaker-pois'||!Array.isArray(o.pois))throw new Error('不是景點清單檔');const n=importPois(o.pois);commit();refreshAll();msg(`已匯入 ${n} 個景點（同名的已略過）`)}catch(e){msg('匯入失敗：'+e.message,true)}};
   $('stList').onclick=e=>{const r=e.target.closest('.rl');if(r&&r.dataset.id){selectPoi(r.dataset.id);if(mode!=='poi')setMode('poi')}};
