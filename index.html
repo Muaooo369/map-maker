@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.11.1</title>
+<title>地圖製作 v2.11.2</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.11.1</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.11.2</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -385,7 +385,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.11.1',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.11.2',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1612,7 +1612,7 @@ function infoSVG(P,interactive){const I=INF();if(!I.on)return '';if(I.x==null)Ob
   const capLines=Math.max(1,...qrs.map(q=>String(q.cap||'').split('\n').length));
   let qs=Math.min(I.qs||22,bh-pad*2-capLines*capFs*1.3-1);const qg=4;const colW=qrs.map(q=>Math.max(qs,...String(q.cap||'').split('\n').map((l,k)=>txtW(l,capFs)*(k===0?1.06:1)+1)));const qW=qrs.length?colW.reduce((a,b)=>a+b,0)+(qrs.length-1)*qg:0;
   const lab=[I.addr&&'地址｜'+I.addr,I.phone&&'電話｜'+I.phone,I.hours&&'營業｜'+I.hours].filter(x=>x&&String(x).trim());
-  const needT=Math.max(txtW(I.name||'',fs*1.55),...lab.map(t=>txtW(t,fs)),20)+1;const maxT=Math.max(20,bw-pad*2-(qW?qW+5:0));
+  const needT=Math.max(txtW(I.name||'',fs*1.55),...lab.map(t=>txtW(t,fs)+fs*0.6),20)+fs*0.6+1;const maxT=Math.max(20,bw-pad*2-(qW?qW+5:0));
   const twFit=I.qrAlign==='right'?maxT:Math.min(maxT,needT);
   const qx0=I.qrAlign==='right'?bx+bw-pad-qW:bx+pad+1+twFit+5,qy=by+pad;
   let qcx=qx0;qrs.forEach((q,i)=>{const cw=colW[i];const x=qcx+(cw-qs)/2;qcx+=cw+qg;h+=qrSVG(X,Y,u,x,qy,qs,q.url);
