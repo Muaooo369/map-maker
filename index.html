@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v1.1</title>
+<title>地圖製作 v1.2</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -60,7 +60,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.1</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v1.2</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -89,6 +89,8 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">先用滑桿決定大概要顯示到哪一級，再用工具列的「點選道路」逐條保留或刪除。<br>點一下＝整條同名道路；按住 <kbd>Alt</kbd> 點＝只切換那一小段。</div>
   <div class="row"><input type="text" id="qRoad" placeholder="篩選路名" style="flex:1"><button id="bRoadReset" title="清除所有手動挑選">全部重設</button></div>
   <div id="roadList"></div>
+  <div class="row"><button id="bRoadsOut" style="flex:1">匯出挑選設定</button><button id="bRoadsIn" style="flex:1">匯入挑選設定</button><input type="file" id="fRoads" accept=".json" hidden></div>
+  <div class="hint">挑選設定只記錄路名的保留／刪除與寬度，檔案很小，可以套用到新範圍或新地圖。</div>
   <div class="stat" id="roadStat"></div>
   <div id="selPanel">
     <div style="font-weight:700" id="selName"></div>
@@ -172,7 +174,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'1.1',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'1.2',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -738,6 +740,20 @@ $('roadList').addEventListener('change',e=>{const row=e.target.closest('.rl');if
   commit();refresh();renderRoadList();updStats();showSel()});
 $('roadList').addEventListener('click',e=>{if(e.target.classList.contains('nm')){flash(e.target.closest('.rl').dataset.k)}});
 $('qRoad').oninput=renderRoadList;
+$('bRoadsOut').onclick=()=>{const o={app:'mapmaker-roads',ver:APP.ver,savedAt:new Date().toISOString(),maxLevel:S.maxLevel,groupState:S.groupState,groupWidth:S.groupWidth,wayState:S.wayState};
+  const n=Object.keys(S.groupState).length+Object.keys(S.groupWidth).length;if(!n&&!Object.keys(S.wayState).length){msg('目前沒有手動挑選的道路',true);return}
+  download(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),`mapmaker_roads_${stamp()}.json`);msg('挑選設定已匯出')};
+$('bRoadsIn').onclick=()=>$('fRoads').click();
+$('fRoads').onchange=async()=>{const f=$('fRoads').files[0];if(!f)return;$('fRoads').value='';
+  try{const o=JSON.parse(await f.text());if(o.app!=='mapmaker-roads')throw new Error('不是道路挑選設定檔');
+    const mode=confirm('要「合併」到目前的設定嗎？\n按「確定」＝合併（匯入的設定優先）\n按「取消」＝完全取代目前的設定')?'merge':'replace';
+    if(mode==='replace'){S.groupState={};S.groupWidth={};S.wayState={}}
+    Object.assign(S.groupState,o.groupState||{});Object.assign(S.groupWidth,o.groupWidth||{});Object.assign(S.wayState,o.wayState||{});
+    if(o.maxLevel)S.maxLevel=o.maxLevel;
+    commit();syncUI();refreshAll();
+    let hit=0,miss=0;if(F)for(const k of Object.keys(o.groupState||{})){if(F.groups[k])hit++;else miss++}
+    msg(`已匯入挑選設定：${hit} 條路套用成功${miss?`，${miss} 條在目前範圍找不到（會保留，換範圍時可能用得到）`:''}`)}
+  catch(e){msg('匯入失敗：'+e.message,true)}};
 $('bRoadReset').onclick=()=>{if(!confirm('清除所有手動的保留／刪除與寬度設定？'))return;S.groupState={};S.wayState={};S.groupWidth={};commit();refreshAll()};
 $('sKeep').onclick=()=>{setGroup(selKey,'keep');commit();refreshAll();showSel()};
 $('sHide').onclick=()=>{setGroup(selKey,'hide');commit();refreshAll();showSel()};
