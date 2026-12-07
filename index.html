@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.24</title>
+<title>地圖製作 v2.25</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -93,7 +93,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.24</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.25</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -321,7 +321,14 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <details id="d9"><summary>5. 版面與平面圖</summary><div class="sec">
   <div class="row"><label><input type="checkbox" id="lpOn"> 顯示資訊區</label><select id="lpSide"><option value="left">左側</option><option value="right">右側</option><option value="bottom">下方</option></select><input type="color" id="lpColor" title="資訊區底色"></div>
   <div class="row"><label id="lpWLabel">資訊區寬 mm</label><input type="range" id="lpW" min="30" max="120" step="1"><span class="val" id="lpWV"></span></div>
-  <div class="hint">資訊區底色會延伸到出血邊。工具列「🗂 版面」可以拖曳平面圖說明框、拖曳右下角圓點縮放。</div>
+  <div class="hint">資訊區底色會延伸到出血邊。</div>
+  <div id="cellBox" style="border:1px solid var(--acc);border-radius:8px;padding:8px;margin:6px 0">
+    <div style="font-weight:700;margin-bottom:4px">資訊區的格子（1～4 格）</div>
+    <div class="hint" style="margin-top:0">由左到右排列（資訊區在左右兩側時由上到下）；寬度依比例自動分配。同一種內容可以放好幾格。</div>
+    <div id="cellList"></div>
+    <div class="row"><button data-add="plan">＋平面圖</button><button data-add="text">＋文字</button><button data-add="photo">＋照片</button><button data-add="qr">＋QR 碼</button><button id="bCellEven">平均分配</button></div>
+    <input type="file" id="cellPhotoFile" accept="image/*" hidden>
+  </div>
   <div id="ttlBox" style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0">
     <div class="row"><label><input type="checkbox" id="ttOn"> 標題</label><input type="text" id="ttText" style="flex:1"><input type="color" id="ttColor"></div>
     <div class="row"><label>副標</label><input type="text" id="ttSub" style="flex:1" placeholder="可留空"><label><input type="checkbox" id="ttBg"> 底色</label></div>
@@ -341,7 +348,8 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <div class="hint">捷運或鐵路穿出地圖邊緣的地方會自動放方向牌。站數依站序自動計算（從離「我的店」最近的捷運站起算）；搭乘時間填了才會顯示。「🗂 版面」模式可以拖曳，雙擊放回。</div>
     <div id="ogList"></div>
   </div>
-  <div class="row"><label><input type="checkbox" id="coOn"> 二樓平面圖說明框</label><button id="bCoReset">放回資訊區</button></div>
+  <div class="subh">平面圖格的內容</div>
+  <div class="row" style="display:none"><label><input type="checkbox" id="coOn"> 二樓平面圖說明框</label><button id="bCoReset">放回資訊區</button></div>
   <div class="row"><label>標題</label><input type="text" id="coTitle" style="flex:1"></div>
   <div class="row"><label>我的店</label><textarea id="coShop" rows="2" style="flex:1;min-height:34px"></textarea></div>
   <div class="row"><label>標題字級</label><input type="range" id="coTfs" min="0.6" max="1.8" step="0.05"><span class="val" id="coTfsV"></span></div>
@@ -365,16 +373,17 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>彎曲程度</label><input type="range" id="coBend" min="-0.8" max="0.8" step="0.05"><span class="val" id="coBendV"></span></div>
   <div class="row"><label><input type="checkbox" id="coArrow"> 弧線末端加箭頭</label><label><input type="checkbox" id="coToShop"> 引線直接接到平面圖裡的店</label></div>
   <div class="hint">引線會連到勾選「我的店」的景點（老街陶館）。彎曲程度往負值是反方向彎。</div>
-  <div class="row" style="margin-top:8px"><label><input type="checkbox" id="infOn"> 店家資訊＋QR Code 框</label><button id="bInfReset">放回預設位置</button></div>
+  <div class="subh">店家資料（給勾選「使用店家資料」的文字格）</div>
+  <div class="row" style="display:none"><label><input type="checkbox" id="infOn"> 店家資訊＋QR Code 框</label><button id="bInfReset">放回預設位置</button></div>
   <div class="row"><label>店名</label><input type="text" id="infName" style="flex:1"></div>
   <div class="row"><label>地址</label><input type="text" id="infAddr" style="flex:1"></div>
   <div class="row"><label>電話</label><input type="text" id="infPhone" style="flex:1" placeholder="例：02-2678-xxxx"></div>
   <div class="row"><label>營業時間</label><input type="text" id="infHours" style="flex:1"></div>
   <div class="row"><label>介紹</label><textarea id="infIntro" rows="3" style="flex:1;min-height:54px" placeholder="幾句話的店家介紹，可按 Enter 換行"></textarea></div>
-  <div class="row"><label>QR 1 網址</label><input type="text" id="infQ0Url" style="flex:1" placeholder="Google 地圖分享連結"></div>
-  <div class="row"><label>QR 1 說明</label><textarea id="infQ0Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
-  <div class="row"><label>QR 2 網址</label><input type="text" id="infQ1Url" style="flex:1" placeholder="官方 LINE 加好友連結"></div>
-  <div class="row"><label>QR 2 說明</label><textarea id="infQ1Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
+  <div class="row" style="display:none"><label>QR 1 網址</label><input type="text" id="infQ0Url" style="flex:1" placeholder="Google 地圖分享連結"></div>
+  <div class="row" style="display:none"><label>QR 1 說明</label><textarea id="infQ0Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
+  <div class="row" style="display:none"><label>QR 2 網址</label><input type="text" id="infQ1Url" style="flex:1" placeholder="官方 LINE 加好友連結"></div>
+  <div class="row" style="display:none"><label>QR 2 說明</label><textarea id="infQ1Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
   <div class="row"><label>文字 mm</label><input type="range" id="infFs" min="2.6" max="5" step="0.1"><span class="val" id="infFsV"></span></div>
   <div class="row"><label>QR 位置</label><select id="infQrAlign"><option value="left">緊接在文字右邊（右側留空）</option><option value="right">靠框的右邊</option></select></div>
   <div class="row"><label>QR 大小</label><input type="range" id="infQs" min="18" max="32" step="1"><span class="val" id="infQsV"></span></div>
@@ -462,7 +471,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.24',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.25',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -1577,7 +1586,7 @@ function saveProjectAs(){const def=S.projName||('鶯歌地圖_'+ymd());const n=c
 // ---------- init ----------
 function initView(){const R=svg.getBoundingClientRect();view.s=0.6;view.tx=R.width/2;view.ty=R.height/2;applyView();refresh();renderTiles()}
 async function init(){
-  initPoiUI();initLblUI();initLayoutUI();initInfoUI();initLangUI();syncUI();setMode('view');initView();lastSnap=snap();updUndo();
+  initPoiUI();initLblUI();initLayoutUI();initCellsUI();initInfoUI();initLangUI();syncUI();setMode('view');initView();lastSnap=snap();updUndo();
   try{const raw=await idbGet('autosave');if(raw){const o=JSON.parse(raw);if(o&&o.app==='mapmaker'&&(o.osm||o.bbox)){loadProject(o);const t=o.savedAt?new Date(o.savedAt).toLocaleString('zh-TW'):'';const bn=$('banner');bn.innerHTML=`已自動載入上次的進度（${t}）　<button id="bnOk">好</button>`;bn.style.display='block';$('bnOk').onclick=()=>bn.style.display='none';setTimeout(()=>bn.style.display='none',8000)}}}catch(e){console.warn(e)}
   updStats();
   if(!S.osm)msg('第一步：按「使用預設範圍」或「框選範圍」，再按「下載地圖資料」');
@@ -2069,7 +2078,8 @@ function trItems(){const out=[];const add=(key,zh,grp,base)=>{if(zh!=null&&Strin
   for(const st of (S.osm&&S.osm.stations)||[]){const c=stationCfgOf(st),si=stationInfo(st);add('st:'+st.id,(c.zh!=null&&c.zh!=='')?c.zh:si.label,'other')}
   for(const z of S.zones||[])if(z.on!==false&&z.lbl!==false)add('zone:'+z.id,z.name,'other');
   const c=L().callout;if(c&&c.on)for(const [f,d] of CO_TR_FIELDS)add('co:'+f,coVal(c,f,d),'other');
-  const I=L().info;if(I&&I.on){for(const [f,d] of INF_TR_FIELDS)add('inf:'+f,coVal(I,f,d),'other');(I.qr||[]).forEach((q,i)=>add('inf:qr'+i,q&&q.cap,'other'))}
+  const I=L().info;const cellsOn=!!(panelRect()&&L().cells);if(I&&(cellsOn?(L().cells||[]).some(x=>x.type==='text'&&x.shop):I.on)){for(const [f,d] of INF_TR_FIELDS)add('inf:'+f,coVal(I,f,d),'other');if(!cellsOn)(I.qr||[]).forEach((q,i)=>add('inf:qr'+i,q&&q.cap,'other'))}
+  if(cellsOn)for(const ce of L().cells){if(ce.type==='text'&&!ce.shop){add('cell:'+ce.id+':title',ce.title,'other');add('cell:'+ce.id+':body',ce.body,'other')}if(ce.type==='qr')(ce.qr||[]).forEach((q,i)=>add('cell:'+ce.id+':qr'+i,q&&q.cap,'other'));if(ce.type==='photo')add('cell:'+ce.id+':cap',ce.cap,'other')}
   const G=S.outGuides;if(G&&G.on){(G.items||[]).forEach((it,i)=>{if(!it.on)return;add('og:'+i+':name',it.name,'other');if(it.l2!=null)add('og:'+i+':l2',it.l2,'other')});add('og:auto','捷運 {n} 站','other')}
   for(const a of S.arrows||[]){add('ar:'+a.id+':t',a.text,'other');add('ar:'+a.id+':t2',a.text2,'other')}
   const cr=L().credit;if(cr&&cr.on)add('credit',cr.text,'other');
@@ -2089,6 +2099,7 @@ function withLang(fn){const Lg=curLang();if(Lg==='zh')return fn();trMissing=new 
     const cr=L().credit;if(cr)set(cr,'text',TR('credit',cr.text));
     const c=L().callout;if(c)for(const [f,d] of CO_TR_FIELDS){const v=coVal(c,f,d);if(v!=null&&v!=='')set(c,f,TR('co:'+f,v))}
     const I=L().info;if(I){for(const [f,d] of INF_TR_FIELDS){const v=coVal(I,f,d);if(v!=null&&v!=='')set(I,f,TR('inf:'+f,v))}(I.qr||[]).forEach((q,i)=>{if(q&&q.cap)set(q,'cap',TR('inf:qr'+i,q.cap))})}
+    for(const ce of L().cells||[]){if(ce.type==='text'&&!ce.shop){if(ce.title)set(ce,'title',TR('cell:'+ce.id+':title',ce.title));if(ce.body)set(ce,'body',TR('cell:'+ce.id+':body',ce.body))}if(ce.type==='qr')(ce.qr||[]).forEach((q,i)=>{if(q&&q.cap)set(q,'cap',TR('cell:'+ce.id+':qr'+i,q.cap))});if(ce.type==='photo'&&ce.cap)set(ce,'cap',TR('cell:'+ce.id+':cap',ce.cap))}
     const G=S.outGuides;if(G)(G.items||[]).forEach((it,i)=>{set(it,'name',TR('og:'+i+':name',it.name));if(it.l2!=null)set(it,'l2',TR('og:'+i+':l2',it.l2))});
     for(const a of S.arrows||[]){if(a.text)set(a,'text',TR('ar:'+a.id+':t',a.text));if(a.text2)set(a,'text2',TR('ar:'+a.id+':t2',a.text2))}
     return fn();
@@ -2206,7 +2217,7 @@ function pdfHalos(svgEl,pxW){const mmPerPx=PAGE.bw/pxW;const groups=new Map();
   svgEl.querySelectorAll('[paint-order]').forEach(e=>e.removeAttribute('paint-order'))}
 function pdfCropMarks(pdf,m){const B=PAGE.bleed,x0=m+B,y0=m+B,x1=x0+PAGE.tw,y1=y0+PAGE.th,a=B+1,b=m+B-0.5;pdf.setDrawColor(0,0,0,1);pdf.setLineWidth(0.1);
   for(const [x,sx] of [[x0,-1],[x1,1]])for(const [y,sy] of [[y0,-1],[y1,1]]){pdf.line(x+sx*a,y,x+sx*b,y);pdf.line(x,y+sy*a,x,y+sy*b)}}
-async function exportPDF(){const str=exportPreviewString();if(!str){msg('請先載入資料',true);return}
+async function exportPDF(){await preloadPhotos();const str=exportPreviewString();if(!str){msg('請先載入資料',true);return}
   busy(true,'產生 PDF 中…（字型較大，第一次約需 10～30 秒）');let host=null;
   try{await loadScript('lib/jspdf.umd.min.js');await loadScript('lib/svg2pdf.umd.min.js');
     const root=pdfPrepSVG(str);const fams=new Set(['MMSans',...[...root.querySelectorAll('[font-family]')].map(e=>e.getAttribute('font-family'))].filter(f=>PDF_FAMS[f]));
@@ -2759,6 +2770,77 @@ function leaderSVG(c,P,g){
   path=c.leader==='elbow'?`M${sx} ${sy}V${ey}H${ex}`:`M${sx} ${sy}L${ex} ${ey}`;
   return `<path d="${path}" fill="none" stroke="${PC.halo}" stroke-width="${lw+0.9*u}" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-dasharray="${lw*1.8} ${lw*1.3}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${sx}" cy="${sy}" r="${lw*1.1}" fill="${col}"/>`;
 }
+// ---- 資訊區積木格（v2.25）：平面圖／照片／文字／QR，1～4 格，自動排列 ----
+const CELL_NAMES={plan:'平面圖',text:'文字',photo:'照片',qr:'QR 碼'};const CELL_WT={plan:1.3,text:1.4,photo:0.9,qr:0.8};
+function newCell(type){const c={id:type[0]+Date.now().toString(36)+Math.floor(Math.random()*99),type,wt:CELL_WT[type]};
+  if(type==='text'){c.shop=!(L().cells||[]).some(x=>x.type==='text'&&x.shop);c.title='';c.body=''}
+  if(type==='qr')c.qr=[{url:'',cap:''},{url:'',cap:''}];if(type==='photo'){c.img=null;c.fit='cover';c.cap=''}return c}
+function ensureCells(){const l=L();if(Array.isArray(l.cells))return l.cells;const cells=[];const I=INF();const c=l.callout||{};
+  const old=l.cells===undefined&&(c.x!=null||I.x!=null);
+  if(!old||c.on)cells.push(Object.assign(newCell('plan'),{id:'c_plan'}));
+  if(!old||I.on){cells.push(Object.assign(newCell('text'),{id:'c_text',shop:true}));
+    const q=Object.assign(newCell('qr'),{id:'c_qr'});q.qr=[0,1].map(i=>Object.assign({url:'',cap:''},(I.qr||[])[i]||{}));q.qs=I.qs||22;cells.push(q);
+    for(const lg in (S.tr||{}))for(const i of [0,1]){const v=S.tr[lg]['inf:qr'+i];if(v!=null)S.tr[lg]['cell:c_qr:qr'+i]=v}}
+  if(old){const qw=Math.min((I.w||120)*0.5,2*(I.qs||22)+10);for(const ce of cells){const w=ce.type==='plan'?(c.w||80):ce.type==='qr'?qw:Math.max(20,(I.w||120)-qw);ce.wt=w}const m=cells.reduce((a,c)=>a+c.wt,0)/cells.length;cells.forEach(ce=>ce.wt=+Math.min(3,Math.max(0.3,ce.wt/m)).toFixed(2))}
+  if(!cells.length)cells.push(Object.assign(newCell('plan'),{id:'c_plan'}),Object.assign(newCell('text'),{id:'c_text',shop:true}),Object.assign(newCell('qr'),{id:'c_qr'}));
+  l.cells=cells;return cells}
+function cellRects(){const l=L();const cells=ensureCells();const pr=panelRect();if(!pr||!cells.length)return [];
+  const B=PAGE.bleed,gap=4;let x0,x1,y0,y1;const side=l.panel.side;
+  if(side==='bottom'){x0=B+5;x1=PAGE.bw-B-5;y0=pr.y+4;y1=PAGE.bh-B-4}
+  else if(side==='left'){x0=B+4;x1=pr.w-4;y0=B+30;y1=PAGE.bh-B-5}else{x0=pr.x+4;x1=PAGE.bw-B-4;y0=B+30;y1=PAGE.bh-B-5}
+  const tot=cells.reduce((a,c)=>a+(c.wt||1),0);const horiz=side==='bottom';const span=(horiz?x1-x0:y1-y0)-gap*(cells.length-1);let pos=horiz?x0:y0;
+  return cells.map(c=>{const len=span*(c.wt||1)/tot;const r=horiz?{x:pos,y:y0,w:len,h:y1-y0}:{x:x0,y:pos,w:x1-x0,h:len};pos+=len+gap;return Object.assign(r,{cell:c})})}
+function cardSVG(P,r){return `<rect x="${P.X(r.x)}" y="${P.Y(r.y)}" width="${r.w*P.u}" height="${r.h*P.u}" rx="${3*P.u*SX('cardR',1)}" fill="${PC.card}" stroke="${PC.frame}" stroke-width="${0.4*P.u*SX('cardW',1)}"/>`}
+function shopTextSVG(P,I,bx,by,bw,bh){const X=P.X,Y=P.Y,u=P.u,fs=I.fs||3.6,pad=3;let h='';const tw=bw-pad*2-1;const tx=bx+pad+1;let ty=by+pad;
+  if(String(I.name||'').trim()){const nf=fitTxt(I.name,fs*1.55,tw,fs*2,false);ty+=nf.size*1.05;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${nf.size*u}" font-weight="800" fill="${PC.mineText}">${esc(I.name)}</text>`;ty+=nf.size*0.45}
+  const line=(t,sz,col,wt)=>{for(const l of wrapText(t,sz,tw)){ty+=sz*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${sz*u}" font-weight="${wt}" fill="${col}">${esc(l)}</text>`}};
+  if(String(I.addr||'').trim())line(coVal(I,'lblA','地址｜')+I.addr,fs,PC.text,600);
+  if(String(I.phone||'').trim())line(coVal(I,'lblP','電話｜')+I.phone,fs,PC.text,600);
+  if(String(I.hours||'').trim())line(coVal(I,'lblH','營業｜')+I.hours,fs,PC.text,600);
+  if(String(I.intro||'').trim()){ty+=fs*0.5;const room=by+bh-pad-ty;const W=fitWrap(I.intro,fs*0.95,tw,Math.max(fs,room));W.lines.forEach(l=>{ty+=W.size*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${W.size*u}" font-weight="500" fill="${PC.inkBody}">${esc(l)}</text>`})}
+  return h}
+function freeTextSVG(P,c,r){const X=P.X,Y=P.Y,u=P.u,fs=c.fs||INF().fs||3.6,pad=3;let h='';const tw=r.w-pad*2-1,tx=r.x+pad+1;let ty=r.y+pad;
+  if(String(c.title||'').trim()){const nf=fitTxt(c.title,fs*1.4,tw,fs*2,false);ty+=nf.size*1.05;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${nf.size*u}" font-weight="800" fill="${PC.mineText}">${esc(c.title)}</text>`;ty+=nf.size*0.4}
+  if(String(c.body||'').trim()){const room=r.y+r.h-pad-ty;const W=fitWrap(c.body,fs,tw,Math.max(fs,room));W.lines.forEach(l=>{ty+=W.size*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${W.size*u}" font-weight="500" fill="${PC.inkBody}">${esc(l)}</text>`})}
+  if(!String(c.title||'').trim()&&!String(c.body||'').trim())h+=`<text x="${X(r.x+r.w/2)}" y="${Y(r.y+r.h/2)}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">（文字格：在左側填寫）</text>`;
+  return h}
+function qrCellSVG(P,c,r){const X=P.X,Y=P.Y,u=P.u,fs=INF().fs||3.6,pad=3,capFs=fs*0.72,qg=4;let h='';const qrs=(c.qr||[]).filter(q=>q&&(q.url||q.cap));if(!qrs.length)return `<text x="${X(r.x+r.w/2)}" y="${Y(r.y+r.h/2)}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">（QR 碼格：在左側填網址）</text>`;
+  const capLines=Math.max(1,...qrs.map(q=>String(q.cap||'').split('\n').length));
+  const qs=Math.max(8,Math.min(c.qs||22,r.h-pad*2-capLines*capFs*1.3-1,(r.w-pad*2-(qrs.length-1)*qg)/qrs.length));
+  const colW=qrs.map(q=>Math.max(qs,...String(q.cap||'').split('\n').map((l,k)=>txtW(l,capFs)*(k===0?1.06:1)+1)));const tot=colW.reduce((a,b)=>a+b,0)+(qrs.length-1)*qg;
+  let cx=r.x+(r.w-tot)/2;const totH=qs+1+capLines*capFs*1.25;const qy=r.y+(r.h-totH)/2;
+  qrs.forEach((q,i)=>{const cw=colW[i];const x=cx+(cw-qs)/2;cx+=cw+qg;h+=qrSVG(X,Y,u,x,qy,qs,q.url);
+    String(q.cap||'').split('\n').forEach((line,k)=>{h+=`<text x="${X(x+qs/2)}" y="${Y(qy+qs+1+(k+0.85)*capFs*1.25)}" text-anchor="middle" font-size="${capFs*u}" font-weight="${k===0?700:500}" fill="${k===0?PC.ink:PC.inkSoft}">${esc(line)}</text>`})});
+  return h}
+const photoImgs=new Map();
+function photoImg(c){if(!c.img)return null;let e=photoImgs.get(c.id);if(e&&e.src===c.img)return e.ok?e.im:null;const im=new Image();e={src:c.img,im,ok:false};photoImgs.set(c.id,e);im.onload=()=>{e.ok=true;photoCache.clear();refresh()};im.src=c.img;return null}
+function preloadPhotos(){return Promise.all((L().cells||[]).filter(c=>c.type==='photo'&&c.img).map(c=>new Promise(res=>{photoImg(c);const e=photoImgs.get(c.id);if(!e||e.ok)return res();const t=setInterval(()=>{if(e.ok){clearInterval(t);res()}},50);setTimeout(()=>{clearInterval(t);res()},5000)})))}
+const photoCache=new Map();
+function photoData(c,wmm,hmm){const im=photoImg(c);if(!im)return null;const gray=!!(curTheme().tone&&curTheme().tone.gray);const rad=Math.min(wmm,hmm)*0.06*SX('cardR',1);const key=[c.id,c.img.length,wmm.toFixed(1),hmm.toFixed(1),c.fit,gray,PC.card,rad.toFixed(2)].join('|');if(photoCache.has(key))return photoCache.get(key);
+  const dpm=300/25.4;let W=Math.round(wmm*dpm),H=Math.round(hmm*dpm);const k=Math.min(1,2400/Math.max(W,H));W=Math.max(8,Math.round(W*k));H=Math.max(8,Math.round(H*k));
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle=PC.card;x.fillRect(0,0,W,H);
+  const iw=im.naturalWidth,ih=im.naturalHeight;let dw,dh;
+  if(c.fit==='contain'){const sc=Math.min(W/iw,H/ih);dw=iw*sc;dh=ih*sc}else{const sc=Math.max(W/iw,H/ih);dw=iw*sc;dh=ih*sc}
+  const R=rad*dpm*k;x.save();x.beginPath();if(x.roundRect)x.roundRect(Math.max(0,(W-dw)/2),Math.max(0,(H-dh)/2),Math.min(W,dw),Math.min(H,dh),R);else x.rect(0,0,W,H);x.clip();
+  x.drawImage(im,(W-dw)/2,(H-dh)/2,dw,dh);x.restore();
+  if(gray){const d=x.getImageData(0,0,W,H);const a=d.data;for(let i=0;i<a.length;i+=4){const v=0.299*a[i]+0.587*a[i+1]+0.114*a[i+2];a[i]=a[i+1]=a[i+2]=v}x.putImageData(d,0,0)}
+  const url=cv.toDataURL('image/jpeg',0.88);photoCache.set(key,url);if(photoCache.size>30)photoCache.delete(photoCache.keys().next().value);return url}
+function photoCellSVG(P,c,r){const X=P.X,Y=P.Y,u=P.u,pad=2;const capFs=(INF().fs||3.6)*0.8;const capH=String(c.cap||'').trim()?capFs*1.6:0;
+  const iw=r.w-pad*2,ih=r.h-pad*2-capH;let h='';const url=photoData(c,iw,ih);
+  if(url)h+=`<image x="${X(r.x+pad)}" y="${Y(r.y+pad)}" width="${iw*u}" height="${ih*u}" href="${url}" preserveAspectRatio="none"/>`;
+  else h+=`<rect x="${X(r.x+pad)}" y="${Y(r.y+pad)}" width="${iw*u}" height="${ih*u}" fill="none" stroke="${PC.frame}" stroke-width="${0.3*u}" stroke-dasharray="${1.5*u} ${1*u}"/><text x="${X(r.x+r.w/2)}" y="${Y(r.y+pad+ih/2)}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">${c.img?'載入照片中…':'（照片格：在左側選照片）'}</text>`;
+  if(capH)h+=`<text x="${X(r.x+r.w/2)}" y="${Y(r.y+r.h-pad-capFs*0.45)}" text-anchor="middle" font-size="${capFs*u}" font-weight="600" fill="${PC.inkSoft}">${esc(c.cap)}</text>`;
+  return h}
+function cellsSVG(P,g,interactive){const l=L();const rs=cellRects();if(!rs.length)return '';const c=l.callout;let h='',ld='';let tgt=null;c.on=rs.some(r=>r.cell.type==='plan');
+  for(const r of rs){const ce=r.cell;
+    if(ce.type==='plan'){Object.assign(c,{x:r.x,y:r.y,w:r.w,h:r.h});h+=`<g data-cell="${ce.id}">`+calloutSVG(c,P)+'</g>';ld=leaderSVG(c,P,g);continue}
+    if(!tgt&&ce.type==='photo')tgt=r;
+    h+=`<g data-cell="${ce.id}">`+cardSVG(P,r);
+    if(ce.type==='text')h+=ce.shop?shopTextSVG(P,INF(),r.x,r.y,r.w,r.h):freeTextSVG(P,ce,r);
+    else if(ce.type==='qr')h+=qrCellSVG(P,ce,r);else if(ce.type==='photo')h+=photoCellSVG(P,ce,r);
+    h+='</g>'}
+  if(!c.on){if(!tgt)tgt=rs.find(r=>r.cell.type==='text')||rs[0];coShopRect=null;ld=leaderSVG(Object.assign({},c,{x:tgt.x,y:tgt.y,w:tgt.w,h:tgt.h,toShop:false}),P,g)}
+  return h+`<g pointer-events="none">${ld}</g>`}
 function layoutSVG(g,interactive){
   const P=pgMM();if(!P)return '';const l=L();const lite=interactive||mode==='poi'||mode==='arrow';let h=`<g class="layout" font-family="${POI_FONT}"${interactive?'':' pointer-events="none"'}>`;
   const pr=panelRect();if(pr){h+=`<rect x="${P.X(pr.x)}" y="${P.Y(pr.y)}" width="${pr.w*P.u}" height="${pr.h*P.u}" fill="${l.panel.color}"/>`;if(l.panel.side==='bottom'){h+=`<path d="M${P.X(0)} ${P.Y(pr.y)}H${P.X(PAGE.bw)}" stroke="${PC.divider}" stroke-width="${0.5*P.u}"/>`}else{const ex=l.panel.side==='right'?P.X(pr.x):P.X(pr.x+pr.w);h+=`<path d="M${ex} ${P.Y(0)}V${P.Y(PAGE.bh)}" stroke="${PC.divider}" stroke-width="${0.5*P.u}"/>`}}
@@ -2766,21 +2848,57 @@ function layoutSVG(g,interactive){
   h+=titleSVG(P,lite)+creditSVG(P,lite);
   h+=guidesSVG(g,P,lite);
   const c=l.callout;
-  if(c.on){if(c.x==null){Object.assign(c,defaultCallout())}
+  if(panelRect()){h+=cellsSVG(P,g,interactive)}
+  else if(c.on){if(c.x==null){Object.assign(c,defaultCallout())}
     const coBody=calloutSVG(c,P);const ld=leaderSVG(c,P,g);
     if(c.toShop===false)h+=ld;
     h+=`<g${interactive?' data-co="move" style="cursor:move"':''}>`+coBody+'</g>';
     if(c.toShop!==false)h+=`<g pointer-events="none">${ld}</g>`;
     if(interactive)h+=`<circle cx="${P.X(c.x+c.w)}" cy="${P.Y(c.y+c.h)}" r="${8/view.s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-co="resize" style="cursor:nwse-resize"/>`;
   }
-  h+=infoSVG(P,interactive);
+  if(!panelRect())h+=infoSVG(P,interactive);
   h+=arrowsSVG(P,lite);
   return h+'</g>';
 }
-function syncLayoutUI(){const l=L();syncInfoUI();$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
+function syncLayoutUI(){const l=L();syncInfoUI();try{renderCellsUI()}catch(e){}$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
   {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
   const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coToShop').checked=c.toShop!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
+// ---- 資訊區格子 UI ----
+function renderCellsUI(){const el=$('cellList');if(!el)return;const cells=ensureCells();
+  el.innerHTML=cells.map((c,i)=>{let b=`<div class="cellItem" data-id="${c.id}" style="border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:6px 0;background:#14161a">
+    <div class="row" style="margin:2px 0"><b style="flex:1">${i+1}. ${CELL_NAMES[c.type]}</b><button data-act="up" ${i?'':'disabled'}>▲</button><button data-act="down" ${i<cells.length-1?'':'disabled'}>▼</button><button data-act="del" ${cells.length>1?'':'disabled'} style="color:var(--danger)">✕</button></div>
+    <div class="row"><label>寬度比例</label><input type="range" data-k="wt" min="0.3" max="3" step="0.05" value="${c.wt||1}"><span class="val">${(c.wt||1).toFixed(2)}</span></div>`;
+    if(c.type==='plan')b+=`<div class="hint">平面圖的內容在下方「平面圖格的內容」設定。</div>`;
+    if(c.type==='text'){b+=`<div class="row"><label><input type="checkbox" data-k="shop" ${c.shop?'checked':''}> 使用店家資料（店名、地址、電話、營業時間、介紹）</label></div>`;
+      if(!c.shop)b+=`<div class="row"><label>標題</label><input type="text" data-k="title" style="flex:1" value="${esc(c.title||'')}"></div><div class="row"><label>內容</label><textarea data-k="body" rows="3" style="flex:1;min-height:54px" placeholder="可按 Enter 換行">${esc(c.body||'')}</textarea></div>`}
+    if(c.type==='qr'){for(const q of [0,1]){const v=(c.qr||[])[q]||{};b+=`<div class="row"><label>QR ${q+1} 網址</label><input type="text" data-k="qr.${q}.url" style="flex:1" value="${esc(v.url||'')}" placeholder="${q?'例：官方 LINE 加好友連結':'例：Google 地圖分享連結'}"></div><div class="row"><label>QR ${q+1} 說明</label><textarea data-k="qr.${q}.cap" rows="2" style="flex:1;min-height:34px">${esc(v.cap||'')}</textarea></div>`}
+      b+=`<div class="row"><label>QR 大小 mm</label><input type="range" data-k="qs" min="12" max="40" step="1" value="${c.qs||22}"><span class="val">${c.qs||22}</span></div><div class="hint" style="margin-top:0">只想放一個就把第二個留空；格子太小時 QR 碼會自動縮小（建議至少 15 mm）。</div>`}
+    if(c.type==='photo'){b+=`<div class="row"><button data-act="pick" class="pri">${c.img?'換一張照片':'選擇照片'}</button><select data-k="fit"><option value="cover" ${c.fit!=='contain'?'selected':''}>填滿裁切</option><option value="contain" ${c.fit==='contain'?'selected':''}>完整顯示</option></select>${c.img?'<button data-act="clear">移除照片</button>':''}</div>
+      <div class="row"><label>說明</label><input type="text" data-k="cap" style="flex:1" value="${esc(c.cap||'')}" placeholder="可留空，例：店門口"></div>`}
+    return b+'</div>'}).join('');
+  document.querySelectorAll('#cellBox [data-add]').forEach(bt=>bt.disabled=cells.length>=4)}
+function cellById(id){return (L().cells||[]).find(c=>c.id===id)}
+function setCellKey(c,k,v){if(k.startsWith('qr.')){const [,i,f]=k.split('.');c.qr=c.qr||[{},{}];c.qr[+i]=c.qr[+i]||{};c.qr[+i][f]=v}else c[k]=v}
+let cellPhotoTarget=null;
+function initCellsUI(){const el=$('cellList');
+  el.addEventListener('input',e=>{const it=e.target.closest('.cellItem');const k=e.target.dataset.k;if(!it||!k||e.target.type==='checkbox'||e.target.tagName==='SELECT')return;const c=cellById(it.dataset.id);if(!c)return;
+    const v=e.target.type==='range'?+e.target.value:e.target.value;setCellKey(c,k,v);if(e.target.type==='range'){const sp=e.target.nextElementSibling;if(sp)sp.textContent=k==='wt'?v.toFixed(2):String(v)}refresh()});
+  el.addEventListener('change',e=>{const it=e.target.closest('.cellItem');const k=e.target.dataset.k;if(!it||!k)return;const c=cellById(it.dataset.id);if(!c)return;
+    if(e.target.type==='checkbox'){setCellKey(c,k,e.target.checked);renderCellsUI()}else if(e.target.tagName==='SELECT')setCellKey(c,k,e.target.value);commit();refresh()});
+  el.addEventListener('click',e=>{const bt=e.target.closest('button[data-act]');if(!bt)return;const it=bt.closest('.cellItem');const cells=L().cells;const i=cells.findIndex(c=>c.id===it.dataset.id);if(i<0)return;const a=bt.dataset.act;
+    if(a==='up'&&i>0)[cells[i-1],cells[i]]=[cells[i],cells[i-1]];else if(a==='down'&&i<cells.length-1)[cells[i+1],cells[i]]=[cells[i],cells[i+1]];
+    else if(a==='del'){if(cells.length<=1)return;if(!confirm('刪除第 '+(i+1)+' 格（'+CELL_NAMES[cells[i].type]+'）？'))return;cells.splice(i,1)}
+    else if(a==='pick'){cellPhotoTarget=cells[i].id;$('cellPhotoFile').click();return}else if(a==='clear'){cells[i].img=null}
+    commit();renderCellsUI();refresh()});
+  document.querySelectorAll('#cellBox [data-add]').forEach(bt=>bt.onclick=()=>{const cells=ensureCells();if(cells.length>=4){msg('最多 4 格',true);return}cells.push(newCell(bt.dataset.add));commit();renderCellsUI();refresh();if(bt.dataset.add==='photo')msg('已新增照片格，按「選擇照片」放入照片')});
+  $('bCellEven').onclick=()=>{ensureCells().forEach(c=>c.wt=1);commit();renderCellsUI();refresh()};
+  $('cellPhotoFile').onchange=async()=>{const f=$('cellPhotoFile').files[0];$('cellPhotoFile').value='';const c=cellById(cellPhotoTarget);if(!f||!c)return;busy(true,'處理照片中…');
+    try{const url=await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ng;r.readAsDataURL(f)});
+      const im=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ng(new Error('無法讀取這張照片'));i.src=url});
+      const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);
+      const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);c.img=cv.toDataURL('image/jpeg',0.88);
+      photoCache.clear();commit();renderCellsUI();refresh();msg('已放入照片（'+cv.width+'×'+cv.height+'）')}catch(err){msg('照片放入失敗：'+err.message,true)}busy(false)}}
 function initLayoutUI(){
   const l=()=>L();
   $('lpOn').onchange=()=>{l().panel.on=$('lpOn').checked;commit();refresh()};
