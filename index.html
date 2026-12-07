@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.15</title>
+<title>地圖製作 v2.16</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -24,6 +24,8 @@ summary{padding:10px 12px;font-weight:700;font-size:15px;cursor:pointer;list-sty
 summary::before{content:"▸ ";color:var(--acc)}
 details[open] summary::before{content:"▾ "}
 .sec{padding:2px 12px 12px}
+.subh{font-size:13px;font-weight:700;color:var(--acc);margin:12px 0 4px}
+details details{background:var(--panel)}
 .row{display:flex;align-items:center;gap:8px;margin:7px 0;flex-wrap:wrap}
 .row label{color:var(--muted);font-size:13px;min-width:70px}
 .hint{font-size:12.5px;color:var(--muted);line-height:1.55;margin:6px 0}
@@ -80,7 +82,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.15</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.16</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -92,7 +94,9 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 </header>
 
 <aside>
-<details open id="d1"><summary>1. 範圍與資料</summary><div class="sec">
+<details id="dBase"><summary>1. 底圖設定</summary><div class="sec">
+  <div class="hint">一開始建立底圖時才需要：資料範圍、道路取捨、造型、核心放大、頁面。底圖做好後通常不用再打開。</div>
+<details open id="d1"><summary>範圍與資料</summary><div class="sec">
   <div class="row"><input type="text" id="qSearch" placeholder="搜尋地名，例：鶯歌老街" style="flex:1"><button id="bSearch">搜尋</button></div>
   <div class="row"><button id="bPreset">使用預設範圍：鶯歌老街周邊</button></div>
   <div class="hint">或按上方工具列「框選範圍」，在地圖上拖出一個方框。範圍建議 2 公里以內。</div>
@@ -107,8 +111,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint" id="tileHint" style="display:none">本機開啟時 OpenStreetMap 底圖會被擋，已自動改用 CARTO 淺色。</div>
   <div class="row"><label>底圖透明度</label><input type="range" id="tileOp" min="0" max="1" step="0.05"><span class="val" id="tileOpV"></span></div>
 </div></details>
-
-<details open id="d2"><summary>2. 道路挑選</summary><div class="sec">
+<details open id="d2"><summary>道路挑選</summary><div class="sec">
   <div class="row"><label>顯示到</label><input type="range" id="maxLevel" min="1" max="6" step="1"><span class="val" id="maxLevelV" style="min-width:90px"></span></div>
   <div class="hint">先用滑桿決定大概要顯示到哪一級，再用工具列的「點選道路」逐條保留或刪除。<br>點一下＝整條同名道路；按住 <kbd>Alt</kbd> 點＝只切換那一小段。</div>
   <div class="row"><input type="text" id="qRoad" placeholder="篩選路名" style="flex:1"><button id="bRoadReset" title="清除所有手動挑選">全部重設</button></div>
@@ -120,12 +123,17 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <div style="font-weight:700" id="selName"></div>
     <div class="stat" id="selInfo"></div>
     <div class="row"><button id="sKeep">保留</button><button id="sHide">刪除</button><button id="sAuto">依等級自動</button></div>
-    <div class="row"><label><input type="checkbox" id="sLbl"> 顯示路名</label><button id="sLblGo">到路名設定（改中英文）</button></div>
     <div class="row"><label>道路寬度</label><select id="sWidth"><option value="">自動</option><option value="L">大（主幹道）</option><option value="M">中</option><option value="S">小（巷弄）</option></select></div>
+    <div id="lblPanel" style="border-top:1px dashed var(--line);padding-top:6px;margin-top:6px;display:none">
+    <div class="subh" style="margin-top:0">這條路的路名：<span id="lName"></span></div>
+    <div class="row"><label>中文顯示</label><input type="text" id="lZh" style="flex:1"></div>
+    <div class="row"><label>英文</label><input type="text" id="lEn" style="flex:1"></div>
+    <div class="row"><label><input type="checkbox" id="lShow"> 顯示</label><label><input type="checkbox" id="lEnOff"> 不顯示英文</label><label><input type="checkbox" id="lFlip"> 英文放另一側</label></div>
+    <div class="row"><label>大小</label><select id="lSize"><option value="">依道路寬度</option><option value="L">大</option><option value="M">中</option><option value="S">小</option></select><button id="lReset">位置還原到中間</button></div>
+    </div>
   </div>
 </div></details>
-
-<details open id="d3"><summary>3. 簡化與造型</summary><div class="sec">
+<details open id="d3"><summary>簡化與造型</summary><div class="sec">
   <div class="row"><label>簡化模式</label>
     <select id="simMode"><option value="raw">原始</option><option value="light">輕度（平順自然）</option><option value="strong">強烈（橫直斜 45°）</option></select></div>
   <div class="row"><label>輕度簡化量</label><input type="range" id="tolLight" min="1" max="15" step="0.5"><span class="val" id="tolLightV"></span></div>
@@ -133,22 +141,19 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">工具列「拖曳節點」可以拉動轉折點和路口。每個簡化模式的拖曳結果分開保存，建議先選定模式再細修。</div>
   <div class="row"><button id="bResetOff">清除本模式的拖曳修改</button></div>
 </div></details>
-
-<details open id="d4"><summary>4. 焦點放大（核心區）</summary><div class="sec">
+<details open id="d4"><summary>焦點放大（核心區）</summary><div class="sec">
   <div class="hint">按工具列「核心區」，在地圖上拖出一個橢圓範圍（例如老街環形）。核心區會放大、外圍會壓縮，整張圖的邊界不變。</div>
   <div class="row"><label><input type="checkbox" id="coreOn"> 啟用放大</label><label><input type="checkbox" id="corePrev"> 預覽放大效果</label></div>
   <div class="row"><label>放大倍率</label><input type="range" id="coreMag" min="1" max="3" step="0.05"><span class="val" id="coreMagV"></span></div>
   <div class="row"><label>過渡寬度</label><input type="range" id="coreBand" min="0.05" max="0.8" step="0.05"><span class="val" id="coreBandV"></span></div>
   <div class="hint">預覽放大時，參考底圖不會跟著變形，看起來會對不上，這是正常的。</div>
 </div></details>
-
-<details open id="d5"><summary>5. 頁面（A4 橫式）</summary><div class="sec">
+<details open id="d5"><summary>頁面（A4 橫式）</summary><div class="sec">
   <div class="hint">按工具列「頁面框」，拖曳框內移動、拖曳右下角圓點縮放。<br>紅虛線＝出血線（裁切線外 3mm，背景要延伸到這裡）；黑實線＝裁切線（成品 297×210mm）；藍虛線＝安全區（裁切線內 5mm，文字要放在裡面）。這三條線不會印出來。</div>
   <div class="row"><button id="bFrameFit">頁面框對齊資料範圍</button></div>
   <div class="stat" id="scaleTxt"></div>
 </div></details>
-
-<details open id="d6"><summary>6. 輸出底圖（給 AI 美化）</summary><div class="sec">
+<details open id="d6"><summary>輸出底圖</summary><div class="sec">
   <div class="colors">
     <div><input type="color" id="cBg">底色</div>
     <div><input type="color" id="cRoad">道路</div>
@@ -173,7 +178,127 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row" style="justify-content:space-between"><b>AI 美化提示詞</b><button id="bCopyPrompt">複製</button></div>
   <textarea id="aiPrompt"></textarea>
 </div></details>
-<details open id="d9"><summary>9. 版面：資訊區與平面圖</summary><div class="sec">
+</div></details>
+
+<details open id="d7"><summary>2. 景點與商家</summary><div class="sec">
+  <div class="row"><button id="bPoiFetch" class="pri" style="flex:1">下載景點資料</button></div>
+  <div class="stat" id="poiPoolTxt">尚未下載景點資料</div>
+  <div id="poiImport" style="display:none">
+    <div class="hint">勾選要加入地圖的分類（已加入的不會重複）：</div>
+    <div id="poiCats" class="colors"></div>
+    <div class="row"><button id="bPoiAddCats" style="flex:1">加入勾選的分類</button></div>
+  </div>
+  <div class="row"><button id="bDraftPois" class="pri" style="flex:1">載入草稿店家</button></div>
+  <div class="hint">一次載入草稿上的店家與景點（含公休備註）。標 ⚠ 的位置是推估的，請在地圖上確認或拖曳修正，再取消「位置待確認」。</div>
+  <div class="row"><button id="bPoisIn" style="flex:1">匯入景點清單</button><button id="bPoisOut" style="flex:1">匯出景點清單</button><input type="file" id="fPois" accept=".json" hidden></div>
+  <div class="row" style="justify-content:space-between"><b>店家清單比對</b><button id="bWish">比對並加入</button></div>
+  <div class="hint">一行一個名稱。連鎖店（7-ELEVEN、全家、星巴克）會加入範圍內所有分店。</div>
+  <textarea id="wishList" style="min-height:120px"></textarea>
+  <div class="hint" id="wishResult"></div>
+  <div class="hint">工具列「📍 景點」：點空白處新增景點、點圖示編輯、拖曳圖示或文字微調位置、雙擊圖示還原。</div>
+  <div class="row"><input type="text" id="qPoi" placeholder="篩選景點" style="flex:1"><span class="stat" id="poiCount"></span></div>
+  <div id="poiList" style="max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
+  <div id="stPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
+    <div style="font-weight:700" id="stTitle"></div>
+    <div class="row"><label>顯示名稱</label><input type="text" id="stZh" style="flex:1" placeholder="空白＝自動"></div>
+    <div class="row"><label>英文</label><input type="text" id="stEn" style="flex:1" placeholder="空白＝OSM 英文站名"></div>
+    <div class="row"><label>文字位置</label><button data-sside="r">右</button><button data-sside="l">左</button><button data-sside="t">上</button><button data-sside="b">下</button></div>
+    <div class="row"><button id="stLocate">在地圖上找</button><button id="stReset">還原位置</button></div>
+  </div>
+  <div id="poiPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
+    <div class="row"><label>名稱</label><textarea id="pName" rows="2" style="flex:1;min-height:38px" placeholder="按 Enter 換行，例：鶯歌陶瓷⏎博物館"></textarea></div>
+    <div class="row"><label>分類</label><select id="pCat" style="flex:1"></select></div>
+    <div class="row"><label>備註</label><input type="text" id="pNote" placeholder="例：周一公休" style="flex:1"></div>
+    <div class="row"><label><input type="checkbox" id="pMine"> 我的店</label><label><input type="checkbox" id="pRec"> 推薦</label><label><input type="checkbox" id="pHide"> 隱藏</label><label><input type="checkbox" id="pVerify"> 位置待確認</label></div>
+    <div class="row"><label>圖示</label><select id="pGlyph" style="flex:1"></select><label><input type="checkbox" id="pColOn"> 自訂色</label><input type="color" id="pColor"></div>
+    <div class="row"><label>插圖</label><select id="pIllu" style="flex:1"></select><label><input type="checkbox" id="pIlluBadge"> 角落小圖示</label></div>
+    <div class="row"><label>插圖大小 mm</label><input type="range" id="pIlluSize" min="8" max="30" step="0.5"><span class="val" id="pIlluSizeV"></span></div>
+    <div class="row"><label><input type="checkbox" id="pIlluFlip"> 插圖左右翻轉</label><label>洗手間角標</label><input type="range" id="pIlluWc" min="0.6" max="2" step="0.05" style="width:90px"><span class="val" id="pIlluWcV"></span></div>
+    <div class="row"><label>圖示倍率</label><input type="range" id="pIsz" min="0.6" max="2.2" step="0.05"><span class="val" id="pIszV"></span></div>
+    <div class="row"><label>文字倍率</label><input type="range" id="pFsz" min="0.6" max="2" step="0.05"><span class="val" id="pFszV"></span><button id="pStyleReset">樣式回預設</button></div>
+    <div class="row"><label><input type="checkbox" id="pGlow"> 底光（淡黃光暈）</label><input type="range" id="pGlowS" min="0.6" max="1.8" step="0.05" style="width:80px"><span class="val" id="pGlowSV"></span></div>
+    <div class="row"><label><input type="checkbox" id="pTag"> 紅底名牌</label><input type="color" id="pTagColor" title="名牌顏色"></div>
+    <div class="row"><label><input type="checkbox" id="pWc"> 有洗手間</label><label><input type="checkbox" id="pAtm"> 有 ATM</label><span class="stat">圖示右下角加藍色小角標（開放大家使用的才勾）</span></div>
+    <div class="row"><label>文字位置</label><button data-side="r">右</button><button data-side="l">左</button><button data-side="t">上</button><button data-side="b">下</button></div>
+    <div class="row"><button id="pLocate">在地圖上找</button><button id="pReset">還原位置</button><button id="pDel" style="color:var(--danger)">刪除</button></div>
+  </div>
+  <div style="font-weight:700;margin-top:10px">車站</div>
+  <div id="stList" style="border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
+  <div class="row"><label>車站圖示倍率</label><input type="range" id="stSize" min="0.8" max="2" step="0.05"><span class="val" id="stSizeV"></span></div>
+  <div class="row"><label><input type="checkbox" id="stZhan"> 站名加「站」</label><label><input type="checkbox" id="stEnOn"> 英文站名</label><label><input type="checkbox" id="stRef"> 捷運站號</label></div>
+  <div class="hint">「📍 景點」模式可以拖曳車站圖示和站名，雙擊圖示還原；點車站可改顯示名稱。</div>
+  <div class="row"><button id="bAutoLbl" class="pri" style="flex:1">自動避開重疊</button><button id="bClearLbl" style="flex:1">清除手動文字位置</button></div>
+  <div class="hint">「📍 景點」模式下，文字和其他文字或圖示重疊時會出現紅色虛線框。文字拖離圖示時會自動加上細引線。</div>
+  <div class="row"><label>圖示大小 mm</label><input type="range" id="poiIcon" min="3" max="9" step="0.5"><span class="val" id="poiIconV"></span></div>
+  <div class="row"><button id="bIlluAuto" style="flex:1">大型地標自動套用插圖</button></div>
+  <div class="hint">依名稱自動套用：老街陶館、光點、新北市美術館、陶瓷博物館、古鐘樓公園、清水公園（公園插圖）。也可在景點編輯框個別選。</div>
+  <div class="row"><label>洗手間</label><select id="poiWcMode"><option value="badge">角標（壓在圖示右下）</option><option value="side">並排（圖示旁獨立小圖）</option></select></div>
+  <div class="row"><label><input type="checkbox" id="poiMineStar"> 「我的店」圖示加星號</label></div>
+  <div class="row"><label>洗手間角標</label><input type="range" id="poiWc" min="0.35" max="0.8" step="0.01"><span class="val" id="poiWcV"></span></div>
+  <div class="row"><label>文字大小 mm</label><input type="range" id="poiFont" min="2" max="6" step="0.1"><span class="val" id="poiFontV"></span></div>
+  <div class="hint">文字 3 mm 約 8.5 pt；給長者看建議 3.5 mm（約 10 pt）以上。</div>
+  <div class="row"><label><input type="checkbox" id="poiNotes"> 顯示備註（公休等）</label></div>
+  <div class="row"><button id="bPreviewPng" style="flex:1">輸出成品預覽 PNG</button></div>
+  <div class="hint">成品預覽包含道路、鐵道、車站與景點，用來檢查排版；正式印刷檔之後由 PDF 輸出。</div>
+</div></details>
+
+<details open id="d8"><summary>3. 路名樣式</summary><div class="sec">
+  <div class="hint">中文路名逐字直立、沿著道路排列；英文路名沿道路走、放在道路旁邊。工具列「移動路名」可以拖曳路名位置；要改某條路的中英文、大小，用「調整道路」點那條路，或在下方清單點路名。</div>
+  <div class="row"><label><input type="checkbox" id="lblEn"> 顯示英文路名</label></div>
+  <div class="row"><label>中文大小 mm</label><input type="range" id="lblZh" min="2" max="7" step="0.1"><span class="val" id="lblZhV"></span></div>
+  <div class="row"><label>英文大小 mm</label><input type="range" id="lblEnS" min="1.2" max="4.5" step="0.1"><span class="val" id="lblEnSV"></span></div>
+  <div class="colors"><div><input type="color" id="lblColor">中文顏色</div><div><input type="color" id="lblEnColor">英文顏色</div></div>
+  <div class="row"><button id="bLblAuto" style="flex:1">依道路等級自動</button><button id="bLblNone" style="flex:1">全部不顯示</button></div>
+  <div class="hint">預設只顯示主要與次要道路的路名，勾選清單可以個別開關。</div>
+  <div id="lblList" style="max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
+</div></details>
+
+<details open id="d10"><summary>4. 區域虛線</summary><div class="sec">
+  <div class="hint">沿著道路圍出一區，用彩色虛線和淡色底色標示（例如老街商圈、美食區）。虛線畫在道路內側，跟著道路簡化、拖曳和核心區放大一起變形，本身不會放大。</div>
+  <div id="zoneList" style="border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
+  <div class="row"><button id="bZoneAdd" style="flex:1">新增區域</button></div>
+  <div id="zonePanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
+    <div class="row"><label>名稱</label><input type="text" id="zName" style="flex:1"><input type="color" id="zColor" title="顏色"></div>
+    <div class="row"><label>圍成的路</label><input type="text" id="zRoads" style="flex:1" placeholder="用、分隔，例：育英街、建國路"></div>
+    <div class="row"><button id="bZoneAuto" class="pri" style="flex:1">依路名自動產生</button><button id="bZoneManual" style="flex:1">手動點路口</button></div>
+    <div class="row" id="zEditRow" style="display:none"><span class="stat" id="zEditTxt" style="flex:1"></span><button id="bZoneUndoPt">退一點</button><button id="bZoneDone" class="pri">完成</button><button id="bZoneCancel">取消</button></div>
+    <div class="stat" id="zStat"></div>
+    <div class="row"><label>線條</label><select id="zDash"><option value="dash">長虛線</option><option value="dot">點線</option><option value="dashdot">點虛線</option><option value="solid">實線</option></select><label>粗 mm</label><input type="range" id="zLw" min="0.3" max="1.5" step="0.05"><span class="val" id="zLwV"></span></div>
+    <div class="row"><label>內縮 mm</label><input type="range" id="zInset" min="0" max="4" step="0.1"><span class="val" id="zInsetV"></span></div>
+    <div class="row"><label><input type="checkbox" id="zFill"> 淡色底色</label><input type="range" id="zFillOp" min="0.03" max="0.35" step="0.01"><span class="val" id="zFillOpV"></span></div>
+    <div class="row"><label><input type="checkbox" id="zLbl"> 名稱標籤</label><label>字 mm</label><input type="range" id="zLfs" min="2" max="6" step="0.1"><span class="val" id="zLfsV"></span></div>
+    <div class="row"><button id="bZoneLblReset">標籤放回原位</button><button id="bZoneDel" style="color:var(--danger)">刪除區域</button></div>
+    <div class="hint">「⬚ 區域」模式下可以拖曳名稱標籤，雙擊放回原位。</div>
+  </div>
+</div></details>
+
+<details open id="d11"><summary>5. 箭頭與貼紙</summary><div class="sec">
+  <div class="hint">工具列「➜ 箭頭」：點空白處新增，拖曳移動，拖曳尖端圓點轉方向、改長度，文字牌可單獨拖曳（雙擊放回）。「📍 景點」和「🗂 版面」模式也可以拖曳箭頭。</div>
+  <div id="arrowList" style="border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
+  <div class="row"><button id="bArrowAdd" style="flex:1">新增箭頭（放在地圖中央）</button></div>
+  <div id="arrowPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
+    <div class="row"><label>文字</label><input type="text" id="aTxt" style="flex:1"></div>
+    <div class="row"><label>第二行</label><input type="text" id="aTxt2" style="flex:1" placeholder="例：步行約 10 分"></div>
+    <div class="row"><label>樣式</label><select id="aStyle"><option value="sign">圓角牌</option><option value="plain">純文字</option><option value="none">只有箭頭</option></select><input type="color" id="aColor"></div>
+    <div class="row"><label>方向 °</label><input type="range" id="aAng" min="0" max="359" step="1"><span class="val" id="aAngV"></span></div>
+    <div class="row"><label>長度 mm</label><input type="range" id="aLen" min="4" max="80" step="0.5"><span class="val" id="aLenV"></span></div>
+    <div class="row"><label>粗細 mm</label><input type="range" id="aLw" min="0.4" max="3" step="0.1"><span class="val" id="aLwV"></span></div>
+    <div class="row"><label>文字 mm</label><input type="range" id="aFs" min="2" max="6" step="0.1"><span class="val" id="aFsV"></span></div>
+    <div class="row"><button id="bArrowTxtReset">文字放回</button><button id="bArrowDup">複製</button><button id="bArrowDel" style="color:var(--danger)">刪除</button></div>
+  </div>
+  <div class="subh">裝飾貼紙</div>
+  <div class="hint">先點一張貼紙，再到工具列「🖼 貼紙」模式點地圖空白處放上。拖曳移動；拖曳右下角圓點縮放和轉角度。貼紙放在路名和景點下面，「自動避開重疊」會避開它。</div>
+  <div id="stkPalette" class="colors" style="grid-template-columns:repeat(4,1fr)"></div>
+  <div id="stkList" style="border:1px solid var(--line);border-radius:6px;background:#14161a;margin-top:6px"></div>
+  <div id="stkPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
+    <div class="row"><label>大小 mm</label><input type="range" id="kSize" min="5" max="60" step="0.5"><span class="val" id="kSizeV"></span></div>
+    <div class="row"><label>角度 °</label><input type="range" id="kRot" min="-180" max="180" step="1"><span class="val" id="kRotV"></span></div>
+    <div class="row"><label>透明度</label><input type="range" id="kOp" min="0.2" max="1" step="0.05"><span class="val" id="kOpV"></span><label><input type="checkbox" id="kFlip"> 左右翻轉</label></div>
+    <div class="row"><button id="bStkDup">複製</button><button id="bStkDel" style="color:var(--danger)">刪除</button></div>
+  </div>
+</div></details>
+
+<details open id="d9"><summary>6. 版面與平面圖</summary><div class="sec">
   <div class="row"><label><input type="checkbox" id="lpOn"> 顯示資訊區</label><select id="lpSide"><option value="left">左側</option><option value="right">右側</option><option value="bottom">下方</option></select><input type="color" id="lpColor" title="資訊區底色"></div>
   <div class="row"><label id="lpWLabel">資訊區寬 mm</label><input type="range" id="lpW" min="30" max="120" step="1"><span class="val" id="lpWV"></span></div>
   <div class="hint">資訊區底色會延伸到出血邊。工具列「🗂 版面」可以拖曳平面圖說明框、拖曳右下角圓點縮放。</div>
@@ -240,54 +365,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">列印測試會開新視窗：選 A4、橫向、邊界「無」、比例 100%。也能選「另存為 PDF」。</div>
 </div></details>
 
-<details open id="d10"><summary>10. 區域標示（虛線框）</summary><div class="sec">
-  <div class="hint">沿著道路圍出一區，用彩色虛線和淡色底色標示（例如老街商圈、美食區）。虛線畫在道路內側，跟著道路簡化、拖曳和核心區放大一起變形，本身不會放大。</div>
-  <div id="zoneList" style="border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
-  <div class="row"><button id="bZoneAdd" style="flex:1">新增區域</button></div>
-  <div id="zonePanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
-    <div class="row"><label>名稱</label><input type="text" id="zName" style="flex:1"><input type="color" id="zColor" title="顏色"></div>
-    <div class="row"><label>圍成的路</label><input type="text" id="zRoads" style="flex:1" placeholder="用、分隔，例：育英街、建國路"></div>
-    <div class="row"><button id="bZoneAuto" class="pri" style="flex:1">依路名自動產生</button><button id="bZoneManual" style="flex:1">手動點路口</button></div>
-    <div class="row" id="zEditRow" style="display:none"><span class="stat" id="zEditTxt" style="flex:1"></span><button id="bZoneUndoPt">退一點</button><button id="bZoneDone" class="pri">完成</button><button id="bZoneCancel">取消</button></div>
-    <div class="stat" id="zStat"></div>
-    <div class="row"><label>線條</label><select id="zDash"><option value="dash">長虛線</option><option value="dot">點線</option><option value="dashdot">點虛線</option><option value="solid">實線</option></select><label>粗 mm</label><input type="range" id="zLw" min="0.3" max="1.5" step="0.05"><span class="val" id="zLwV"></span></div>
-    <div class="row"><label>內縮 mm</label><input type="range" id="zInset" min="0" max="4" step="0.1"><span class="val" id="zInsetV"></span></div>
-    <div class="row"><label><input type="checkbox" id="zFill"> 淡色底色</label><input type="range" id="zFillOp" min="0.03" max="0.35" step="0.01"><span class="val" id="zFillOpV"></span></div>
-    <div class="row"><label><input type="checkbox" id="zLbl"> 名稱標籤</label><label>字 mm</label><input type="range" id="zLfs" min="2" max="6" step="0.1"><span class="val" id="zLfsV"></span></div>
-    <div class="row"><button id="bZoneLblReset">標籤放回原位</button><button id="bZoneDel" style="color:var(--danger)">刪除區域</button></div>
-    <div class="hint">「⬚ 區域」模式下可以拖曳名稱標籤，雙擊放回原位。</div>
-  </div>
-</div></details>
-
-<details open id="d11"><summary>11. 箭頭標註</summary><div class="sec">
-  <div class="hint">工具列「➜ 箭頭」：點空白處新增，拖曳移動，拖曳尖端圓點轉方向、改長度，文字牌可單獨拖曳（雙擊放回）。「📍 景點」和「🗂 版面」模式也可以拖曳箭頭。</div>
-  <div id="arrowList" style="border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
-  <div class="row"><button id="bArrowAdd" style="flex:1">新增箭頭（放在地圖中央）</button></div>
-  <div id="arrowPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
-    <div class="row"><label>文字</label><input type="text" id="aTxt" style="flex:1"></div>
-    <div class="row"><label>第二行</label><input type="text" id="aTxt2" style="flex:1" placeholder="例：步行約 10 分"></div>
-    <div class="row"><label>樣式</label><select id="aStyle"><option value="sign">圓角牌</option><option value="plain">純文字</option><option value="none">只有箭頭</option></select><input type="color" id="aColor"></div>
-    <div class="row"><label>方向 °</label><input type="range" id="aAng" min="0" max="359" step="1"><span class="val" id="aAngV"></span></div>
-    <div class="row"><label>長度 mm</label><input type="range" id="aLen" min="4" max="80" step="0.5"><span class="val" id="aLenV"></span></div>
-    <div class="row"><label>粗細 mm</label><input type="range" id="aLw" min="0.4" max="3" step="0.1"><span class="val" id="aLwV"></span></div>
-    <div class="row"><label>文字 mm</label><input type="range" id="aFs" min="2" max="6" step="0.1"><span class="val" id="aFsV"></span></div>
-    <div class="row"><button id="bArrowTxtReset">文字放回</button><button id="bArrowDup">複製</button><button id="bArrowDel" style="color:var(--danger)">刪除</button></div>
-  </div>
-</div></details>
-
-<details open id="d12"><summary>12. 裝飾貼紙</summary><div class="sec">
-  <div class="hint">先點一張貼紙，再到工具列「🖼 貼紙」模式點地圖空白處放上。拖曳移動；拖曳右下角圓點縮放和轉角度。貼紙放在路名和景點下面，「自動避開重疊」會避開它。</div>
-  <div id="stkPalette" class="colors" style="grid-template-columns:repeat(4,1fr)"></div>
-  <div id="stkList" style="border:1px solid var(--line);border-radius:6px;background:#14161a;margin-top:6px"></div>
-  <div id="stkPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
-    <div class="row"><label>大小 mm</label><input type="range" id="kSize" min="5" max="60" step="0.5"><span class="val" id="kSizeV"></span></div>
-    <div class="row"><label>角度 °</label><input type="range" id="kRot" min="-180" max="180" step="1"><span class="val" id="kRotV"></span></div>
-    <div class="row"><label>透明度</label><input type="range" id="kOp" min="0.2" max="1" step="0.05"><span class="val" id="kOpV"></span><label><input type="checkbox" id="kFlip"> 左右翻轉</label></div>
-    <div class="row"><button id="bStkDup">複製</button><button id="bStkDel" style="color:var(--danger)">刪除</button></div>
-  </div>
-</div></details>
-
-<details open id="d13"><summary>13. 外語版本</summary><div class="sec">
+<details open id="d13"><summary>7. 外語版本</summary><div class="sec">
   <div class="row"><label>顯示語言</label><select id="lgSel" style="flex:1"></select><button id="lgAdd">＋ 新增語言</button></div>
   <div class="row"><label>未翻譯的</label><select id="lgFb"><option value="show">顯示中文</option><option value="hide">不顯示</option></select><span class="stat" id="lgStat"></span></div>
   <div class="row"><label>地名自動換行</label><input type="number" id="lgWrap" min="0" max="40" style="width:60px"><span class="stat">個字元以上（0＝不換行；只用在外文的景點、車站名稱，路名不換行）</span></div>
@@ -296,85 +374,6 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><button id="lgPrefill" style="flex:1">填入建議翻譯（只填空白的）</button><button id="lgAuto">自動避開重疊</button></div>
   <div class="row"><button id="lgCsvOut" style="flex:1">匯出翻譯表 CSV</button><button id="lgCsvIn" style="flex:1">匯入 CSV</button><input type="file" id="lgCsvFile" accept=".csv,text/csv" style="display:none"></div>
   <div class="hint">中文資料不會被改動：翻譯另外存。外語版的景點文字位置和中文版分開記，切換後可以各自拖曳。英文路名會沿著道路排列。建議翻譯只涵蓋主要道路與地標，請自行檢查；小店家不翻也可以（遊客可以對照中文招牌）。翻譯表 CSV 可以用 Excel 編輯，或交給 AI 幫忙翻。PDF 檔名會加語言代碼，例如 mapmaker_20261204_1_en.pdf。</div>
-</div></details>
-<details open id="d8"><summary>8. 路名</summary><div class="sec">
-  <div class="hint">中文路名逐字直立、沿著道路排列；英文路名沿道路走、放在道路旁邊。工具列「🏷 路名」可以拖曳路名沿著道路移動、點選後在下方編輯。</div>
-  <div class="row"><label><input type="checkbox" id="lblEn"> 顯示英文路名</label></div>
-  <div class="row"><label>中文大小 mm</label><input type="range" id="lblZh" min="2" max="7" step="0.1"><span class="val" id="lblZhV"></span></div>
-  <div class="row"><label>英文大小 mm</label><input type="range" id="lblEnS" min="1.2" max="4.5" step="0.1"><span class="val" id="lblEnSV"></span></div>
-  <div class="colors"><div><input type="color" id="lblColor">中文顏色</div><div><input type="color" id="lblEnColor">英文顏色</div></div>
-  <div class="row"><button id="bLblAuto" style="flex:1">依道路等級自動</button><button id="bLblNone" style="flex:1">全部不顯示</button></div>
-  <div class="hint">預設只顯示主要與次要道路的路名，勾選清單可以個別開關。</div>
-  <div id="lblList" style="max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
-  <div id="lblPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
-    <div style="font-weight:700" id="lName"></div>
-    <div class="row"><label>中文顯示</label><input type="text" id="lZh" style="flex:1"></div>
-    <div class="row"><label>英文</label><input type="text" id="lEn" style="flex:1"></div>
-    <div class="row"><label><input type="checkbox" id="lShow"> 顯示</label><label><input type="checkbox" id="lEnOff"> 不顯示英文</label><label><input type="checkbox" id="lFlip"> 英文放另一側</label></div>
-    <div class="row"><label>大小</label><select id="lSize"><option value="">依道路寬度</option><option value="L">大</option><option value="M">中</option><option value="S">小</option></select><button id="lReset">位置還原到中間</button></div>
-  </div>
-</div></details>
-
-<details open id="d7"><summary>7. 景點與商家</summary><div class="sec">
-  <div class="row"><button id="bPoiFetch" class="pri" style="flex:1">下載景點資料</button></div>
-  <div class="stat" id="poiPoolTxt">尚未下載景點資料</div>
-  <div id="poiImport" style="display:none">
-    <div class="hint">勾選要加入地圖的分類（已加入的不會重複）：</div>
-    <div id="poiCats" class="colors"></div>
-    <div class="row"><button id="bPoiAddCats" style="flex:1">加入勾選的分類</button></div>
-  </div>
-  <div class="row"><button id="bDraftPois" class="pri" style="flex:1">載入草稿店家</button></div>
-  <div class="hint">一次載入草稿上的店家與景點（含公休備註）。標 ⚠ 的位置是推估的，請在地圖上確認或拖曳修正，再取消「位置待確認」。</div>
-  <div class="row"><button id="bPoisIn" style="flex:1">匯入景點清單</button><button id="bPoisOut" style="flex:1">匯出景點清單</button><input type="file" id="fPois" accept=".json" hidden></div>
-  <div class="row" style="justify-content:space-between"><b>店家清單比對</b><button id="bWish">比對並加入</button></div>
-  <div class="hint">一行一個名稱。連鎖店（7-ELEVEN、全家、星巴克）會加入範圍內所有分店。</div>
-  <textarea id="wishList" style="min-height:120px"></textarea>
-  <div class="hint" id="wishResult"></div>
-  <div class="hint">工具列「📍 景點」：點空白處新增景點、點圖示編輯、拖曳圖示或文字微調位置、雙擊圖示還原。</div>
-  <div class="row"><input type="text" id="qPoi" placeholder="篩選景點" style="flex:1"><span class="stat" id="poiCount"></span></div>
-  <div id="poiList" style="max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
-  <div id="stPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
-    <div style="font-weight:700" id="stTitle"></div>
-    <div class="row"><label>顯示名稱</label><input type="text" id="stZh" style="flex:1" placeholder="空白＝自動"></div>
-    <div class="row"><label>英文</label><input type="text" id="stEn" style="flex:1" placeholder="空白＝OSM 英文站名"></div>
-    <div class="row"><label>文字位置</label><button data-sside="r">右</button><button data-sside="l">左</button><button data-sside="t">上</button><button data-sside="b">下</button></div>
-    <div class="row"><button id="stLocate">在地圖上找</button><button id="stReset">還原位置</button></div>
-  </div>
-  <div id="poiPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
-    <div class="row"><label>名稱</label><textarea id="pName" rows="2" style="flex:1;min-height:38px" placeholder="按 Enter 換行，例：鶯歌陶瓷⏎博物館"></textarea></div>
-    <div class="row"><label>分類</label><select id="pCat" style="flex:1"></select></div>
-    <div class="row"><label>備註</label><input type="text" id="pNote" placeholder="例：周一公休" style="flex:1"></div>
-    <div class="row"><label><input type="checkbox" id="pMine"> 我的店</label><label><input type="checkbox" id="pRec"> 推薦</label><label><input type="checkbox" id="pHide"> 隱藏</label><label><input type="checkbox" id="pVerify"> 位置待確認</label></div>
-    <div class="row"><label>圖示</label><select id="pGlyph" style="flex:1"></select><label><input type="checkbox" id="pColOn"> 自訂色</label><input type="color" id="pColor"></div>
-    <div class="row"><label>插圖</label><select id="pIllu" style="flex:1"></select><label><input type="checkbox" id="pIlluBadge"> 角落小圖示</label></div>
-    <div class="row"><label>插圖大小 mm</label><input type="range" id="pIlluSize" min="8" max="30" step="0.5"><span class="val" id="pIlluSizeV"></span></div>
-    <div class="row"><label><input type="checkbox" id="pIlluFlip"> 插圖左右翻轉</label><label>洗手間角標</label><input type="range" id="pIlluWc" min="0.6" max="2" step="0.05" style="width:90px"><span class="val" id="pIlluWcV"></span></div>
-    <div class="row"><label>圖示倍率</label><input type="range" id="pIsz" min="0.6" max="2.2" step="0.05"><span class="val" id="pIszV"></span></div>
-    <div class="row"><label>文字倍率</label><input type="range" id="pFsz" min="0.6" max="2" step="0.05"><span class="val" id="pFszV"></span><button id="pStyleReset">樣式回預設</button></div>
-    <div class="row"><label><input type="checkbox" id="pGlow"> 底光（淡黃光暈）</label><input type="range" id="pGlowS" min="0.6" max="1.8" step="0.05" style="width:80px"><span class="val" id="pGlowSV"></span></div>
-    <div class="row"><label><input type="checkbox" id="pTag"> 紅底名牌</label><input type="color" id="pTagColor" title="名牌顏色"></div>
-    <div class="row"><label><input type="checkbox" id="pWc"> 有洗手間</label><label><input type="checkbox" id="pAtm"> 有 ATM</label><span class="stat">圖示右下角加藍色小角標（開放大家使用的才勾）</span></div>
-    <div class="row"><label>文字位置</label><button data-side="r">右</button><button data-side="l">左</button><button data-side="t">上</button><button data-side="b">下</button></div>
-    <div class="row"><button id="pLocate">在地圖上找</button><button id="pReset">還原位置</button><button id="pDel" style="color:var(--danger)">刪除</button></div>
-  </div>
-  <div style="font-weight:700;margin-top:10px">車站</div>
-  <div id="stList" style="border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
-  <div class="row"><label>車站圖示倍率</label><input type="range" id="stSize" min="0.8" max="2" step="0.05"><span class="val" id="stSizeV"></span></div>
-  <div class="row"><label><input type="checkbox" id="stZhan"> 站名加「站」</label><label><input type="checkbox" id="stEnOn"> 英文站名</label><label><input type="checkbox" id="stRef"> 捷運站號</label></div>
-  <div class="hint">「📍 景點」模式可以拖曳車站圖示和站名，雙擊圖示還原；點車站可改顯示名稱。</div>
-  <div class="row"><button id="bAutoLbl" class="pri" style="flex:1">自動避開重疊</button><button id="bClearLbl" style="flex:1">清除手動文字位置</button></div>
-  <div class="hint">「📍 景點」模式下，文字和其他文字或圖示重疊時會出現紅色虛線框。文字拖離圖示時會自動加上細引線。</div>
-  <div class="row"><label>圖示大小 mm</label><input type="range" id="poiIcon" min="3" max="9" step="0.5"><span class="val" id="poiIconV"></span></div>
-  <div class="row"><button id="bIlluAuto" style="flex:1">大型地標自動套用插圖</button></div>
-  <div class="hint">依名稱自動套用：老街陶館、光點、新北市美術館、陶瓷博物館、古鐘樓公園、清水公園（公園插圖）。也可在景點編輯框個別選。</div>
-  <div class="row"><label>洗手間</label><select id="poiWcMode"><option value="badge">角標（壓在圖示右下）</option><option value="side">並排（圖示旁獨立小圖）</option></select></div>
-  <div class="row"><label><input type="checkbox" id="poiMineStar"> 「我的店」圖示加星號</label></div>
-  <div class="row"><label>洗手間角標</label><input type="range" id="poiWc" min="0.35" max="0.8" step="0.01"><span class="val" id="poiWcV"></span></div>
-  <div class="row"><label>文字大小 mm</label><input type="range" id="poiFont" min="2" max="6" step="0.1"><span class="val" id="poiFontV"></span></div>
-  <div class="hint">文字 3 mm 約 8.5 pt；給長者看建議 3.5 mm（約 10 pt）以上。</div>
-  <div class="row"><label><input type="checkbox" id="poiNotes"> 顯示備註（公休等）</label></div>
-  <div class="row"><button id="bPreviewPng" style="flex:1">輸出成品預覽 PNG</button></div>
-  <div class="hint">成品預覽包含道路、鐵道、車站與景點，用來檢查排版；正式印刷檔之後由 PDF 輸出。</div>
 </div></details>
 </aside>
 
@@ -401,7 +400,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     </div></div>
     <button id="bFit">⤢ 全圖</button>
     <div class="tgrp tright" data-grp="out"><button class="tmain pri"></button><button class="tcaret pri" title="其他輸出">▾</button><div class="tmenu">
-      <button data-out="pdf">📄 輸出正式 PDF<small>送印用，向量、含出血；依第 9 區的「加裁切線」設定</small></button>
+      <button data-out="pdf">📄 輸出正式 PDF<small>送印用，向量、含出血；依左側第 6 區的「加裁切線」設定</small></button>
       <button data-out="png">🖼 成品預覽 PNG<small>快速看排版用的圖片</small></button>
       <button data-out="print">🖨 列印測試（A4）<small>用家裡的印表機試印一張</small></button>
     </div></div>
@@ -423,7 +422,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.15',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.16',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -946,27 +945,29 @@ function flash(key){flashKey=key;renderOverlay();clearTimeout(flashTimer);flashT
 function setGroup(key,state){const g=F.groups[key];const ws=g?g.ways:F.roads.filter(r=>r.key===key);ws.forEach(r=>delete S.wayState[r.id]);if(state)S.groupState[key]=state;else delete S.groupState[key];}
 function toggleGroup(key){const ws=(F.groups[key]?F.groups[key].ways:F.roads.filter(r=>r.key===key));const anyVis=ws.some(isVisible);setGroup(key,anyVis?'hide':'keep');}
 function showSel(){
-  const p=$('selPanel');if(!selKey||!F){p.style.display='none';return}
-  const ws=F.roads.filter(r=>r.key===selKey);if(!ws.length){p.style.display='none';return}
+  const p=$('selPanel');if(!selKey||!F){p.style.display='none';lblSel=null;return}
+  const ws=F.roads.filter(r=>r.key===selKey);if(!ws.length){p.style.display='none';lblSel=null;return}
   const g=F.groups[selKey];p.style.display='block';
   $('selName').textContent=g?g.name+(g.en?'（'+g.en+'）':''):'未命名道路';
   const lv=Math.min(...ws.map(r=>r.lvl));
   $('selInfo').textContent=`${LEVEL_NAMES[lv]}・${ws.length} 段・目前${ws.some(isVisible)?'顯示':'隱藏'}`;
   $('sWidth').value=S.groupWidth[selKey]||'';
-  $('sLbl').disabled=!g;$('sLblGo').disabled=!g;$('sLbl').checked=!!(g&&lblShown(g));
+  lblSel=g?selKey:null;showLbl();
 }
-$('sLbl').onchange=()=>{const g=F&&F.groups[selKey];if(!g)return;setLbl(selKey,'show',$('sLbl').checked);commit();renderLblList();refresh()};
-$('sLblGo').onclick=()=>{if(!F||!F.groups[selKey])return;selectLbl(selKey);reveal('lblPanel')};
 
 // ---------- interaction ----------
 let drag=null,dragRect=null,dragEll=null,dragBox=null,spaceDown=false;
 function setBboxLocal(r){const a=unproj(r.x,r.y),b=unproj(r.x+r.w,r.y+r.h);S.bbox=[+b[0].toFixed(6),+a[1].toFixed(6),+a[0].toFixed(6),+b[1].toFixed(6)];
   if(!S.osm)S.frame=null;commit();updStats();msg(S.osm?'範圍已更新。按「下載地圖資料」重新下載；頁面框可用「頁面框對齊資料範圍」對齊':'範圍已設定，請按左側「下載地圖資料」')}
 function toWorld(ev){const r=svg.getBoundingClientRect();return [(ev.clientX-r.left-view.tx)/view.s,(ev.clientY-r.top-view.ty)/view.s]}
+// v2.16: picking a tool in the toolbar opens and scrolls to its sidebar section
+const MODE_SEC={select:'d2',toggle:'d2',node:'d3',bbox:'d1',frame:'d5',core:'d4',poi:'d7',label:'d8',zone:'d10',arrow:'d11',sticker:'d11',layout:'d9'};
+function revealSec(m){const el=$(MODE_SEC[m]);if(!el)return;let d=el;while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}
+  requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 function setMode(m){
   mode=m;document.querySelectorAll('#tools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));try{tgrpSync(m)}catch(e){}
   svg.className.baseVal=(m==='bbox'||m==='core')?'cross':'pan';
-  const hints={view:'拖曳平移、滾輪縮放',bbox:'拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放；按住 Shift 拖曳一定畫新框',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',layout:'拖曳說明框移動、拖曳右下角圓點縮放；資訊區設定在左側第 9 區',sticker:'左側先選一張貼紙，再點地圖空白處放上；拖曳移動，拖曳右下角圓點縮放、轉角度',arrow:'點空白處新增箭頭；拖曳箭頭移動、拖曳箭頭尖端的圓點轉向和改長度、拖曳文字牌微調位置（雙擊放回）',zone:'拖曳區域名稱標籤移動；按左側「手動點路口」後依序點路口，點回第一個路口完成',label:'拖曳路名沿著道路移動；點路名在左側編輯；雙擊路名還原到中間',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
+  const hints={view:'拖曳平移、滾輪縮放',bbox:'拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放；按住 Shift 拖曳一定畫新框',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',layout:'拖曳說明框移動、拖曳右下角圓點縮放；資訊區設定在左側第 6 區',sticker:'左側先選一張貼紙，再點地圖空白處放上；拖曳移動，拖曳右下角圓點縮放、轉角度',arrow:'點空白處新增箭頭；拖曳箭頭移動、拖曳箭頭尖端的圓點轉向和改長度、拖曳文字牌微調位置（雙擊放回）',zone:'拖曳區域名稱標籤移動；按左側「手動點路口」後依序點路口，點回第一個路口完成',label:'拖曳路名沿著道路移動；點路名在左側編輯；雙擊路名還原到中間',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
   Object.assign(hints,{
     bbox:'資料範圍：決定從開放地圖下載哪一塊區域的道路（通常只在一開始設定一次，要比印刷範圍大）。拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放',
     frame:'印刷範圍（A4）：決定地圖上哪一部分會印在紙上。拖曳框移動，拖曳右下角圓點縮放',
@@ -1059,7 +1060,7 @@ svg.addEventListener('pointerup',e=>{
   if(d.type==='txtbox'){if(d.moved)commit();else reveal(d.rv);refresh();return}
   if(d.type==='cmp'){if(d.moved)commit();else reveal('cmpOn');refresh();return}
   if(d.type==='og'){if(d.moved)commit();else reveal('ogBox');refresh();return}
-  if(d.type==='lbl'){if(d.moved)commit();else{selectLbl(d.key);reveal('lblPanel')}refresh();return}
+  if(d.type==='lbl'){if(d.moved)commit();refresh();return}
   if(d.type==='poiIcon'||d.type==='poiLabel'){if(d.moved){commit();if(d.p.station)renderStList()}else selectPoi(d.p.id,true);refresh();return}
   if(d.type==='pan'&&!d.moved&&mode==='poi'&&S.osm){const w=toWorld(e);const q=invFish(w);const ll=unproj(q[0],q[1]);
     const p={id:newPid(),name:'新景點',cat:'other',note:'',lat:+ll[0].toFixed(7),lon:+ll[1].toFixed(7),dx:0,dy:0,lx:null,ly:null,mine:false,rec:false,hidden:false};
@@ -1093,7 +1094,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false});
 window.addEventListener('resize',()=>{refresh();renderTiles()});
-document.querySelectorAll('#tools [data-mode]').forEach(b=>b.onclick=()=>{closeTgrps();setMode(b.dataset.mode)});
+document.querySelectorAll('#tools [data-mode]').forEach(b=>b.onclick=()=>{closeTgrps();setMode(b.dataset.mode);revealSec(b.dataset.mode)});
 // ---- toolbar groups (v2.15): remember the last choice per group ----
 const TGRP_DEF={road:'select',mark:'poi',page:'layout',out:'pdf'};let tgrpLast={};try{tgrpLast=JSON.parse(localStorage.getItem('mm_tgrp')||'{}')||{}}catch(e){tgrpLast={}}
 function closeTgrps(except){document.querySelectorAll('#tools .tgrp.open').forEach(g=>{if(g!==except)g.classList.remove('open')})}
@@ -1102,7 +1103,7 @@ function tgrpLabel(g){const k=g.dataset.grp;let v=tgrpLast[k]||TGRP_DEF[k];let i
 function tgrpSync(m){document.querySelectorAll('#tools .tgrp').forEach(g=>{const k=g.dataset.grp;if(k==='out')return;const has=!!g.querySelector(`[data-mode="${m}"]`);if(has){tgrpLast[k]=m;try{localStorage.setItem('mm_tgrp',JSON.stringify(tgrpLast))}catch(e){}}g.classList.toggle('on',has);tgrpLabel(g)})}
 function doOut(v){if(v==='pdf')$('bPdf').click();else if(v==='png')$('bPreviewPng').click();else if(v==='print')$('bPrint').click()}
 document.querySelectorAll('#tools .tgrp').forEach(g=>{const k=g.dataset.grp;tgrpLabel(g);
-  g.querySelector('.tmain').onclick=()=>{closeTgrps();const v=tgrpLabel(g);if(k==='out')doOut(v);else setMode(v)};
+  g.querySelector('.tmain').onclick=()=>{closeTgrps();const v=tgrpLabel(g);if(k==='out')doOut(v);else{setMode(v);revealSec(v)}};
   g.querySelector('.tcaret').onclick=e=>{e.stopPropagation();closeTgrps(g);g.classList.toggle('open')};
   if(k==='out')g.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{closeTgrps();tgrpLast.out=b.dataset.out;try{localStorage.setItem('mm_tgrp',JSON.stringify(tgrpLast))}catch(e){}tgrpLabel(g);doOut(b.dataset.out)})});
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#tools .tgrp'))closeTgrps()});
@@ -2004,7 +2005,7 @@ function renderLblList(){
 function showLbl(){const el=$('lblPanel');const g=F&&F.groups[lblSel];if(!g){el.style.display='none';return}el.style.display='block';const c=lblCfg(lblSel);
   $('lName').textContent=g.name;$('lZh').value=c.zh||'';$('lZh').placeholder=g.name;$('lEn').value=c.en!=null?c.en:'';$('lEn').placeholder=g.en||'輸入英文路名';
   $('lShow').checked=lblShown(g);$('lEnOff').checked=c.enOff===true;$('lFlip').checked=!!c.flip;$('lSize').value=c.size||''}
-function selectLbl(key){lblSel=key;renderLblList();refresh()}
+function selectLbl(key){if(!F||!F.groups[key])return;selKey=key;if(mode!=='select')setMode('select');showSel();renderLblList();renderOverlay();refresh();reveal('selPanel')}
 function initLblUI(){
   $('lblList').addEventListener('change',e=>{const row=e.target.closest('.rl');if(!row)return;setLbl(row.dataset.k,'show',e.target.checked);commit();renderLblList();refresh()});
   $('lblList').addEventListener('click',e=>{if(e.target.classList.contains('nm')){selectLbl(e.target.closest('.rl').dataset.k);flash(lblSel)}});
