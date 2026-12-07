@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.14.2</title>
+<title>地圖製作 v2.14.3</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -65,7 +65,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.14.2</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.14.3</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -397,7 +397,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.14.2',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.14.3',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -1218,7 +1218,7 @@ $('bPng').onclick=()=>{const s=exportSVGString(true);if(!s){msg('請先載入資
 function saveProject(){S.savedAt=new Date().toISOString();const nm=outName('project','json');saveOut(new Blob([JSON.stringify(S)],{type:'application/json'}),nm,'專案已儲存')}
 function loadProject(obj){
   if(!obj||obj.app!=='mapmaker')throw new Error('不是地圖製作的專案檔');
-  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.labelStyle=Object.assign(defaultState().labelStyle,obj.labelStyle||{});S.labels=obj.labels||{};{const dl=defaultState().layout;const ol=obj.layout||{};S.layout={panel:Object.assign(dl.panel,ol.panel||{}),callout:Object.assign(dl.callout,ol.callout||{}),compass:Object.assign(dl.compass,ol.compass||{}),title:Object.assign(dl.title,ol.title||{}),credit:Object.assign(dl.credit,ol.credit||{})}}if(!Array.isArray(S.zones))S.zones=defaultZones();S.stationCfg=obj.stationCfg||{};S.arrows=Array.isArray(obj.arrows)?obj.arrows:[];S.stickers=Array.isArray(obj.stickers)?obj.stickers:[];S.stationStyle=Object.assign(defaultState().stationStyle,obj.stationStyle||{});{const dg=defaultGuides();const og=obj.outGuides||{};S.outGuides=Object.assign(dg,og,{items:Array.isArray(og.items)?og.items:dg.items})}S.pois=obj.pois||[];S.pois.forEach(p=>{if(p.wc===undefined)p.wc=/^(老街陶館|鶯歌光點美學館)$/.test(p.name||'')});S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
+  const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.labelStyle=Object.assign(defaultState().labelStyle,obj.labelStyle||{});S.labels=obj.labels||{};{const dl=defaultState().layout;const ol=obj.layout||{};S.layout=Object.assign({},ol,{panel:Object.assign(dl.panel,ol.panel||{}),callout:Object.assign(dl.callout,ol.callout||{}),compass:Object.assign(dl.compass,ol.compass||{}),title:Object.assign(dl.title,ol.title||{}),credit:Object.assign(dl.credit,ol.credit||{}),info:ol.info?Object.assign(infoDefaults(),ol.info):infoDefaults()})}if(!Array.isArray(S.zones))S.zones=defaultZones();S.stationCfg=obj.stationCfg||{};S.arrows=Array.isArray(obj.arrows)?obj.arrows:[];S.stickers=Array.isArray(obj.stickers)?obj.stickers:[];S.stationStyle=Object.assign(defaultState().stationStyle,obj.stationStyle||{});{const dg=defaultGuides();const og=obj.outGuides||{};S.outGuides=Object.assign(dg,og,{items:Array.isArray(og.items)?og.items:dg.items})}S.pois=obj.pois||[];S.pois.forEach(p=>{if(p.wc===undefined)p.wc=/^(老街陶館|鶯歌光點美學館)$/.test(p.name||'')});S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
   featuresFor=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
 }
 $('bSave').onclick=saveProject;
