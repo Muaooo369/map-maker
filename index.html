@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.17</title>
+<title>地圖製作 v2.19</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -11,6 +11,13 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 #app{display:grid;grid-template-columns:360px 1fr;grid-template-rows:52px 1fr 30px;height:100vh}
 header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
 header h1{font-size:18px;margin:0 12px 0 0;font-weight:700;color:var(--acc)}
+.hgrp{position:relative}
+.hgrp .hmenu{display:none;position:absolute;top:100%;left:0;margin-top:4px;background:#1f2228;border:1px solid #4a4f58;border-radius:8px;padding:4px;min-width:260px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.hgrp.open .hmenu{display:block}
+.hgrp .hmenu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:7px 10px;color:var(--text);font-size:14px;cursor:pointer}
+.hgrp .hmenu button:hover{background:#2c3038}
+.hgrp .hmenu small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.hgrp .fmName{border-top:1px solid #3a3e46;margin-top:4px;padding:6px 10px 3px;color:var(--muted);font-size:12px}
 header .ver{font-size:13px;color:var(--muted);margin-right:auto}
 button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 12px;font-size:14px;cursor:pointer;font-family:inherit}
 button:hover{border-color:var(--acc)}
@@ -82,9 +89,13 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.17</span>
-  <button id="bNew">開新專案</button>
-  <button id="bOpen">開啟專案</button>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.19</span>
+  <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
+    <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
+    <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
+    <button data-f="saveas">📝 另存專案（命名）<small>自己取名字存一份；之後「儲存專案」都存到這個名字</small></button>
+    <div class="fmName" id="fmName"></div></div></div>
+  <button id="bNew" hidden>開新專案</button>
   <button id="bSave" class="pri">儲存專案</button>
   <button id="bUndo" title="復原上一步（Ctrl＋Z）">復原</button>
   <button id="bRedo" title="Ctrl+Y">重做</button>
@@ -365,7 +376,13 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">列印測試會開新視窗：選 A4、橫向、邊界「無」、比例 100%。也能選「另存為 PDF」。</div>
 </div></details>
 
-<details open id="d13"><summary>7. 外語版本</summary><div class="sec">
+<details open id="dTheme"><summary>7. 風格與效果</summary><div class="sec">
+  <div class="row"><label>配色風格</label><select id="thPal" style="flex:1"></select></div>
+  <div class="row"><label><input type="checkbox" id="thHand"> 手繪線條</label><label><input type="checkbox" id="thPaper"> 紙紋底</label></div>
+  <div class="hint">只改外觀，不動任何內容和位置；隨時可以切回「原本」。風格跟著專案存檔，中英日共用。<br>「黑白線稿」會把所有顏色（包含你自訂的顏色、插圖和貼紙）轉成黑灰，適合黑白列印；其他風格會保留你自訂的顏色，景點分類色會調得比較收斂。<br>手繪線條：道路、河、公園邊緣微微抖動。紙紋底：鋪一層淡淡的紙張纖維（只有這層是圖片，文字仍是向量）。</div>
+</div></details>
+
+<details open id="d13"><summary>8. 外語版本</summary><div class="sec">
   <div class="row"><label>顯示語言</label><select id="lgSel" style="flex:1"></select><button id="lgAdd">＋ 新增語言</button></div>
   <div class="row"><label>未翻譯的</label><select id="lgFb"><option value="show">顯示中文</option><option value="hide">不顯示</option></select><span class="stat" id="lgStat"></span></div>
   <div class="row"><label>地名自動換行</label><input type="number" id="lgWrap" min="0" max="40" style="width:60px"><span class="stat">個字元以上（0＝不換行；只用在外文的景點、車站名稱，路名不換行）</span></div>
@@ -422,7 +439,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.17',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.19',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -442,6 +459,81 @@ const PAL0={
   fpDimFill:'#f1f0ee',fpDimLine:'#c9c6c1',fpDimText:'#8d8984',fpDimNote:'#a19d97',fpDimCorFill:'#f3f1ed',fpDimCorLine:'#dcd7cf',fpDimCorText:'#aaa49a',fpShopEFill:'#a8301f',fpShopELine:'#7a1f14',fpShopEText:'#fff',fpHereEText:'#ffd9cf',fpDimElevFill:'#eeeeec',fpDimElevLine:'#bdbab4',fpDimElevText:'#7d7a74',fpArrowE:'#a8301f',
 };
 let PC=PAL0;
+// ---- 風格（v2.18）與效果（v2.19）----
+// 風格自訂的顏色一律寫大寫，畫完後的「整體調色」只動小寫顏色（景點分類色、你自訂的顏色、插圖），不會重複處理。
+const THEMES={
+  orig:{n:'原本（暖米色）'},
+  kraft:{n:'牛皮紙復古',speck:'#4A3018',
+    st:{bg:'#E3CFA8',road:'#F7EEDB',casing:'#6B4E33',park:'#B3B184',water:'#98AFAE',rail:'#4A3626',metro:'#4E7C93'},
+    pc:{halo:'#EEDFC2',card:'#F6ECD6',cardSoft:'#F3E6CC',white:'#F8F0DE',frame:'#94744F',divider:'#94744F',line:'#5A4129',ink:'#3D2814',inkSoft:'#6B5238',inkBody:'#463020',text:'#3A2512',credit:'#5E4A34',muted:'#9B8566',poiLeader:'#6B5238',railLight:'#EEDFC2',bridge:'#5A4129',south1:'#D9C49C',south2:'#B59E78'},
+    tone:{sat:0.62,mix:'#6E4F33',k:0.16}},
+  bw:{n:'黑白線稿',speck:'#000000',
+    st:{bg:'#FFFFFF',road:'#FFFFFF',casing:'#262626',park:'#E2E2E2',water:'#C4C4C4',rail:'#333333',metro:'#8C8C8C'},
+    pc:{halo:'#FFFFFF',card:'#FFFFFF',cardSoft:'#FFFFFF',frame:'#7A7A7A',divider:'#7A7A7A',line:'#333333',ink:'#1A1A1A',inkSoft:'#555555',inkBody:'#262626',text:'#1A1A1A',mineText:'#000000',credit:'#555555',muted:'#8A8A8A',poiLeader:'#555555',bridge:'#333333',mine:'#1A1A1A',tag:'#1A1A1A',star:'#333333',north1:'#1A1A1A',north2:'#555555',south1:'#E0E0E0',south2:'#B0B0B0',glow1:'#E6E6E6',glow2:'#F2F2F2'},
+    tone:{gray:true}},
+  wa:{n:'和風淡墨',speck:'#2B2622',
+    st:{bg:'#F4EFE4',road:'#FCFAF4',casing:'#4A4440',park:'#CDD3BC',water:'#B7C6CC',rail:'#3B3634',metro:'#5B7A8C'},
+    pc:{halo:'#F4EFE4',card:'#FBF8F1',cardSoft:'#F8F3EA',white:'#FCFAF4',frame:'#8C8278',divider:'#8C8278',line:'#4A4440',ink:'#2B2622',inkSoft:'#5E5650',inkBody:'#332C27',text:'#2B2622',credit:'#5E5650',muted:'#9A928A',poiLeader:'#6A625B',railLight:'#F4EFE4',bridge:'#4A4440',
+      mine:'#B23A2B',mineText:'#9E2F22',tag:'#B23A2B',north1:'#B23A2B',north2:'#7E261D',south1:'#DCD5C8',south2:'#B8AFA2',star:'#C8963E',
+      fpShopEFill:'#B23A2B',fpShopELine:'#7E261D',fpShopFill:'#F6E2DC',fpShopLine:'#B23A2B',fpShopText:'#9E2F22',fpHereText:'#B23A2B',fpArrow:'#B23A2B',fpArrowE:'#B23A2B'},
+    tone:{sat:0.38,mix:'#3A3532',k:0.12}},
+  wc:{n:'淡彩水彩',speck:'#6A5A48',wash:true,
+    st:{bg:'#FBF7EF',road:'#FFFFFF',casing:'#A0958A',park:'#CFE3B5',water:'#B9DBEA',rail:'#857A70',metro:'#6FA8CF'},
+    pc:{halo:'#FBF7EF',card:'#FFFDF8',cardSoft:'#FFFBF3',frame:'#C6B8A4',divider:'#C6B8A4',line:'#857A70',ink:'#4A4038',inkSoft:'#7A6E62',text:'#463C34',credit:'#7A6E62',poiLeader:'#9A8E82',railLight:'#FFFFFF',bridge:'#857A70'},
+    tone:{sat:0.8,mix:'#FFFFFF',k:0.2}},
+};
+function curTheme(){const t=S.theme||{};return THEMES[t.pal]||THEMES.orig}
+function syncTheme(){const t=curTheme();PC=t.pc?Object.assign({},PAL0,t.pc):PAL0}
+function themeStyle(){const t=curTheme();return t.st?Object.assign({},S.style,t.st):S.style}
+const UI_COLORS=new Set(['#ffd166','#ff9f1c','#e5484d','#222','#222222','#e0a45c','#d0574a','#5fb3a8']);
+const toneCache=new Map();
+function toneHex(h,tn){const key=h+JSON.stringify(tn);if(toneCache.has(key))return toneCache.get(key);
+  let x=h.slice(1);if(x.length===3)x=x.split('').map(c=>c+c).join('');
+  let r=parseInt(x.slice(0,2),16)/255,g=parseInt(x.slice(2,4),16)/255,b=parseInt(x.slice(4,6),16)/255;let out=h;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+  if(!(mx===mn&&(mx===1||mx===0))){
+    if(tn.gray){const lum=0.299*r+0.587*g+0.114*b;const v=(mx-mn)>0.2&&lum<0.85?0.12+lum*0.6:lum;r=g=b=v}
+    else{const l=(mx+mn)/2;let hh=0,ss=0;const d=mx-mn;if(d){ss=l>0.5?d/(2-mx-mn):d/(mx+mn);hh=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);hh/=6}
+      ss*=tn.sat;const q=l<0.5?l*(1+ss):l+ss-l*ss,pp=2*l-q;const f=t=>{t=(t+1)%1;return t<1/6?pp+(q-pp)*6*t:t<1/2?q:t<2/3?pp+(q-pp)*(2/3-t)*6:pp};
+      r=f(hh+1/3);g=f(hh);b=f(hh-1/3);const m=tn.mix.slice(1);const mr=parseInt(m.slice(0,2),16)/255,mg=parseInt(m.slice(2,4),16)/255,mb=parseInt(m.slice(4,6),16)/255;
+      r=r+(mr-r)*tn.k;g=g+(mg-g)*tn.k;b=b+(mb-b)*tn.k}
+    out='#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('').toUpperCase()}
+  toneCache.set(key,out);return out}
+function themeStr(str){const t=curTheme();if(!t.tone||!str)return str;
+  return str.replace(/(?<=["':\s,])#([0-9a-f]{6}|[0-9a-f]{3})(?=["';\s),])/g,m=>UI_COLORS.has(m)?m:toneHex(m,t.tone))}
+// 手繪線條：在每段直線中間加上輕微、固定（不會每次重畫都變）的抖動；路口和轉折點不動，所以道路仍然接得起來
+function wob(d,amp,step){if(!d||!(amp>0)||/[^MLZ0-9.\- ]/.test(d))return d;
+  const tok=d.match(/[MLZ]|-?\d*\.?\d+/g);let out='',px=0,py=0,i=0;
+  while(i<tok.length){const c=tok[i++];if(c==='Z'){out+='Z';continue}
+    if(c!=='M'&&c!=='L')return d;const x=+tok[i++],y=+tok[i++];
+    if(c==='L'){const dx=x-px,dy=y-py,Ln=Math.hypot(dx,dy),n=Math.floor(Ln/step);
+      if(n>=1){const nx=-dy/Ln,ny=dx/Ln;let hs=Math.sin(px*12.9898+py*78.233+x*37.719+y*4.581)*43758.5453;hs-=Math.floor(hs);
+        const ph=hs*6.283,waves=Math.max(1,Math.round(Ln/(step*9))),a=amp*(0.55+0.9*hs);
+        for(let k=1;k<=n;k++){const t=k/(n+1),o=a*Math.sin(Math.PI*t)*(0.65*Math.sin(ph+t*Math.PI*2*waves)+0.35*Math.sin(ph*2.3+t*Math.PI*5*waves));
+          out+='L'+f1(px+dx*t+nx*o)+' '+f1(py+dy*t+ny*o)}}}
+    out+=c+f1(x)+' '+f1(y);px=x;py=y}
+  return out}
+// 你自訂過的顏色（和預設不同的）在「黑白」以外的風格保持原色：畫圖時暫時改成大寫，整體調色就會略過它
+const UC_DEF={lbl:'#4a3424',lblEn:'#6e5a46',title:'#4a3424',panel:'#e8d9bf',lColor:'#c0392b',arrow:'#c0392b'};
+function withUC(fn){const t=curTheme();if(!t.tone||t.tone.gray)return fn();const back=[];
+  const keep=(o,k,def)=>{if(!o)return;const v=o[k];if(typeof v==='string'&&/^#[0-9a-f]{3,6}$/.test(v)&&(def===undefined||v.toLowerCase()!==def)){back.push([o,k,v]);o[k]=v.toUpperCase()}};
+  try{(S.pois||[]).forEach(p=>{keep(p,'color');keep(p,'tagColor')});(S.zones||[]).forEach(z=>keep(z,'color',{z_oldst:'#d9822b',z_food:'#2e9e6a'}[z.id]));
+    (S.arrows||[]).forEach(a=>keep(a,'color',UC_DEF.arrow));const ls=S.labelStyle;keep(ls,'color',UC_DEF.lbl);keep(ls,'enColor',UC_DEF.lblEn);
+    const l=S.layout||{};keep(l.title,'color',UC_DEF.title);keep(l.panel,'color',UC_DEF.panel);keep(l.callout,'lColor',UC_DEF.lColor);
+    return fn()}finally{for(const [o,k,v] of back)o[k]=v}}
+function handOn(){return !!(S.theme&&S.theme.hand)}
+// 紙紋：用程式畫的紙張纖維與斑點（每次都一樣），鋪在底色上、道路和文字下面；只有這一層是圖片
+const paperCache={};
+function paperURL(bg){const t=curTheme();const key=bg+(t.speck||'#4A3018')+PAGE.bw+'x'+PAGE.bh;if(paperCache[key])return paperCache[key];
+  const W=1600,H=Math.round(W*PAGE.bh/PAGE.bw);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  let sd=20261207;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const sp=t.speck||'#4A3018';const rgb=[1,3,5].map(i=>parseInt(sp.slice(i,i+2),16)).join(',');
+  for(let k=0;k<46;k++){const cx=rnd()*W,cy=rnd()*H,r=60+rnd()*220;const gr=x.createRadialGradient(cx,cy,0,cx,cy,r);gr.addColorStop(0,`rgba(${rgb},${0.018+rnd()*0.03})`);gr.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=gr;x.fillRect(cx-r,cy-r,r*2,r*2)}
+  x.lineCap='round';for(let k=0;k<900;k++){const x0=rnd()*W,y0=rnd()*H,a=rnd()*Math.PI*2,l=5+rnd()*26;x.strokeStyle=`rgba(${rgb},${0.05+rnd()*0.09})`;x.lineWidth=0.5+rnd()*0.7;x.beginPath();x.moveTo(x0,y0);x.quadraticCurveTo(x0+Math.cos(a+0.6)*l*0.5,y0+Math.sin(a+0.6)*l*0.5,x0+Math.cos(a)*l,y0+Math.sin(a)*l);x.stroke()}
+  for(let k=0;k<7000;k++){x.fillStyle=`rgba(${rgb},${0.06+rnd()*0.16})`;const s2=rnd()<0.85?1:2;x.fillRect(rnd()*W,rnd()*H,s2,s2)}
+  return paperCache[key]=c.toDataURL('image/jpeg',0.82)}
+function paperSVG(bg){if(!(S.theme&&S.theme.paper))return '';const f=frameRect();if(!f)return '';
+  return `<image x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" preserveAspectRatio="none" href="${paperURL(bg)}" pointer-events="none"/>`}
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -490,7 +582,7 @@ function defaultState(){
     style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#2b7fc4',railOp:0.7,railW:1.5,metroW:1.4,metroStyle:'dash',wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
-    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],
+    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],theme:{pal:'orig',hand:false,paper:false},
     layout:{panel:{on:true,side:'left',w:78,color:'#e8d9bf'},callout:{on:true,x:null,y:null,w:null,h:null,fs:3.2,title:'老街陶館 2F',shop:'仙道木雕坊',rest:'甕仔麵',restNote:'推薦・周二公休',elev:'電梯',guide:'出電梯右轉，左手邊就是我們，\n對面是甕仔麵。',lOn:true,lName:'肉桂捲',lNote:'',gfs:1,gw:0.42,galign:'start',leader:'curve',mark:'A',anchor:null,lColor:'#c0392b',lw:0.9,bend:0.35,arrow:true},compass:{on:true,size:14,x:null,y:null},title:{on:true,text:'鶯歌散步地圖',sub:'',fs:9,color:'#4a3424',bg:true,x:null,y:null},credit:{on:true,text:'地圖資料 © OpenStreetMap contributors\nopenstreetmap.org/copyright｜{日期}更新',fs:2,fmt:'ym',date:'',x:null,y:null}},
     zones:defaultZones(),
     stationCfg:{},stationStyle:{size:1.25,zhan:true,en:false,ref:true},
@@ -533,7 +625,7 @@ async function pickDir(){if(!window.showDirectoryPicker){alert('這個瀏覽器�
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 
 // ---------- undo ----------
-const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers'];
+const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers','theme'];
 let undoStack=[],redoStack=[];
 function snap(){const o={};UNDO_KEYS.forEach(k=>o[k]=S[k]);return JSON.stringify(o)}
 let lastSnap=null;
@@ -808,21 +900,25 @@ function stationInfo(s){
   return {metro,label,ref:metro?s.ref:''};
 }
 function mapSVG(g,opt){
-  const st=S.style,u=upm();
+  const st=themeStyle(),u=upm(),th=curTheme(),hd=handOn(),wa=th.wash;
+  const WR=d=>hd?wob(d,0.28*u,0.9*u):d,WA=d=>(hd||wa)?wob(d,(wa?0.55:0.4)*u,1.1*u):d;
   const W={L:st.wL*u,M:st.wM*u,S:st.wS*u},C=st.wC*u;
   let h='';
   const b=bboxLocal();
   if(opt.bgRect)h+=`<rect x="${opt.bgRect.x}" y="${opt.bgRect.y}" width="${opt.bgRect.w}" height="${opt.bgRect.h}" fill="${st.bg}"/>`;
-  for(const a of g.areas)if(a.type==='water')h+=`<path d="${a.d}" fill="${st.water}" fill-rule="evenodd"/>`;
-  for(const a of g.areas)if(a.type==='park')h+=`<path d="${a.d}" fill="${st.park}" fill-rule="evenodd"/>`;
-  for(const w of g.wl)h+=`<path d="${w.d}" fill="none" stroke="${st.water}" stroke-width="${(w.kind==='river'||w.kind==='canal'?2.2:0.9)*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(opt.bgRect)h+=paperSVG(st.bg);
+  for(const tp of ['water','park']){const col=st[tp];
+    for(const a of g.areas)if(a.type===tp){const d=WA(a.d);
+      if(wa)h+=`<path d="${d}" fill="${col}" fill-opacity=".45" stroke="${col}" stroke-opacity=".35" stroke-width="${1.4*u}" stroke-linejoin="round" fill-rule="evenodd" transform="translate(${f1(0.35*u)} ${f1(0.3*u)})"/>`;
+      h+=`<path d="${d}" fill="${col}"${wa?' fill-opacity=".85"':''} fill-rule="evenodd"/>`}}
+  for(const w of g.wl)h+=`<path d="${WA(w.d)}" fill="none" stroke="${st.water}" stroke-width="${(w.kind==='river'||w.kind==='canal'?2.2:0.9)*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const order=['S','M','L'];
   const tun=g.roads.filter(x=>x.r.tunnel),nor=g.roads.filter(x=>!x.r.tunnel);
-  for(const c of order){const ds=tun.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*Math.max(C,0.25*u)}" stroke-dasharray="${1.3*u} ${0.9*u}" stroke-linejoin="round"/><path d="${ds}" fill="none" stroke="${st.road}" stroke-opacity=".75" stroke-width="${W[c]}" stroke-linejoin="round"/>`}
-  if(C>0)for(const c of order){const ds=nor.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*C}" stroke-linecap="round" stroke-linejoin="round"/>`}
-  for(const c of order){const ds=nor.filter(x=>x.cat===c).map(x=>x.d).join('');if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.road}" stroke-width="${W[c]}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  for(const c of order){const ds=WR(tun.filter(x=>x.cat===c).map(x=>x.d).join(''));if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*Math.max(C,0.25*u)}" stroke-dasharray="${1.3*u} ${0.9*u}" stroke-linejoin="round"/><path d="${ds}" fill="none" stroke="${st.road}" stroke-opacity=".75" stroke-width="${W[c]}" stroke-linejoin="round"/>`}
+  if(C>0)for(const c of order){const ds=WR(nor.filter(x=>x.cat===c).map(x=>x.d).join(''));if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*C}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  for(const c of order){const ds=WR(nor.filter(x=>x.cat===c).map(x=>x.d).join(''));if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.road}" stroke-width="${W[c]}" stroke-linecap="round" stroke-linejoin="round"/>`}
   if(opt.rails){
-    const rr=g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join(''),mm=g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join('');
+    const rr=WR(g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join('')),mm=WR(g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join(''));
     h+=`<g opacity="${st.railOp}">`;
     const rw=(st.railW||1.1)*u,mw=(st.metroW||1.0)*u,ms=st.metroStyle||'solid';
     if(mm){h+=`<path d="${mm}" fill="none" stroke="${PC.railLight}" stroke-width="${mw+0.7*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -843,8 +939,8 @@ function refresh(){if(rafPending)return;rafPending=true;requestAnimationFrame(()
 function refreshAll(){buildFeaturesIfNeeded();try{renderLangList()}catch(e){};renderRoadList();renderPoiList();renderLblList();renderZoneList();renderArrowList();renderStickerList();refresh();renderTiles();updStats()}
 let featuresFor=null;
 function buildFeaturesIfNeeded(){if(featuresFor!==S.osm){buildFeatures();featuresFor=S.osm}}
-function renderMap(){return withLang(renderMap0)}
-function renderMap0(){
+function renderMap(){return withLang(()=>withUC(renderMap0))}
+function renderMap0(){syncTheme();
   if(!S.osm){gMap.innerHTML='';lastGeom=null;return}
   const g=computeGeom();lastGeom=g;if(!g){gMap.innerHTML='';return}
   const b=bboxLocal();
@@ -868,7 +964,7 @@ function renderMap0(){
   h+=labelSVG(g.labels,mode==='label');
   h+=poiSVG(g.pois,mode==='poi');
   h+=layoutSVG(g,mode==='layout');
-  gMap.innerHTML=h;
+  gMap.innerHTML=themeStr(h);
 }
 function groupD(key){if(!lastGeom||!key)return '';return lastGeom.roads.filter(x=>x.r.key===key).map(x=>x.d).concat(lastGeom.hidden.filter(x=>x.r.key===key).map(x=>x.d)).join('')}
 function renderOverlay(){
@@ -1127,7 +1223,7 @@ document.querySelectorAll('#tools .tgrp').forEach(g=>{const k=g.dataset.grp;tgrp
   if(k==='out')g.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{closeTgrps();tgrpLast.out=b.dataset.out;try{localStorage.setItem('mm_tgrp',JSON.stringify(tgrpLast))}catch(e){}tgrpLabel(g);doOut(b.dataset.out)})});
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#tools .tgrp'))closeTgrps()});
 try{tgrpSync(mode)}catch(e){}
-window.addEventListener('keydown',e=>{if(e.key==='Escape')closeTgrps()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){closeTgrps();closeFileMenu()}});
 function fitTo(r){if(!r)return;const R=svg.getBoundingClientRect();const s=Math.min((R.width-60)/r.w,(R.height-90)/r.h);view.s=s;view.tx=R.width/2-(r.x+r.w/2)*s;view.ty=R.height/2+20-(r.y+r.h/2)*s;applyView();refresh();renderTiles()}
 $('bFit').onclick=()=>fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
 
@@ -1204,6 +1300,7 @@ $('aiPrompt').oninput=()=>{S.prompt=$('aiPrompt').value;scheduleSave()};
 $('bCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);msg('提示詞已複製')}catch(e){$('aiPrompt').select();document.execCommand('copy');msg('提示詞已複製')}};
 function syncUI(){
   try{syncLangUI()}catch(e){}
+  try{syncThemeUI()}catch(e){}
   ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC','railW','metroW','poiIcon','poiFont','lblZh','lblEnS','stSize','poiWc'].forEach(id=>$(id)._sync());renderArrowList();
   $('stZhan').checked=S.stationStyle.zhan!==false;$('stEnOn').checked=!!S.stationStyle.en;$('stRef').checked=S.stationStyle.ref!==false;syncGuideUI();
   syncLayoutUI();
@@ -1278,25 +1375,40 @@ function exportSVGString(px){
 $('bSvg').onclick=()=>{const s=exportSVGString(false);if(!s){msg('請先載入資料',true);return}saveOut(new Blob([s],{type:'image/svg+xml'}),outName('base','svg'),'SVG 已輸出')};
 $('bPng').onclick=()=>{const s=exportSVGString(true);if(!s){msg('請先載入資料',true);return}busy(true,'產生 PNG 中…');
   const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
-  img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=S.style.bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=themeStyle().bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
     c.toBlob(b=>{busy(false);saveOut(b,outName('base','png'),'PNG 已輸出（3579×2551，含出血）')},'image/png')};
   img.onerror=()=>{busy(false);msg('PNG 產生失敗',true)};img.src=url};
 
 // ---------- project ----------
-function saveProject(){S.savedAt=new Date().toISOString();const nm=outName('project','json');saveOut(new Blob([JSON.stringify(S)],{type:'application/json'}),nm,'專案已儲存')}
+function saveProject(){S.savedAt=new Date().toISOString();const nm=S.projName?S.projName+'.json':outName('project','json');saveOut(new Blob([JSON.stringify(S)],{type:'application/json'}),nm,'專案已儲存')}
 function loadProject(obj){
   if(!obj||obj.app!=='mapmaker')throw new Error('不是地圖製作的專案檔');
   const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.labelStyle=Object.assign(defaultState().labelStyle,obj.labelStyle||{});S.labels=obj.labels||{};{const dl=defaultState().layout;const ol=obj.layout||{};S.layout=Object.assign({},ol,{panel:Object.assign(dl.panel,ol.panel||{}),callout:Object.assign(dl.callout,ol.callout||{}),compass:Object.assign(dl.compass,ol.compass||{}),title:Object.assign(dl.title,ol.title||{}),credit:Object.assign(dl.credit,ol.credit||{}),info:ol.info?Object.assign(infoDefaults(),ol.info):infoDefaults()})}if(!Array.isArray(S.zones))S.zones=defaultZones();S.stationCfg=obj.stationCfg||{};S.arrows=Array.isArray(obj.arrows)?obj.arrows:[];S.stickers=Array.isArray(obj.stickers)?obj.stickers:[];S.stationStyle=Object.assign(defaultState().stationStyle,obj.stationStyle||{});{const dg=defaultGuides();const og=obj.outGuides||{};S.outGuides=Object.assign(dg,og,{items:Array.isArray(og.items)?og.items:dg.items})}S.pois=obj.pois||[];S.pois.forEach(p=>{if(p.wc===undefined)p.wc=/^(老街陶館|鶯歌光點美學館)$/.test(p.name||'')});S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
   featuresFor=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
 }
 $('bSave').onclick=saveProject;
-$('bOpen').onclick=()=>$('fProject').click();
 $('fProject').onchange=async()=>{const f=$('fProject').files[0];if(!f)return;$('fProject').value='';try{loadProject(JSON.parse(await f.text()));scheduleSave();msg('已開啟專案：'+f.name)}catch(e){msg('開啟失敗：'+e.message,true)}};
 $('bNew').onclick=()=>{if(!confirm('開新專案？目前的進度若未儲存將會遺失（自動暫存也會被覆蓋）。'))return;S=defaultState();featuresFor=null;F=null;selKey=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();scheduleSave();initView();msg('已開新專案')};
 $('bGray').onclick=()=>{const on=!$('bGray').classList.contains('on');$('bGray').classList.toggle('on',on);svg.style.filter=on?'grayscale(1)':'';$('bGray').textContent=on?'灰階預覽：開':'灰階預覽';msg(on?'灰階預覽中：模擬黑白印表機的效果（只影響畫面，不影響輸出）':'已回到彩色')};
 $('bDir').onclick=pickDir;
 (async()=>{try{const h=await idbGet('dirHandle');if(h){dirHandle=h;updDirBtn()}}catch(e){}})();
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
+// ---- 風格 UI ----
+function TH(){if(!S.theme)S.theme={pal:'orig',hand:false,paper:false};return S.theme}
+function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thHand').checked=!!t.hand;$('thPaper').checked=!!t.paper}
+$('thPal').innerHTML=Object.entries(THEMES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+$('thPal').onchange=()=>{TH().pal=$('thPal').value;commit();refresh();msg('風格：'+curTheme().n)};
+$('thHand').onchange=()=>{TH().hand=$('thHand').checked;commit();refresh()};
+$('thPaper').onchange=()=>{TH().paper=$('thPaper').checked;if(TH().paper)busy(true,'產生紙紋中…');setTimeout(()=>{commit();refresh();busy(false)},30)};
+// ---- 檔案選單 ----
+function closeFileMenu(){$('fileMenu').classList.remove('open')}
+$('bFile').onclick=e=>{e.stopPropagation();const g=$('fileMenu');const o=!g.classList.contains('open');closeFileMenu();if(o){$('fmName').textContent=S.projName?'目前名稱：'+S.projName:'尚未命名（儲存時用日期自動命名）';g.classList.add('open')}};
+document.addEventListener('click',e=>{if(!e.target.closest('#fileMenu'))closeFileMenu()});
+$('fileMenu').querySelector('.hmenu').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;closeFileMenu();const f=b.dataset.f;
+  if(f==='new')$('bNew').onclick();else if(f==='open')$('fProject').click();else if(f==='saveas')saveProjectAs()};
+function cleanName(n){return String(n||'').replace(/\.json$/i,'').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim().slice(0,60)}
+function saveProjectAs(){const def=S.projName||('鶯歌地圖_'+ymd());const n=cleanName(prompt('專案名稱（存成「名稱.json」；之後按「儲存專案」都會存到這個名稱）',def));if(!n){msg('已取消另存');return}
+  S.projName=n;saveProject()}
 
 // ---------- init ----------
 function initView(){const R=svg.getBoundingClientRect();view.s=0.6;view.tx=R.width/2;view.ty=R.height/2;applyView();refresh();renderTiles()}
@@ -1708,15 +1820,15 @@ function initPoiUI(){
   $('bClearLbl').onclick=()=>{if(!confirm('清除所有景點手動拖曳過的文字位置？'))return;(S.pois||[]).forEach(p=>{p.lx=p.ly=null});commit();refresh()};
   $('bPreviewPng').onclick=()=>{const s=exportPreviewString();if(!s){msg('請先載入資料',true);return}svgToPng(s,outName(curLang()==='zh'?'preview':'preview_'+curLang(),'png'),'成品預覽 PNG 已輸出')};
 }
-function exportPreviewString(){return withLang(exportPreviewString0)}
-function exportPreviewString0(){
+function exportPreviewString(){return withLang(()=>withUC(exportPreviewString0))}
+function exportPreviewString0(){syncTheme();
   const f=frameRect();if(!f||!S.osm)return null;
   const g=computeGeom({forceFish:true,noHidden:true});
-  const body=mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+zoneSVG(g,false)+stickersSVG(false)+labelSVG(g.labels,false)+poiSVG(g.pois,false)+layoutSVG(g,false);
+  const body=themeStr(mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+zoneSVG(g,false)+stickersSVG(false)+labelSVG(g.labels,false)+poiSVG(g.pois,false)+layoutSVG(g,false));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" width="${PAGE.pxW}" height="${PAGE.pxH}">${body}</svg>`;
 }
 function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
-  img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=S.style.bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>{busy(false);saveOut(b,name,doneMsg)},'image/png')};
+  img.onload=()=>{const c=document.createElement('canvas');c.width=PAGE.pxW;c.height=PAGE.pxH;const ctx=c.getContext('2d');ctx.fillStyle=themeStyle().bg;ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>{busy(false);saveOut(b,name,doneMsg)},'image/png')};
   img.onerror=()=>{busy(false);msg('PNG 產生失敗',true)};img.src=url}
 
 // ---------- shop info block + QR codes (v2.11) ----------
@@ -1936,7 +2048,7 @@ async function exportPDF(){const str=exportPreviewString();if(!str){msg('請先�
     const root=pdfPrepSVG(str);
     const miss=new Set();const has=(fam,ch)=>{try{const f=pdf.internal.getFont(fam,'normal');const cm=f&&f.metadata&&f.metadata.cmap&&f.metadata.cmap.unicode&&f.metadata.cmap.unicode.codeMap;return !cm||cm[ch.codePointAt(0)]!=null}catch(e){return true}};
     root.querySelectorAll('text').forEach(t=>{const fam=(t.closest('[font-family]')||root).getAttribute('font-family');for(const ch of t.textContent)if(ch.trim()&&!has(fam,ch))miss.add(ch)});
-    pdf.setFillColor(S.style.bg||'#ffffff');pdf.rect(m,m,PAGE.bw,PAGE.bh,'F');
+    pdf.setFillColor(themeStyle().bg||'#ffffff');pdf.rect(m,m,PAGE.bw,PAGE.bh,'F');
     host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:10px;height:10px;overflow:hidden';host.appendChild(document.importNode(root,true));document.body.appendChild(host);pdfHalos(host.firstChild,+root.getAttribute('width')||PAGE.pxW);
     await pdf.svg(host.firstChild,{x:m,y:m,width:PAGE.bw,height:PAGE.bh});
     if(marks)pdfCropMarks(pdf,m);
@@ -2232,7 +2344,7 @@ function guidesSVG(g,P,interactive){
     if(it.kind==='metro'){const T=refNum(it.ref);const cand=cs.filter(x=>x.near&&refNum(x.near.ref)!=null);if(T==null||on==null||!cand.length)c=cs[0];
       else{cand.sort((a,b)=>refNum(a.near.ref)-refNum(b.near.ref));c=T<on?cand[0]:cand[cand.length-1];if(cand.length===1){const n=refNum(c.near.ref);if((T<on)!==(n<=on)&&cs.length>1)c=cs.find(x=>x!==c)||c}}}
     else{const b=it.bear||[1,0];let bd=-Infinity;for(const x of cs){const d=x.dir[0]*b[0]+x.dir[1]*b[1];if(d>bd){bd=d;c=x}}}
-    const col=it.kind==='metro'?S.style.metro:PC.guide;
+    const col=it.kind==='metro'?themeStyle().metro:PC.guide;
     const n=(it.kind==='metro'&&on!=null&&refNum(it.ref)!=null)?Math.abs(refNum(it.ref)-on):null;
     const l2=it.l2!=null?String(it.l2):(it.kind==='metro'?(n?String(TR('og:auto','捷運 {n} 站')).replace('{n}',n):'MRT'):'')+(it.time?`${it.kind==='metro'?'・':''}約 ${it.time} 分`:'');
     const ad=fs*1.9,pad=fs*0.55,w1=txtW(it.name,fs),w2=l2?txtW(l2,fs*0.8):0;const W=ad+pad*2.2+Math.max(w1,w2),H=Math.max(ad,l2?fs*2.15:fs*1.2)+pad*1.2;
