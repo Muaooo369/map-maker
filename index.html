@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.22</title>
+<title>地圖製作 v2.23</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -84,12 +84,16 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 @font-face{font-family:'MMSans';src:url(fonts/MMSans-Regular.ttf) format('truetype');font-weight:100 599}
 @font-face{font-family:'MMSans';src:url(fonts/MMSans-Bold.ttf) format('truetype');font-weight:600 900}
 @font-face{font-family:'MMKai';src:url(fonts/MMKai.ttf) format('truetype');font-weight:100 900}
+@font-face{font-family:'MMRound';src:url(fonts/MMRound.ttf) format('truetype');font-weight:100 900}
+@font-face{font-family:'MMHand';src:url(fonts/MMHand.ttf) format('truetype');font-weight:100 900}
+@font-face{font-family:'MMSerif';src:url(fonts/MMSerif-Regular.ttf) format('truetype');font-weight:100 599}
+@font-face{font-family:'MMSerif';src:url(fonts/MMSerif-Bold.ttf) format('truetype');font-weight:600 900}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.22</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.23</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -380,7 +384,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <details open id="dTheme"><summary>6. 風格</summary><div class="sec">
   <div class="row"><label>配色風格</label><select id="thPal" style="flex:1"></select></div>
   <div class="hint" style="margin-top:0">換配色時會帶入它建議的字型、圖示與圓潤度；之後可以在下面自己改。</div>
-  <div class="row"><label>字型</label><select id="thFont" style="flex:1"><option value="sans">黑體（清楚醒目）</option><option value="kai">楷體（霞鶩文楷，手寫感）</option></select></div>
+  <div class="row"><label>字型</label><select id="thFont" style="flex:1"><option value="sans">黑體（清楚醒目）</option><option value="kai">楷體（霞鶩文楷，手寫感）</option><option value="round">粉圓體（圓潤可愛）</option><option value="serif">宋體（思源宋體，端正典雅）</option><option value="hand">芫荽體（隨性手寫）</option></select></div>
   <div class="row"><label>圖示形狀</label><select id="thPoi" style="flex:1"><option value="circle">圓形</option><option value="square">方形（印章感）</option><option value="ring">空心圈（適合黑白）</option></select></div>
   <div class="row"><label>色塊邊緣圓潤</label><input type="range" id="thRound" min="0" max="8" step="0.1"><span class="val" id="thRoundV"></span></div>
   <div class="row"><label>道路轉彎圓潤</label><input type="range" id="thRRound" min="0" max="6" step="0.1"><span class="val" id="thRRoundV"></span></div>
@@ -444,7 +448,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.22',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.23',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -502,6 +506,7 @@ const THEMES={
 };
 
 const KAI_FONT="'MMKai','LXGW WenKai TC','Kaiti TC',serif";
+const FONT_STACK={kai:KAI_FONT,round:"'MMRound','jf-openhuninn',sans-serif",serif:"'MMSerif','Noto Serif TC',serif",hand:"'MMHand','Iansui',sans-serif"};
 const TH_OPT=['font','poi','round','roadRound'];
 function SX(k,d){const t=S.theme||{};if(TH_OPT.includes(k)&&t[k]!=null)return t[k];const v=(curTheme().sx||{})[k];return v===undefined?d:v}
 function curTheme(){const t=S.theme||{};return THEMES[t.pal]||THEMES.orig}
@@ -522,7 +527,7 @@ function toneHex(h,tn){const key=h+JSON.stringify(tn);if(toneCache.has(key))retu
     out='#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('').toUpperCase()}
   toneCache.set(key,out);return out}
 function themeStr(str){const t=curTheme();if(!str)return str;
-  if(SX('font')==='kai')str=str.split(POI_FONT).join(KAI_FONT);
+  {const fs=FONT_STACK[SX('font')];if(fs)str=str.split(POI_FONT).join(fs)}
   if(!t.tone)return str;const keep=new Set(t.tone.keep||[]);
   return str.replace(/(?<=["':\s,])#([0-9a-f]{6}|[0-9a-f]{3})(?=["';\s),])/g,m=>UI_COLORS.has(m)||keep.has(m)?m:toneHex(m,t.tone))}
 // 色塊邊緣修圓：先把太密的點合併，再把每個轉角換成半徑約 r 的弧（二次曲線），形狀不會變胖
@@ -2028,18 +2033,19 @@ function parseCSV(s){const rows=[];let row=[],cur='',q=false;for(let i=0;i<s.len
   if(cur!==''||row.length){row.push(cur);rows.push(row)}return rows.filter(r=>r.some(x=>x!==''))}
 
 // ---------- formal PDF (v2.10) ----------
-const PDF_FONT_FILES=['MMSans-Regular.ttf','MMSans-Bold.ttf','MMKai.ttf'];let pdfFontCache=null;
+const PDF_FAMS={MMSans:['MMSans-Regular.ttf','MMSans-Bold.ttf'],MMKai:['MMKai.ttf','MMKai.ttf'],MMRound:['MMRound.ttf','MMRound.ttf'],MMSerif:['MMSerif-Regular.ttf','MMSerif-Bold.ttf'],MMHand:['MMHand.ttf','MMHand.ttf']};
+let PDF_FONT_FILES=['MMSans-Regular.ttf','MMSans-Bold.ttf','MMKai.ttf'];const pdfFontCache={};
 function loadScript(src){return new Promise((ok,ng)=>{if(document.querySelector(`script[data-src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.dataset.src=src;e.onload=ok;e.onerror=()=>ng(new Error('載入失敗：'+src));document.head.appendChild(e)})}
 function ab2b64(buf){const b=new Uint8Array(buf);let t='';for(let i=0;i<b.length;i+=0x8000)t+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(t)}
-function pickFontFiles(){return new Promise(res=>{msg('瀏覽器不允許直接讀取字型：請在跳出的視窗選取工具資料夾 fonts 裡的三個字型檔（'+PDF_FONT_FILES.join('、')+'）');const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.ttf';
+function pickFontFiles(){return new Promise(res=>{msg('瀏覽器不允許直接讀取字型：請在跳出的視窗選取工具資料夾 fonts 裡的這些字型檔（'+PDF_FONT_FILES.join('、')+'）');const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.ttf';
   inp.onchange=async()=>{const out={};for(const f of inp.files)if(PDF_FONT_FILES.includes(f.name))out[f.name]=ab2b64(await f.arrayBuffer());const miss=PDF_FONT_FILES.filter(n=>!out[n]);if(miss.length){msg('少了字型檔：'+miss.join('、'),true);res(null)}else res(out)};inp.click()})}
-async function getPdfFonts(){if(pdfFontCache)return pdfFontCache;const files={};
-  try{for(const n of PDF_FONT_FILES){const r=await fetch('fonts/'+n);if(!r.ok)throw new Error(n);files[n]=ab2b64(await r.arrayBuffer())}}
-  catch(e){busy(false);const p=await pickFontFiles();if(!p)return null;busy(true,'產生 PDF 中…');Object.assign(files,p)}
-  return pdfFontCache=files}
+async function getPdfFonts(need){PDF_FONT_FILES=[...new Set(need)].filter(n=>!pdfFontCache[n]);
+  try{for(const n of PDF_FONT_FILES){const r=await fetch('fonts/'+n);if(!r.ok)throw new Error(n);pdfFontCache[n]=ab2b64(await r.arrayBuffer())}}
+  catch(e){busy(false);PDF_FONT_FILES=PDF_FONT_FILES.filter(n=>!pdfFontCache[n]);const p=await pickFontFiles();if(!p)return null;busy(true,'產生 PDF 中…');Object.assign(pdfFontCache,p)}
+  return pdfFontCache}
 function pdfPrepSVG(str){const d=new DOMParser().parseFromString(str,'image/svg+xml');const root=d.documentElement;
   root.setAttribute('font-family','MMSans');
-  root.querySelectorAll('[font-family]').forEach(el=>{const f=el.getAttribute('font-family');el.setAttribute('font-family',/kai|楷/i.test(f)?'MMKai':'MMSans')});
+  root.querySelectorAll('[font-family]').forEach(el=>{const f=el.getAttribute('font-family');el.setAttribute('font-family',/MMRound/.test(f)?'MMRound':/MMSerif/.test(f)?'MMSerif':/MMHand/.test(f)?'MMHand':/kai|楷/i.test(f)?'MMKai':'MMSans')});
   root.querySelectorAll('[font-weight]').forEach(el=>{const w=el.getAttribute('font-weight');el.setAttribute('font-weight',(w==='bold'||w==='bolder'||+w>=600)?'bold':'normal')});
   return root}
 // white halos (svg2pdf ignores paint-order and does not scale text outline width): run on the live, attached SVG.
@@ -2057,12 +2063,12 @@ function pdfCropMarks(pdf,m){const B=PAGE.bleed,x0=m+B,y0=m+B,x1=x0+PAGE.tw,y1=y
 async function exportPDF(){const str=exportPreviewString();if(!str){msg('請先載入資料',true);return}
   busy(true,'產生 PDF 中…（字型較大，第一次約需 10～30 秒）');let host=null;
   try{await loadScript('lib/jspdf.umd.min.js');await loadScript('lib/svg2pdf.umd.min.js');
-    const fonts=await getPdfFonts();if(!fonts){busy(false);return}
+    const root=pdfPrepSVG(str);const fams=new Set(['MMSans',...[...root.querySelectorAll('[font-family]')].map(e=>e.getAttribute('font-family'))].filter(f=>PDF_FAMS[f]));
+    const fonts=await getPdfFonts([...fams].flatMap(f=>PDF_FAMS[f]));if(!fonts){busy(false);return}
     const marks=$('pdfMarks').checked,m=marks?10:0,W=PAGE.bw+m*2,H=PAGE.bh+m*2;
     const pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H],compress:true,putOnlyUsedFonts:true});
-    for(const [fam,style,file] of [['MMSans','normal','MMSans-Regular.ttf'],['MMSans','bold','MMSans-Bold.ttf'],['MMKai','normal','MMKai.ttf'],['MMKai','bold','MMKai.ttf']]){const v=fam+'-'+style+'.ttf';pdf.addFileToVFS(v,fonts[file]);pdf.addFont(v,fam,style,undefined,'Identity-H')}
+    for(const [fam,style,file] of [...fams].flatMap(f=>[[f,'normal',PDF_FAMS[f][0]],[f,'bold',PDF_FAMS[f][1]]])){const v=fam+'-'+style+'.ttf';pdf.addFileToVFS(v,fonts[file]);pdf.addFont(v,fam,style,undefined,'Identity-H')}
     pdf.setFont('MMSans','normal');
-    const root=pdfPrepSVG(str);
     const miss=new Set();const has=(fam,ch)=>{try{const f=pdf.internal.getFont(fam,'normal');const cm=f&&f.metadata&&f.metadata.cmap&&f.metadata.cmap.unicode&&f.metadata.cmap.unicode.codeMap;return !cm||cm[ch.codePointAt(0)]!=null}catch(e){return true}};
     root.querySelectorAll('text').forEach(t=>{const fam=(t.closest('[font-family]')||root).getAttribute('font-family');for(const ch of t.textContent)if(ch.trim()&&!has(fam,ch))miss.add(ch)});
     pdf.setFillColor(themeStyle().bg||'#ffffff');pdf.rect(m,m,PAGE.bw,PAGE.bh,'F');
