@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.14.3</title>
+<title>地圖製作 v2.15</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -42,7 +42,22 @@ textarea{width:100%;min-height:150px;font-size:12.5px;line-height:1.5}
 .rl.sel{background:#3a3020}
 #selPanel{border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none}
 main{position:relative;overflow:hidden;background:#2a2d33}
-#tools{position:absolute;top:10px;left:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px)}
+#tools{position:absolute;top:10px;left:10px;right:10px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+#tools>*{pointer-events:auto}
+#tools .tgrp{position:relative;display:inline-flex}
+#tools .tgrp .tmain{border-radius:6px 0 0 6px}
+#tools .tgrp .tcaret{border-radius:0 6px 6px 0;padding:0 8px;margin-left:1px}
+#tools .tgrp.on .tmain,.tgrp.on .tcaret{background:#3a3020}
+#tools .tgrp .tmenu{display:none;position:absolute;top:100%;left:0;margin-top:4px;background:#1f2228;border:1px solid #4a4f58;border-radius:8px;padding:4px;min-width:250px;z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#tools .tgrp.open .tmenu{display:block}
+#tools .tgrp .tmenu button{display:block;width:100%;text-align:left;background:transparent;margin:0 0 2px;border-radius:6px;padding:6px 9px;border:none}
+#tools .tgrp .tmain.pri,#tools .tgrp .tcaret.pri{background:var(--acc);color:#1b1306;border-color:var(--acc);font-weight:700}
+#tools .tgrp .tmain.pri:hover,#tools .tgrp .tcaret.pri:hover{background:#eab575}
+#tools .tgrp .tmenu button:hover{background:#2c3038}
+#tools .tgrp .tmenu button.on{background:#3a3020}
+#tools .tgrp .tmenu small{display:block;color:#9aa0a8;font-size:11.5px;margin-top:2px;white-space:normal;line-height:1.35}
+#tools .tright{margin-left:auto}
+#tools .tright .tmenu{left:auto;right:0}
 #tools button{background:rgba(31,34,40,.94);font-size:14px}
 #tools button.on{background:#3a3020}
 #map{width:100%;height:100%;display:block;touch-action:none;user-select:none}
@@ -65,11 +80,11 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.14.3</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.15</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
-  <button id="bUndo" title="Ctrl+Z">復原</button>
+  <button id="bUndo" title="復原上一步（Ctrl＋Z）">復原</button>
   <button id="bRedo" title="Ctrl+Y">重做</button>
   <button id="bGray" title="模擬黑白列印">灰階預覽</button>
   <button id="bDir">📁 選擇存檔資料夾</button>
@@ -366,19 +381,30 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <main>
   <div id="tools">
     <button data-mode="view">✋ 檢視</button>
-    <button data-mode="bbox">▭ 框選範圍</button>
-    <button data-mode="toggle">✂ 點選道路</button>
-    <button data-mode="select">☰ 調整道路</button>
-    <button data-mode="node">⬤ 拖曳節點</button>
-    <button data-mode="core">◎ 核心區</button>
-    <button data-mode="frame">▣ 頁面框</button>
-    <button data-mode="label">🏷 路名</button>
-    <button data-mode="zone">⬚ 區域</button>
-    <button data-mode="arrow">➜ 箭頭</button>
-    <button data-mode="sticker">🖼 貼紙</button>
-    <button data-mode="layout">🗂 版面</button>
-    <button data-mode="poi">📍 景點</button>
+    <div class="tgrp" data-grp="road"><button class="tmain"></button><button class="tcaret" title="更多道路工具">▾</button><div class="tmenu">
+      <button data-mode="select">☰ 調整道路<small>點一條路，調整寬度、狀態與路名</small></button>
+      <button data-mode="toggle">✂ 隱藏／顯示道路<small>點道路切換整條顯示或隱藏；Alt＋點只切換一小段</small></button>
+      <button data-mode="node">⬤ 拖曳節點<small>拖曳路口與轉折點，調整道路形狀</small></button>
+      <button data-mode="label">🏷 移動路名<small>沿著道路拖曳路名位置</small></button>
+    </div></div>
+    <div class="tgrp" data-grp="mark"><button class="tmain"></button><button class="tcaret" title="更多標註工具">▾</button><div class="tmenu">
+      <button data-mode="poi">📍 景點<small>新增、編輯、拖曳景點與商家</small></button>
+      <button data-mode="sticker">🖼 貼紙<small>放上裝飾貼紙與插圖</small></button>
+      <button data-mode="arrow">➜ 箭頭<small>加上方向箭頭與說明文字</small></button>
+      <button data-mode="zone">⬚ 區域虛線<small>商圈虛線框與名稱標籤</small></button>
+    </div></div>
+    <div class="tgrp" data-grp="page"><button class="tmain"></button><button class="tcaret" title="更多版面工具">▾</button><div class="tmenu">
+      <button data-mode="layout">🗂 資訊區與平面圖<small>拖曳標題、平面圖、店家資訊框、指北針</small></button>
+      <button data-mode="core">◎ 核心放大區<small>圈出要放大的重點區域（老街商圈）</small></button>
+      <button data-mode="frame">▣ 印刷範圍（A4）<small>地圖上哪一部分會印在紙上</small></button>
+      <button data-mode="bbox">▭ 資料範圍<small>從開放地圖下載道路的區域，通常只設定一次；要比印刷範圍大</small></button>
+    </div></div>
     <button id="bFit">⤢ 全圖</button>
+    <div class="tgrp tright" data-grp="out"><button class="tmain pri"></button><button class="tcaret pri" title="其他輸出">▾</button><div class="tmenu">
+      <button data-out="pdf">📄 輸出正式 PDF<small>送印用，向量、含出血；依第 9 區的「加裁切線」設定</small></button>
+      <button data-out="png">🖼 成品預覽 PNG<small>快速看排版用的圖片</small></button>
+      <button data-out="print">🖨 列印測試（A4）<small>用家裡的印表機試印一張</small></button>
+    </div></div>
   </div>
   <div id="banner"></div>
   <div id="busy">處理中…</div>
@@ -397,7 +423,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.14.3',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.15',file:'mapmaker'};
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -938,9 +964,17 @@ function setBboxLocal(r){const a=unproj(r.x,r.y),b=unproj(r.x+r.w,r.y+r.h);S.bbo
   if(!S.osm)S.frame=null;commit();updStats();msg(S.osm?'範圍已更新。按「下載地圖資料」重新下載；頁面框可用「頁面框對齊資料範圍」對齊':'範圍已設定，請按左側「下載地圖資料」')}
 function toWorld(ev){const r=svg.getBoundingClientRect();return [(ev.clientX-r.left-view.tx)/view.s,(ev.clientY-r.top-view.ty)/view.s]}
 function setMode(m){
-  mode=m;document.querySelectorAll('#tools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  mode=m;document.querySelectorAll('#tools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));try{tgrpSync(m)}catch(e){}
   svg.className.baseVal=(m==='bbox'||m==='core')?'cross':'pan';
   const hints={view:'拖曳平移、滾輪縮放',bbox:'拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放；按住 Shift 拖曳一定畫新框',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',layout:'拖曳說明框移動、拖曳右下角圓點縮放；資訊區設定在左側第 9 區',sticker:'左側先選一張貼紙，再點地圖空白處放上；拖曳移動，拖曳右下角圓點縮放、轉角度',arrow:'點空白處新增箭頭；拖曳箭頭移動、拖曳箭頭尖端的圓點轉向和改長度、拖曳文字牌微調位置（雙擊放回）',zone:'拖曳區域名稱標籤移動；按左側「手動點路口」後依序點路口，點回第一個路口完成',label:'拖曳路名沿著道路移動；點路名在左側編輯；雙擊路名還原到中間',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
+  Object.assign(hints,{
+    bbox:'資料範圍：決定從開放地圖下載哪一塊區域的道路（通常只在一開始設定一次，要比印刷範圍大）。拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放',
+    frame:'印刷範圍（A4）：決定地圖上哪一部分會印在紙上。拖曳框移動，拖曳右下角圓點縮放',
+    toggle:'隱藏／顯示道路：點道路＝整條同名道路切換；Alt＋點＝只切換一小段（紅虛線＝已隱藏）',
+    select:'調整道路：點一條路選取，左側可調整寬度、狀態與這條路的路名',
+    label:'移動路名：拖曳路名沿著道路移動；雙擊路名還原到中間',
+    core:'核心放大區：拖出一個橢圓作為核心區（編輯時顯示原始比例，離開此模式後套用放大）',
+    layout:'資訊區與平面圖：拖曳標題、平面圖、店家資訊框、指北針移動，拖曳右下角圓點縮放'});
   msg(hints[m]||'');
   if(m!=='select'){selKey=null;showSel()}
   refresh();
@@ -1051,7 +1085,7 @@ svg.addEventListener('pointerup',e=>{
 });
 svg.addEventListener('dblclick',e=>{const zl=e.target.closest&&e.target.closest('[data-zl]');if(mode==='zone'&&zl){const z=zoneById(zl.dataset.zl);if(z){z.ldx=z.ldy=0;commit();refresh()}return}const as=e.target.closest&&e.target.closest('[data-as]');if(as){const a=arrowById(as.dataset.as);if(a){a.tdx=a.tdy=0;commit();refresh()}return}const og=e.target.closest&&e.target.closest('[data-og]');if((mode==='layout'||mode==='poi'||mode==='arrow')&&og){const it=S.outGuides.items[+og.dataset.og];it.dx=it.dy=0;commit();refresh();return}const tb=e.target.closest&&e.target.closest('[data-ttl],[data-cr]');if((mode==='layout'||mode==='poi'||mode==='arrow')&&tb){const o=tb.dataset.ttl?L().title:L().credit;o.x=o.y=null;commit();refresh();return}const cm=e.target.closest&&e.target.closest('[data-cmp]');if((mode==='layout'||mode==='poi'||mode==='arrow')&&cm){L().compass.x=L().compass.y=null;commit();refresh();return}const lb=e.target.closest&&e.target.closest('[data-lb]');if(mode==='label'&&lb){setLbl(lb.dataset.lb,'t',null);commit();refresh();return}const ic=e.target.closest&&e.target.closest('[data-p]');if(mode==='poi'&&ic){const p=poiById(ic.dataset.p);if(p){p.dx=p.dy=0;p.lx=p.ly=null;commit();refresh()}return}if(mode==='node'&&e.target.dataset&&e.target.dataset.n){delete S.offsets[S.simplify.mode][e.target.dataset.n];commit();refresh()}});
 window.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  const tg=e.target;if(tg.tagName==='TEXTAREA'||tg.isContentEditable||(tg.tagName==='INPUT'&&/^(text|number|search|url|email|tel|password|)$/i.test(tg.type||'')))return;
   if(e.code==='Space'){spaceDown=true;e.preventDefault()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
@@ -1059,7 +1093,21 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false});
 window.addEventListener('resize',()=>{refresh();renderTiles()});
-document.querySelectorAll('#tools [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.querySelectorAll('#tools [data-mode]').forEach(b=>b.onclick=()=>{closeTgrps();setMode(b.dataset.mode)});
+// ---- toolbar groups (v2.15): remember the last choice per group ----
+const TGRP_DEF={road:'select',mark:'poi',page:'layout',out:'pdf'};let tgrpLast={};try{tgrpLast=JSON.parse(localStorage.getItem('mm_tgrp')||'{}')||{}}catch(e){tgrpLast={}}
+function closeTgrps(except){document.querySelectorAll('#tools .tgrp.open').forEach(g=>{if(g!==except)g.classList.remove('open')})}
+function tgrpItem(g,v){return g.querySelector(g.dataset.grp==='out'?`[data-out="${v}"]`:`[data-mode="${v}"]`)}
+function tgrpLabel(g){const k=g.dataset.grp;let v=tgrpLast[k]||TGRP_DEF[k];let it=tgrpItem(g,v);if(!it){v=TGRP_DEF[k];it=tgrpItem(g,v)}g.querySelector('.tmain').textContent=it.firstChild.textContent.trim();return v}
+function tgrpSync(m){document.querySelectorAll('#tools .tgrp').forEach(g=>{const k=g.dataset.grp;if(k==='out')return;const has=!!g.querySelector(`[data-mode="${m}"]`);if(has){tgrpLast[k]=m;try{localStorage.setItem('mm_tgrp',JSON.stringify(tgrpLast))}catch(e){}}g.classList.toggle('on',has);tgrpLabel(g)})}
+function doOut(v){if(v==='pdf')$('bPdf').click();else if(v==='png')$('bPreviewPng').click();else if(v==='print')$('bPrint').click()}
+document.querySelectorAll('#tools .tgrp').forEach(g=>{const k=g.dataset.grp;tgrpLabel(g);
+  g.querySelector('.tmain').onclick=()=>{closeTgrps();const v=tgrpLabel(g);if(k==='out')doOut(v);else setMode(v)};
+  g.querySelector('.tcaret').onclick=e=>{e.stopPropagation();closeTgrps(g);g.classList.toggle('open')};
+  if(k==='out')g.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{closeTgrps();tgrpLast.out=b.dataset.out;try{localStorage.setItem('mm_tgrp',JSON.stringify(tgrpLast))}catch(e){}tgrpLabel(g);doOut(b.dataset.out)})});
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#tools .tgrp'))closeTgrps()});
+try{tgrpSync(mode)}catch(e){}
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeTgrps()});
 function fitTo(r){if(!r)return;const R=svg.getBoundingClientRect();const s=Math.min((R.width-60)/r.w,(R.height-90)/r.h);view.s=s;view.tx=R.width/2-(r.x+r.w/2)*s;view.ty=R.height/2+20-(r.y+r.h/2)*s;applyView();refresh();renderTiles()}
 $('bFit').onclick=()=>fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
 
