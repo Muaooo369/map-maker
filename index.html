@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.23</title>
+<title>地圖製作 v2.24</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -93,7 +93,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.23</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.24</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -273,6 +273,10 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <div class="row"><button id="bZoneLblReset">標籤放回原位</button><button id="bZoneDel" style="color:var(--danger)">刪除區域</button></div>
     <div class="hint">「⬚ 區域」模式下可以拖曳名稱標籤，雙擊放回原位。</div>
   </div>
+
+  <div class="subh" id="fillSub" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">填色塊（空地補草地／水域）</div>
+  <div class="hint">工具列「🌳 填色塊」：點道路圍起來的空地，就會填滿；點已經填色的地方可以取消。填色會跟著風格的顏色、圓潤和外擴設定。</div>
+  <div class="row"><label>填入</label><select id="fillType"><option value="park">草地</option><option value="water">水域</option></select><span class="stat" id="fillStat"></span><button id="bFillClear">全部清除</button></div>
 </div></details>
 
 <details id="d8"><summary>3. 路名樣式</summary><div class="sec">
@@ -383,12 +387,21 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <details open id="dTheme"><summary>6. 風格</summary><div class="sec">
   <div class="row"><label>配色風格</label><select id="thPal" style="flex:1"></select></div>
-  <div class="hint" style="margin-top:0">換配色時會帶入它建議的字型、圖示與圓潤度；之後可以在下面自己改。</div>
+  <div class="hint" style="margin-top:0">換配色時會帶入它建議的字型、圖示、圓潤度與外擴；之後可以在下面自己改。</div>
   <div class="row"><label>字型</label><select id="thFont" style="flex:1"><option value="sans">黑體（清楚醒目）</option><option value="kai">楷體（霞鶩文楷，手寫感）</option><option value="round">粉圓體（圓潤可愛）</option><option value="serif">宋體（思源宋體，端正典雅）</option><option value="hand">芫荽體（隨性手寫）</option></select></div>
   <div class="row"><label>圖示形狀</label><select id="thPoi" style="flex:1"><option value="circle">圓形</option><option value="square">方形（印章感）</option><option value="ring">空心圈（適合黑白）</option></select></div>
   <div class="row"><label>色塊邊緣圓潤</label><input type="range" id="thRound" min="0" max="8" step="0.1"><span class="val" id="thRoundV"></span></div>
-  <div class="row"><label>道路轉彎圓潤</label><input type="range" id="thRRound" min="0" max="6" step="0.1"><span class="val" id="thRRoundV"></span></div>
-  <div class="hint">只改外觀，不動任何內容和位置；隨時可以切回「原本」。風格跟著專案存檔，中英日共用。<br>「黑白線稿」會把所有顏色（包含你自訂的顏色、插圖和貼紙）轉成黑灰，適合黑白列印；其他風格會保留你自訂的顏色，景點分類色和插圖會跟著調成同一色調。<br>色塊邊緣圓潤：公園、河川的尖角修成弧形（0＝原本的銳利邊緣）。道路轉彎圓潤：道路的轉折處改成弧線，路口位置不動（0＝原本）。</div>
+  <div class="row"><label>綠地外擴</label><input type="range" id="thPGrow" min="0" max="3" step="0.1"><span class="val" id="thPGrowV"></span></div>
+  <div class="row"><label>水域外擴</label><input type="range" id="thWGrow" min="0" max="3" step="0.1"><span class="val" id="thWGrowV"></span></div>
+  <div class="row"><label>路口轉角圓潤</label><input type="range" id="thJRound" min="0" max="8" step="0.1"><span class="val" id="thJRoundV"></span></div>
+  <div class="subh">散落圖案</div>
+  <div class="row"><label><input type="checkbox" id="moOn"> 顯示</label><select id="moSet" style="flex:1"><option value="yingge">鶯歌組（陶瓶、茶壺、茶杯、窯煙囪、鶯鳥）</option><option value="season">當季（依四季配色）</option><option value="mix">鶯歌＋當季</option><option value="spring">春櫻花瓣</option><option value="summer">夏綠葉</option><option value="autumn">秋楓葉</option><option value="winter">冬雪花</option></select></div>
+  <div class="row"><label>顏色</label><select id="moColor"><option value="mono">單色（跟著配色）</option><option value="color">彩色</option></select><button id="moShuffle">🎲 重新散布</button></div>
+  <div class="row"><label>數量</label><input type="range" id="moN" min="5" max="120" step="1"><span class="val" id="moNV"></span></div>
+  <div class="row"><label>大小 mm</label><input type="range" id="moSize" min="2" max="9" step="0.1"><span class="val" id="moSizeV"></span></div>
+  <div class="row"><label>深淺</label><input type="range" id="moOp" min="0.1" max="1" step="0.05"><span class="val" id="moOpV"></span></div>
+  <div class="hint">自動放在空白處，避開道路、文字、景點、貼紙和資訊區；「當季」在非四季配色時用櫻花瓣。空地不夠時實際數量會比設定少。</div>
+  <div class="hint">只改外觀，不動任何內容和位置；隨時可以切回「原本」。風格跟著專案存檔，中英日共用。<br>「黑白線稿」會把所有顏色（包含你自訂的顏色、插圖和貼紙）轉成黑灰，適合黑白列印；其他風格會保留你自訂的顏色，景點分類色和插圖會跟著調成同一色調。<br>色塊邊緣圓潤：公園、河川的尖角修成弧形（0＝原本的銳利邊緣）。外擴：把修圓後的色塊用同色往外補，貼著道路的空隙會被填滿。路口轉角圓潤：兩條路交會的尖角補成圓弧（0＝原本）。</div>
 </div></details>
 
 <details id="d13"><summary>7. 外語版本</summary><div class="sec">
@@ -417,6 +430,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
       <button data-mode="sticker">🖼 貼紙<small>放上裝飾貼紙與插圖</small></button>
       <button data-mode="arrow">➜ 箭頭<small>加上方向箭頭與說明文字</small></button>
       <button data-mode="zone">⬚ 區域虛線<small>商圈虛線框與名稱標籤</small></button>
+      <button data-mode="fill">🌳 填色塊<small>點道路圍起來的空地，填上草地或水域；再點一次取消</small></button>
     </div></div>
     <div class="tgrp" data-grp="page"><button class="tmain"></button><button class="tcaret" title="更多版面工具">▾</button><div class="tmenu">
       <button data-mode="layout">🗂 資訊區與平面圖<small>拖曳標題、平面圖、店家資訊框、指北針</small></button>
@@ -448,7 +462,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.23',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.24',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -486,28 +500,28 @@ const THEMES={
   wc:{n:'淡彩水彩',wash:true,
     st:{bg:'#FBF7EF',road:'#FFFFFF',casing:'#A0958A',park:'#CFE3B5',water:'#B9DBEA',rail:'#857A70',metro:'#6FA8CF'},
     pc:{halo:'#FBF7EF',card:'#FFFDF8',cardSoft:'#FFFBF3',white:'#FFFFFF',frame:'#C6B8A4',divider:'#C6B8A4',line:'#857A70',ink:'#4A4038',inkSoft:'#7A6E62',text:'#463C34',credit:'#7A6E62',poiLeader:'#9A8E82',railLight:'#FFFFFF',bridge:'#857A70',pageFrame:'#A0958A'},
-    tone:{sat:0.8,mix:'#FFFFFF',k:0.2},sx:{font:'sans',poi:'circle',round:1.5,cardR:1.8,cardW:0.7,shadow:false}},
+    tone:{sat:0.8,mix:'#FFFFFF',k:0.2},sx:{font:'sans',poi:'circle',round:1.5,parkGrow:0.8,waterGrow:0.3,cardR:1.8,cardW:0.7,shadow:false}},
   spring:{n:'四季・春櫻',
     st:{bg:'#FFF8F8',road:'#FFFFFF',casing:'#B58A92',park:'#D9EBC8',water:'#BFE0EC',rail:'#7E6168',metro:'#7FA9D6'},
     pc:{halo:'#FFF8F8',card:'#FFFDFD',cardSoft:'#FFF6F7',white:'#FFFFFF',frame:'#E3B5BF',divider:'#E3B5BF',line:'#8A6A72',ink:'#5A3A42',inkSoft:'#8A6A72',inkBody:'#5A3A42',text:'#4E3138',credit:'#8A6A72',muted:'#C2A3AA',poiLeader:'#A8858D',railLight:'#FFFFFF',bridge:'#8A6A72',glow1:'#FBD3DC',glow2:'#FDE9EE',pageFrame:'#D98C9C'},
-    tone:{sat:0.85,mix:'#F4A7B9',k:0.14},sx:{font:'sans',poi:'circle',round:1.2,cardR:1.4,shadow:false}},
+    tone:{sat:0.85,mix:'#F4A7B9',k:0.14},sx:{font:'sans',poi:'circle',round:1.2,parkGrow:0.6,waterGrow:0.2,cardR:1.4,shadow:false}},
   summer:{n:'四季・夏翠',
     st:{bg:'#F7FBF4',road:'#FFFFFF',casing:'#7E9A86',park:'#BFE3B0',water:'#A6DCEB',rail:'#4F6656',metro:'#4FA3CF'},
     pc:{halo:'#F7FBF4',card:'#FFFFFF',cardSoft:'#FAFDF8',white:'#FFFFFF',frame:'#A9C9B0',divider:'#A9C9B0',line:'#4F6656',ink:'#2F4A38',inkSoft:'#5E7A66',inkBody:'#2F4A38',text:'#2B4434',credit:'#5E7A66',muted:'#9DB5A4',poiLeader:'#7E9A86',railLight:'#FFFFFF',bridge:'#4F6656',glow1:'#FFF0A8',glow2:'#FFF8D6',pageFrame:'#6FA67F'},
-    tone:{sat:0.95,mix:'#5FAF7A',k:0.08},sx:{font:'sans',poi:'circle',round:1.2,cardR:1.4,shadow:false}},
+    tone:{sat:0.95,mix:'#5FAF7A',k:0.08},sx:{font:'sans',poi:'circle',round:1.2,parkGrow:0.6,waterGrow:0.2,cardR:1.4,shadow:false}},
   autumn:{n:'四季・秋楓',
     st:{bg:'#FDF6EC',road:'#FFFFFF',casing:'#A6806A',park:'#E3D6A4',water:'#BCD3D9',rail:'#6B4C3C',metro:'#5E8FB0'},
     pc:{halo:'#FDF6EC',card:'#FFFCF7',cardSoft:'#FEF8EF',white:'#FFFFFF',frame:'#D9AE88',divider:'#D9AE88',line:'#6B4C3C',ink:'#5A3420',inkSoft:'#8A6248',inkBody:'#5A3420',text:'#4F2E1C',credit:'#8A6248',muted:'#C4A285',poiLeader:'#A6806A',railLight:'#FFFFFF',bridge:'#6B4C3C',glow1:'#F9D49A',glow2:'#FCE8C8',pageFrame:'#C46F3C'},
-    tone:{sat:0.85,mix:'#D97B3F',k:0.12},sx:{font:'sans',poi:'circle',round:1.2,cardR:1.4,shadow:false}},
+    tone:{sat:0.85,mix:'#D97B3F',k:0.12},sx:{font:'sans',poi:'circle',round:1.2,parkGrow:0.6,waterGrow:0.2,cardR:1.4,shadow:false}},
   winter:{n:'四季・冬霧',
     st:{bg:'#F6F8FA',road:'#FFFFFF',casing:'#8A96A3',park:'#DDE6E2',water:'#C3D6E3',rail:'#56616E',metro:'#6E95B8'},
     pc:{halo:'#F6F8FA',card:'#FFFFFF',cardSoft:'#FAFBFC',white:'#FFFFFF',frame:'#B8C4D0',divider:'#B8C4D0',line:'#56616E',ink:'#2F3B48',inkSoft:'#5E6B78',inkBody:'#2F3B48',text:'#2B3642',credit:'#5E6B78',muted:'#A3AFBB',poiLeader:'#8A96A3',railLight:'#FFFFFF',bridge:'#56616E',glow1:'#DDE8F2',glow2:'#EEF3F8',pageFrame:'#7C8EA3'},
-    tone:{sat:0.6,mix:'#8CA3BA',k:0.2},sx:{font:'sans',poi:'circle',round:1.2,cardR:1.4,shadow:false}},
+    tone:{sat:0.6,mix:'#8CA3BA',k:0.2},sx:{font:'sans',poi:'circle',round:1.2,parkGrow:0.6,waterGrow:0.2,cardR:1.4,shadow:false}},
 };
 
 const KAI_FONT="'MMKai','LXGW WenKai TC','Kaiti TC',serif";
 const FONT_STACK={kai:KAI_FONT,round:"'MMRound','jf-openhuninn',sans-serif",serif:"'MMSerif','Noto Serif TC',serif",hand:"'MMHand','Iansui',sans-serif"};
-const TH_OPT=['font','poi','round','roadRound'];
+const TH_OPT=['font','poi','round','parkGrow','waterGrow','jRound'];
 function SX(k,d){const t=S.theme||{};if(TH_OPT.includes(k)&&t[k]!=null)return t[k];const v=(curTheme().sx||{})[k];return v===undefined?d:v}
 function curTheme(){const t=S.theme||{};return THEMES[t.pal]||THEMES.orig}
 function syncTheme(){const t=curTheme();PC=t.pc?Object.assign({},PAL0,t.pc):PAL0}
@@ -599,7 +613,7 @@ function defaultState(){
     style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#2b7fc4',railOp:0.7,railW:1.5,metroW:1.4,metroStyle:'dash',wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
-    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],theme:{pal:'orig',hand:false,paper:false},
+    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],theme:{pal:'orig'},fills:[],motifs:null,
     layout:{panel:{on:true,side:'left',w:78,color:'#e8d9bf'},callout:{on:true,x:null,y:null,w:null,h:null,fs:3.2,title:'老街陶館 2F',shop:'仙道木雕坊',rest:'甕仔麵',restNote:'推薦・周二公休',elev:'電梯',guide:'出電梯右轉，左手邊就是我們，\n對面是甕仔麵。',lOn:true,lName:'肉桂捲',lNote:'',gfs:1,gw:0.42,galign:'start',leader:'curve',mark:'A',anchor:null,lColor:'#c0392b',lw:0.9,bend:0.35,arrow:true},compass:{on:true,size:14,x:null,y:null},title:{on:true,text:'鶯歌散步地圖',sub:'',fs:9,color:'#4a3424',bg:true,x:null,y:null},credit:{on:true,text:'地圖資料 © OpenStreetMap contributors\nopenstreetmap.org/copyright｜{日期}更新',fs:2,fmt:'ym',date:'',x:null,y:null}},
     zones:defaultZones(),
     stationCfg:{},stationStyle:{size:1.25,zhan:true,en:false,ref:true},
@@ -642,7 +656,7 @@ async function pickDir(){if(!window.showDirectoryPicker){alert('這個瀏覽器�
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 
 // ---------- undo ----------
-const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers','theme'];
+const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers','theme','fills','motifs'];
 let undoStack=[],redoStack=[];
 function snap(){const o={};UNDO_KEYS.forEach(k=>o[k]=S[k]);return JSON.stringify(o)}
 let lastSnap=null;
@@ -835,7 +849,7 @@ function computeGeom(opt={}){
     const ids=c.kept.get(r.id);const pts=ids.map(id=>fin.get(id));let d;
     if(md==='light'){d='';let s=0;for(let i=1;i<ids.length;i++){if(c.imp(ids[i])||i===ids.length-1){d+=smoothRunD(pts.slice(s,i+1),s===0);s=i}}}
     else d=polyD(pts);
-    roads.push({r,d,cat:wcat(r)});
+    roads.push({r,d,cat:wcat(r),ids,pts});
   }
   // other layers follow the road displacement (simplification + manual drags)
   const dsig=JSON.stringify(off);
@@ -916,9 +930,132 @@ function stationInfo(s){
   let label=s.name;if(!/站$/.test(label))label+='站';if(!metro)label='台鐵'+label;
   return {metro,label,ref:metro?s.ref:''};
 }
+// ---- 路口轉角圓潤（v2.24）：在兩條路交會的夾角補一塊道路色的圓弧，外框沿弧線畫 ----
+let jCache={k:null,v:null};
+function junctionGeom(roads,W,R){
+  const key=R+'|'+roads.length+'|'+(geomCache&&geomCache.sig)+'|'+(geomCache&&geomCache.dsig)+'|'+W.L+W.M+W.S;if(jCache.k===key)return jCache.v;
+  const use=new Map();roads.forEach((x,ri)=>{if(!x.ids)return;new Set(x.ids).forEach(id=>{let a=use.get(id);if(!a)use.set(id,a=[]);a.push(ri)})});
+  const out=[];
+  use.forEach((ris,id)=>{if(ris.length<2)return;const arms=[];let N=null;
+    for(const ri of ris){const x=roads[ri],ids=x.ids,pts=x.pts;const h=W[x.cat]/2;
+      for(let i=0;i<ids.length;i++){if(ids[i]!==id)continue;N=pts[i];
+        for(const dir of [-1,1]){let k=i+dir;if(k<0||k>=pts.length)continue;let len=0,prev=pts[i],tip=null;const want=R*2+h*3;
+          for(;k>=0&&k<pts.length;k+=dir){const q=pts[k];len+=Math.hypot(q[0]-prev[0],q[1]-prev[1]);prev=q;if(!tip&&len>=want)tip=q}
+          const tq=tip||prev;const dx=tq[0]-N[0],dy=tq[1]-N[1];if(Math.hypot(dx,dy)<1e-6)continue;arms.push({a:Math.atan2(dy,dx),h,len})}}}
+    if(!N||arms.length<2)return;arms.sort((p,q)=>p.a-q.a);
+    for(let k=0;k<arms.length;k++){const A=arms[k],B=arms[(k+1)%arms.length];let gap=B.a-A.a;if(k===arms.length-1)gap+=Math.PI*2;
+      if(gap<0.17||gap>2.9)continue;
+      const u1=[Math.cos(A.a),Math.sin(A.a)],u2=[Math.cos(B.a),Math.sin(B.a)],n1=[-u1[1],u1[0]],n2=[u2[1],-u2[0]];
+      const isect=(o1,o2)=>{const p1=[N[0]+n1[0]*o1,N[1]+n1[1]*o1],p2=[N[0]+n2[0]*o2,N[1]+n2[1]*o2];const den=u1[0]*u2[1]-u1[1]*u2[0];if(Math.abs(den)<1e-9)return null;
+        const t=((p2[0]-p1[0])*u2[1]-(p2[1]-p1[1])*u2[0])/den;return [p1[0]+u1[0]*t,p1[1]+u1[1]*t]};
+      let r=R,ok=null;
+      for(let tries=0;tries<6&&!ok;tries++,r*=0.7){const O=isect(A.h+r,B.h+r),Cc=isect(A.h,B.h);if(!O||!Cc)break;
+        const T1=[O[0]-n1[0]*r,O[1]-n1[1]*r],T2=[O[0]-n2[0]*r,O[1]-n2[1]*r];
+        const t1=(T1[0]-N[0])*u1[0]+(T1[1]-N[1])*u1[1],t2=(T2[0]-N[0])*u2[0]+(T2[1]-N[1])*u2[1];
+        const hm=Math.max(A.h,B.h);if(t1>hm*0.3&&t2>hm*0.3&&t1<A.len*0.85&&t2<B.len*0.85&&Math.hypot(Cc[0]-N[0],Cc[1]-N[1])<(hm+r)*3)ok={O,Cc,T1,T2,r}}
+      if(ok)out.push(ok)}});
+  jCache={k:key,v:out};return out}
+function junctionSVG(roads,st,W,C,R,under){const js=junctionGeom(roads,W,R);if(!js.length)return '';let fill='',cas='';
+  for(const j of js){const {O,Cc,T1,T2,r}=j;let a1=Math.atan2(T1[1]-O[1],T1[0]-O[0]),a2=Math.atan2(T2[1]-O[1],T2[0]-O[0]);let da=a2-a1;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+    const arc=rr=>{let d='';for(let i=0;i<=10;i++){const a=a1+da*i/10;d+=(i?'L':'M')+f1(O[0]+Math.cos(a)*rr)+' '+f1(O[1]+Math.sin(a)*rr)}return d};
+    if(under){if(C>0)cas+=arc(r-C/2)}else{fill+='M'+f1(Cc[0])+' '+f1(Cc[1])+arc(r).replace(/^M/,'L')+'Z'}}
+  if(under)return cas&&C>0?`<path d="${cas}" fill="none" stroke="${st.casing}" stroke-width="${C}" stroke-linecap="round"/>`:'';
+  return `<path d="${fill}" fill="${st.road}" stroke="none"/>`+(C>0?junctionSVG(roads,st,W,C,R,true):'')}
+
+// ---- 填色塊（v2.24）：點一下被道路圍起來的空地，用點陣找出範圍再描成向量外框 ----
+let fillCache=new Map();
+function fillPoly(g,seed){
+  const f=frameRect();if(!f)return null;const sp=g.fish?g.fish(seed[0],seed[1]):seed;
+  const key=seed.join(',')+'|'+(g.fish?'F':'N')+'|'+(geomCache&&geomCache.sig)+'|'+(geomCache&&geomCache.dsig)+'|'+JSON.stringify(S.style)+'|'+f.x+','+f.y+','+f.w;if(fillCache.has(key))return fillCache.get(key);
+  const Wpx=1400,res=f.w/Wpx,Hpx=Math.round(f.h/res);const cv=document.createElement('canvas');cv.width=Wpx;cv.height=Hpx;const x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,Wpx,Hpx);x.setTransform(1/res,0,0,1/res,-f.x/res,-f.y/res);x.strokeStyle='#000';x.lineCap='round';x.lineJoin='round';
+  const st=S.style,u=upm(),WW={L:st.wL*u,M:st.wM*u,S:st.wS*u};
+  for(const r of g.roads){x.lineWidth=Math.max(WW[r.cat]||WW.S,res*1.5);x.stroke(new Path2D(r.d))}
+  for(const r of g.rails){x.lineWidth=Math.max((st.railW||1.1)*u,res*1.5);x.stroke(new Path2D(r.d))}
+  for(const w of g.wl){x.lineWidth=Math.max(0.9*u,res*1.5);x.stroke(new Path2D(w.d))}
+  const px=Math.floor((sp[0]-f.x)/res),py=Math.floor((sp[1]-f.y)/res);let out=null;
+  if(px>0&&py>0&&px<Wpx-1&&py<Hpx-1){const im=x.getImageData(0,0,Wpx,Hpx).data;const free=i=>im[i*4]>128;const seen=new Uint8Array(Wpx*Hpx);
+    const s0=py*Wpx+px;if(free(s0)){const stack=[s0];seen[s0]=1;let leak=false,cnt=0;
+      while(stack.length){const i=stack.pop();cnt++;const cx=i%Wpx,cy=(i-cx)/Wpx;if(cx===0||cy===0||cx===Wpx-1||cy===Hpx-1){leak=true;continue}
+        for(const j of [i-1,i+1,i-Wpx,i+Wpx])if(!seen[j]&&free(j)){seen[j]=1;stack.push(j)}}
+      if(leak||cnt>Wpx*Hpx*0.2)out={err:'這塊空地沒有被道路完全圍起來（或範圍太大），無法填色'};
+      else{// trace outer boundary (Moore neighbour)
+        let st0=-1;for(let i=0;i<seen.length;i++)if(seen[i]){st0=i;break}
+        const nb=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];const isIn=(cx,cy)=>cx>=0&&cy>=0&&cx<Wpx&&cy<Hpx&&seen[cy*Wpx+cx];
+        let cx=st0%Wpx,cy=(st0-cx)/Wpx;const sx=cx,sy=cy;let dir=7;const pts=[];let guard=0;
+        do{pts.push([cx,cy]);let found=false;for(let k=0;k<8;k++){const d=(dir+6+k)%8;const nx=cx+nb[d][0],ny=cy+nb[d][1];if(isIn(nx,ny)){cx=nx;cy=ny;dir=d;found=true;break}}if(!found)break;guard++}while((cx!==sx||cy!==sy)&&guard<200000);
+        const dp=(a,b,tol)=>{if(b-a<2)return [a];let mx=0,mi=a;const A=pts[a],B=pts[b];const L=Math.hypot(B[0]-A[0],B[1]-A[1])||1;
+          for(let i=a+1;i<b;i++){const d=Math.abs((B[0]-A[0])*(A[1]-pts[i][1])-(A[0]-pts[i][0])*(B[1]-A[1]))/L;if(d>mx){mx=d;mi=i}}
+          return mx>tol?dp(a,mi,tol).concat(dp(mi,b,tol)):[a]};
+        const idx=pts.length>3?dp(0,pts.length-1,1.2).concat([pts.length-1]):pts.map((p,i)=>i);
+        out={pts:idx.map(i=>[f.x+(pts[i][0]+0.5)*res,f.y+(pts[i][1]+0.5)*res])}}}
+    else out={err:'請點在空地裡（不要點在道路上）'}}
+  else out={err:'請點在印刷範圍內的空地'};
+  fillCache.set(key,out);if(fillCache.size>200)fillCache=new Map([[key,out]]);return out}
+function fillsSVG(g,st,u,rd){const fs=S.fills||[];if(!fs.length)return '';let h='';
+  for(const fl of fs){const r=fillPoly(g,[fl.x,fl.y]);if(!r||!r.pts)continue;const col=fl.type==='water'?st.water:st.park;let d=polyD(r.pts,true);if(rd>0)d=roundD(d,rd*u);
+    const gw=+SX(fl.type==='water'?'waterGrow':'parkGrow',0)||0;
+    h+=`<path d="${d}" fill="${col}" stroke="${col}" stroke-width="${f1(Math.max(st.wS*u,2*gw*u))}" stroke-linejoin="round"/>`}
+  return h}
+function ptInPoly(p,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function fillClick(w){const g=lastGeom;if(!g){msg('請先下載地圖資料',true);return}S.fills=S.fills||[];
+  for(let i=0;i<S.fills.length;i++){const r=fillPoly(g,[S.fills[i].x,S.fills[i].y]);if(r&&r.pts&&ptInPoly(w,r.pts)){S.fills.splice(i,1);commit();refresh();updFillStat();msg('已取消這塊填色');return}}
+  let b=w;if(g.fish){b=[w[0],w[1]];for(let k=0;k<40;k++){const q=g.fish(b[0],b[1]);b=[b[0]+(w[0]-q[0]),b[1]+(w[1]-q[1])]}}
+  const r=fillPoly(g,b);if(!r||!r.pts){msg((r&&r.err)||'無法填色',true);return}
+  S.fills.push({id:'f'+Date.now().toString(36),x:+b[0].toFixed(2),y:+b[1].toFixed(2),type:$('fillType').value});commit();refresh();updFillStat();msg('已填上'+($('fillType').value==='water'?'水域':'草地')+'色塊；再點一次可以取消')}
+function updFillStat(){const el=$('fillStat');if(el)el.textContent=(S.fills||[]).length?`目前 ${(S.fills||[]).length} 塊`:'尚未填色'}
+
+// ---- 散落圖案（v2.24）：鶯歌與四季的小圖案，自動放在空白處 ----
+const MOTIF={
+  vase:{c:'#4f7fc0',p:'M-3 -11H3V-8C3 -6 7 -5 7 0C7 6 4 9 4 11H-4C-4 9 -7 6 -7 0C-7 -5 -3 -6 -3 -8Z',l:'M-6.6 1H6.6M-6 4H6'},
+  teapot:{c:'#a0522d',p:'M-7 2A7 6 0 1 0 7 2A7 6 0 1 0 -7 2ZM-3.5 -4.5A3.5 1.4 0 1 0 3.5 -4.5A3.5 1.4 0 1 0 -3.5 -4.5ZM-1.2 -6.6A1.2 1.2 0 1 0 1.2 -6.6A1.2 1.2 0 1 0 -1.2 -6.6ZM6 0C9 -1 10.5 -3 11.5 -5L12 -3.5C11 0 9 3.5 6 4.5Z',s:'M-6.5 -1C-11.5 -1 -11.5 6 -6 6',l:'M-6 3H6'},
+  cup:{c:'#6f9e82',p:'M-8 -1H8C8 6 4 9 0 9C-4 9 -8 6 -8 -1ZM-3 9H3V10.5H-3Z',s:'M-2 -3C-4 -5 0 -7 -2 -10M2.5 -3C0.5 -5 4.5 -7 2.5 -10',l:'M-7.4 2H7.4'},
+  chimney:{c:'#b5653e',p:'M-3 -7H3L5 12H-5ZM1 -11A2.2 2.2 0 1 0 5.4 -11A2.2 2.2 0 1 0 1 -11ZM5 -13.5A1.6 1.6 0 1 0 8.2 -13.5A1.6 1.6 0 1 0 5 -13.5Z',l:'M-3.4 -2H3.4M-4 3H4M-4.5 8H4.5M0 -2V3M-2 3V8M2 3V8'},
+  bird:{c:'#8a6a4a',p:'M-10 2C-7 -5 2 -6 6 -2L11 -3L8 0.5C6 5 -2 7 -10 2Z',s:'M-3.5 -0.5C-1.5 2.5 1.5 2.5 3.5 0',e:[4.3,-2.4]},
+  petal:{c:'#f2a5b8',p:'M0 10C-7 4 -6 -6 -2 -10L0 -7L2 -10C6 -6 7 4 0 10Z',l:'M0 8V-5'},
+  leaf:{c:'#79b867',p:'M0 11C-9 3 -6 -8 0 -11C6 -8 9 3 0 11Z',l:'M0 10V-9M0 2L-4 -2M0 -2L4 -6M0 5L4 1'},
+  maple:{c:'#df7a3e',p:'M0 -11L2 -5L7 -8L5 -2L11 -1L6 2L8 6L2 5L1 11H-1L-2 5L-8 6L-6 2L-11 -1L-5 -2L-7 -8L-2 -5Z',l:'M0 9V-6M0 2L-6 -1M0 2L6 -1'},
+  snow:{c:'#8db8de',snow:true}};
+const MOTIF_SETS={yingge:['vase','teapot','cup','chimney','bird'],spring:['petal'],summer:['leaf'],autumn:['maple'],winter:['snow']};
+function motifDefaults(){return {on:false,set:'yingge',color:'mono',n:30,size:4,op:0.4,seed:1}}
+function MOT(){if(!S.motifs)S.motifs=motifDefaults();return S.motifs}
+function motifKinds(){const m=MOT();const pal=(S.theme&&S.theme.pal)||'orig';const season=MOTIF_SETS[pal]?pal:'spring';
+  if(m.set==='season')return MOTIF_SETS[season];if(m.set==='mix')return MOTIF_SETS.yingge.concat(MOTIF_SETS[season],MOTIF_SETS[season]);return MOTIF_SETS[m.set]||MOTIF_SETS.yingge}
+function motifGlyph(k,col,mono){const M=MOTIF[k];const det=mono?PC.halo:'#00000055';
+  if(M.snow){let d='';for(let i=0;i<3;i++){const a=i*Math.PI/3,c=Math.cos(a),s2=Math.sin(a);d+=`M${f1(-10*c)} ${f1(-10*s2)}L${f1(10*c)} ${f1(10*s2)}`;
+      for(const sg of [1,-1])for(const t of [5.5,8]){const bx=sg*t*c,by=sg*t*s2;for(const q of [0.6,-0.6]){const b=a+(sg>0?0:Math.PI)+q*2.2;d+=`M${f1(bx)} ${f1(by)}L${f1(bx+Math.cos(b+Math.PI)*-2.6)} ${f1(by+Math.sin(b+Math.PI)*-2.6)}`}}}
+    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`}
+  let h=`<path d="${M.p}" fill="${col}"/>`;if(M.s)h+=`<path d="${M.s}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`;
+  if(M.l)h+=`<path d="${M.l}" fill="none" stroke="${det}" stroke-width="0.9" stroke-linecap="round"/>`;if(M.e)h+=`<circle cx="${M.e[0]}" cy="${M.e[1]}" r="0.9" fill="${det}"/>`;return h}
+function motifsSVG(g){const m=MOT();if(!m.on||!g)return '';const P=pgMM();const f=frameRect();if(!P||!f)return '';const u=P.u;
+  let sd=(m.seed||1)*7919+13;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const sz=(m.size||4)*u,mg=1.2*u;
+  const boxes=[];const pr=panelRect();if(pr)boxes.push([P.X(pr.x),P.Y(pr.y),P.X(pr.x+pr.w),P.Y(pr.y+pr.h)]);
+  const c=L().callout;if(c&&c.on&&c.x!=null)boxes.push([P.X(c.x),P.Y(c.y),P.X(c.x+c.w),P.Y(c.y+c.h)]);const I=L().info;if(I&&I.on&&I.x!=null)boxes.push([P.X(I.x),P.Y(I.y),P.X(I.x+I.w),P.Y(I.y+I.h)]);
+  const cp=L().compass;if(cp&&cp.on){const q=compassPos();boxes.push([P.X(q.x),P.Y(q.y),P.X(q.x+cp.size),P.Y(q.y+cp.size*1.25)])}
+  for(const b of [...(lastGuideBoxes||[]),...(lastArrowBoxes||[]),...(lastStickerBoxes||[]),...(lastTextBoxes||[]),...(lastZoneTagBoxes||[])])boxes.push(b);
+  for(const l of g.labels||[])for(const ch of l.chars)boxes.push([ch.x-l.zs*0.6,ch.y-l.zs*0.6,ch.x+l.zs*0.6,ch.y+l.zs*0.6]);
+  for(const it of g.pois||[]){try{const gg=poiGeom(it.p,it.pos);boxes.push([it.pos[0]-gg.r,it.pos[1]-gg.r,it.pos[0]+gg.r,it.pos[1]+gg.r]);if(gg.box)boxes.push(gg.box)}catch(e){}}
+  const segs=[];const st=S.style,WW={L:st.wL*u,M:st.wM*u,S:st.wS*u};
+  for(const r of g.roads)if(r.pts)for(let i=1;i<r.pts.length;i++)segs.push([r.pts[i-1],r.pts[i],(WW[r.cat]||WW.S)/2]);
+  for(const r of g.rails||[])if(r.pts)for(let i=1;i<r.pts.length;i++)segs.push([r.pts[i-1],r.pts[i],(st.railW||1.1)*u]);
+  const CS=10*u,grid=new Map(),gk=(i,j)=>i+','+j;
+  segs.forEach((sg,si)=>{const x0=Math.floor(Math.min(sg[0][0],sg[1][0])/CS)-1,x1=Math.floor(Math.max(sg[0][0],sg[1][0])/CS)+1,y0=Math.floor(Math.min(sg[0][1],sg[1][1])/CS)-1,y1=Math.floor(Math.max(sg[0][1],sg[1][1])/CS)+1;
+    if((x1-x0)*(y1-y0)>400)return;for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++){const k=gk(i,j);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(si)}});
+  const segD=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1];const L2=dx*dx+dy*dy||1;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+  const nearRoad=(p,rad)=>{const a=grid.get(gk(Math.floor(p[0]/CS),Math.floor(p[1]/CS)));if(!a)return false;for(const si of a){const sg=segs[si];if(segD(p,sg[0],sg[1])<sg[2]+rad)return true}return false};
+  const inBox=(p,rad)=>{for(const b of boxes)if(p[0]>b[0]-rad&&p[0]<b[2]+rad&&p[1]>b[1]-rad&&p[1]<b[3]+rad)return true;return false};
+  const ins=(PAGE.bleed+5)*u,X0=f.x+ins,Y0=f.y+ins,X1=f.x+f.w-ins,Y1=f.y+f.h-ins;
+  const N=Math.max(1,Math.round(m.n||30));const sp=Math.sqrt((X1-X0)*(Y1-Y0)/N)*0.6;const acc=[];const kinds=motifKinds();
+  for(let t=0;t<N*120&&acc.length<N;t++){const p=[X0+rnd()*(X1-X0),Y0+rnd()*(Y1-Y0)];const k=kinds[Math.floor(rnd()*kinds.length)],sc=0.8+rnd()*0.4,rot=(k==='vase'||k==='teapot'||k==='cup'||k==='chimney'||k==='bird')?(rnd()-0.5)*40:rnd()*360,fl=rnd()<0.5;
+    const rad=sz*sc*0.5;if(inBox(p,rad+mg)||nearRoad(p,rad+mg*0.7))continue;if(acc.some(a=>Math.hypot(a.p[0]-p[0],a.p[1]-p[1])<Math.max(sp,rad*3)))continue;acc.push({p,k,sc,rot,fl})}
+  const mono=m.color!=='color';let h=`<g opacity="${m.op==null?0.4:m.op}" pointer-events="none">`;
+  for(const a of acc){const col=mono?PC.inkSoft:MOTIF[a.k].c;const s2=(sz*a.sc/24).toFixed(4);
+    h+=`<g transform="translate(${f1(a.p[0])} ${f1(a.p[1])}) rotate(${a.rot.toFixed(0)}) scale(${a.fl&&!mono?'-':''}${s2} ${s2})">${motifGlyph(a.k,col,mono)}</g>`}
+  return h+'</g>'}
 function mapSVG(g,opt){
   const st=themeStyle(),u=upm(),th=curTheme(),wa=th.wash,rd=+SX('round',0)||0;
-  const rr=+SX('roadRound',0)||0;const WR=d=>rr>0?roundD(d,rr*u,false,true):d,WA=d=>rd>0?roundD(d,rd*u):d;
+  const WR=d=>d,WA=d=>rd>0?roundD(d,rd*u):d;
   const W={L:st.wL*u,M:st.wM*u,S:st.wS*u},C=st.wC*u;
   let h='';
   const b=bboxLocal();
@@ -927,13 +1064,17 @@ function mapSVG(g,opt){
     for(const a of g.areas)if(a.type===tp){const d=WA(a.d);
       if(wa)h+=`<path d="${d}" fill="${col}" fill-opacity=".45" stroke="none" fill-rule="evenodd" transform="translate(${f1(0.35*u)} ${f1(0.3*u)})"/>`;
       if(rd>0)h+=`<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".3" stroke-width="${f1((0.4+rd*0.45)*u)}" stroke-linejoin="round"/>`;
+      {const gw=+SX(tp==='park'?'parkGrow':'waterGrow',0)||0;if(gw>0)h+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${f1(2*gw*u)}" stroke-linejoin="round"/>`}
       h+=`<path d="${d}" fill="${col}"${wa?' fill-opacity=".85"':''} fill-rule="evenodd"/>`}}
+  h+=fillsSVG(g,st,u,rd);
   for(const w of g.wl)h+=`<path d="${WA(w.d)}" fill="none" stroke="${st.water}" stroke-width="${(w.kind==='river'||w.kind==='canal'?2.2:0.9)*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const order=['S','M','L'];
   const tun=g.roads.filter(x=>x.r.tunnel),nor=g.roads.filter(x=>!x.r.tunnel);
   for(const c of order){const ds=WR(tun.filter(x=>x.cat===c).map(x=>x.d).join(''));if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*Math.max(C,0.25*u)}" stroke-dasharray="${1.3*u} ${0.9*u}" stroke-linejoin="round"/><path d="${ds}" fill="none" stroke="${st.road}" stroke-opacity=".75" stroke-width="${W[c]}" stroke-linejoin="round"/>`}
   if(C>0)for(const c of order){const ds=WR(nor.filter(x=>x.cat===c).map(x=>x.d).join(''));if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*C}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  const jr=+SX('jRound',0)||0;
   for(const c of order){const ds=WR(nor.filter(x=>x.cat===c).map(x=>x.d).join(''));if(ds)h+=`<path d="${ds}" fill="none" stroke="${c==='L'&&st.roadL?st.roadL:st.road}" stroke-width="${W[c]}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  if(jr>0)h+=junctionSVG(nor,st,W,C,jr*u,false);
   if(opt.rails){
     const rr=g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join(''),mm=g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join('');
     h+=`<g opacity="${st.railOp}">`;
@@ -976,11 +1117,8 @@ function renderMap0(){syncTheme();
     for(const x of g.hidden)h+=`<path data-w="${x.r.id}" d="${x.d}" stroke-width="${hw}" style="cursor:pointer"/>`;
     h+='</g>';
   }
-  h+=zoneSVG(g,mode==='zone');
-  h+=stickersSVG(mode==='sticker'||mode==='layout');
-  h+=labelSVG(g.labels,mode==='label');
-  h+=poiSVG(g.pois,mode==='poi');
-  h+=layoutSVG(g,mode==='layout');
+  {const zs=zoneSVG(g,mode==='zone'),sk=stickersSVG(mode==='sticker'||mode==='layout'),lb=labelSVG(g.labels,mode==='label'),po=poiSVG(g.pois,mode==='poi'),ly=layoutSVG(g,mode==='layout');
+  h+=zs+motifsSVG(g)+sk+lb+po+ly}
   gMap.innerHTML=themeStr(h);
 }
 function groupD(key){if(!lastGeom||!key)return '';return lastGeom.roads.filter(x=>x.r.key===key).map(x=>x.d).concat(lastGeom.hidden.filter(x=>x.r.key===key).map(x=>x.d)).join('')}
@@ -1093,7 +1231,7 @@ function setBboxLocal(r){const a=unproj(r.x,r.y),b=unproj(r.x+r.w,r.y+r.h);S.bbo
   if(!S.osm)S.frame=null;commit();updStats();msg(S.osm?'範圍已更新。按「下載地圖資料」重新下載；頁面框可用「頁面框對齊資料範圍」對齊':'範圍已設定，請按左側「下載地圖資料」')}
 function toWorld(ev){const r=svg.getBoundingClientRect();return [(ev.clientX-r.left-view.tx)/view.s,(ev.clientY-r.top-view.ty)/view.s]}
 // v2.16: picking a tool in the toolbar opens and scrolls to its sidebar section
-const MODE_SEC={select:'d2',toggle:'d2',node:'d3',bbox:'d1',frame:'d5',core:'d4',poi:'d7',label:'d8',zone:'zoneSub',arrow:'d11',sticker:'d11',layout:'d9'};
+const MODE_SEC={select:'d2',toggle:'d2',node:'d3',bbox:'d1',frame:'d5',core:'d4',poi:'d7',label:'d8',zone:'zoneSub',fill:'fillSub',arrow:'d11',sticker:'d11',layout:'d9'};
 function revealSec(m){const el=$(MODE_SEC[m]);if(!el)return;let d=el;while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}
   requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 function setMode(m){
@@ -1107,6 +1245,7 @@ function setMode(m){
     select:'調整道路：點一條路選取，左側可調整寬度、狀態與這條路的路名',
     label:'移動路名：拖曳路名沿著道路移動；雙擊路名還原到中間',
     core:'核心放大區：拖出一個橢圓作為核心區（編輯時顯示原始比例，離開此模式後套用放大）',
+    fill:'填色塊：點一下被道路圍起來的空地，填上草地或水域（顏色在左側選）；點已填色的地方可以取消',
     layout:'資訊區與平面圖：拖曳標題、平面圖、店家資訊框、指北針移動，拖曳右下角圓點縮放'});
   msg(hints[m]||'');
   if(m!=='select'){selKey=null;showSel()}
@@ -1118,6 +1257,7 @@ svg.addEventListener('pointerdown',e=>{
   const w=toWorld(e);svg.setPointerCapture(e.pointerId);
   const startPan=()=>{drag={type:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty,moved:false,target:e.target,alt:e.altKey}};
   if(e.button===2||e.button===1||spaceDown){startPan();return}
+  if(mode==='fill'){fillClick(w);return}
   if(mode==='sticker'||mode==='layout'){const cl=sel=>e.target.closest&&e.target.closest(sel);
     const sh=cl('[data-sth]');if(sh){const k=stickerById(sh.dataset.sth);selectSticker(k.id);drag={type:'stkHandle',k};return}
     const sb=cl('[data-st]');if(sb){const k=stickerById(sb.dataset.st);selectSticker(k.id);drag={type:'stkMove',k,w0:w,o0:[k.x,k.y]};return}
@@ -1412,12 +1552,18 @@ $('bDir').onclick=pickDir;
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 // ---- 風格 UI ----
 function TH(){if(!S.theme)S.theme={pal:'orig',hand:false,paper:false};return S.theme}
-function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thFont').value=SX('font','sans');$('thPoi').value=SX('poi','circle');$('thRound')._sync();$('thRRound')._sync()}
+function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thFont').value=SX('font','sans');$('thPoi').value=SX('poi','circle');$('thRound')._sync();['thPGrow','thWGrow','thJRound','moN','moSize','moOp'].forEach(id=>$(id)._sync());const m=MOT();$('moOn').checked=!!m.on;$('moSet').value=m.set;$('moColor').value=m.color;updFillStat()}
 $('thPal').innerHTML=Object.entries(THEMES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
-$('thPal').onchange=()=>{const t=TH();t.pal=$('thPal').value;const sx=curTheme().sx||{};t.font=sx.font||'sans';t.poi=sx.poi||'circle';t.round=sx.round||0;syncThemeUI();commit();refresh();msg('配色：'+curTheme().n+'（已帶入建議的字型、圖示與圓潤度）')};
+$('thPal').onchange=()=>{const t=TH();t.pal=$('thPal').value;const sx=curTheme().sx||{};t.font=sx.font||'sans';t.poi=sx.poi||'circle';t.round=sx.round||0;t.parkGrow=sx.parkGrow||0;t.waterGrow=sx.waterGrow||0;syncThemeUI();commit();refresh();msg('配色：'+curTheme().n+'（已帶入建議的字型、圖示與圓潤度）')};
 for(const [id,k] of [['thFont','font'],['thPoi','poi']])$(id).onchange=()=>{TH()[k]=$(id).value;commit();refresh()};
 bindRange('thRound',()=>SX('round',0),x=>{TH().round=x},x=>x?x.toFixed(1)+' mm':'銳利');
-bindRange('thRRound',()=>SX('roadRound',0),x=>{TH().roadRound=x},x=>x?x.toFixed(1)+' mm':'原本');
+bindRange('thPGrow',()=>SX('parkGrow',0),x=>{TH().parkGrow=x},x=>x?x.toFixed(1)+' mm':'無');
+bindRange('thWGrow',()=>SX('waterGrow',0),x=>{TH().waterGrow=x},x=>x?x.toFixed(1)+' mm':'無');
+bindRange('thJRound',()=>SX('jRound',0),x=>{TH().jRound=x},x=>x?x.toFixed(1)+' mm':'原本');
+bindRange('moN',()=>MOT().n,x=>{MOT().n=x},x=>String(x));bindRange('moSize',()=>MOT().size,x=>{MOT().size=x},x=>x.toFixed(1));bindRange('moOp',()=>MOT().op,x=>{MOT().op=x},x=>Math.round(x*100)+'%');
+$('moOn').onchange=()=>{MOT().on=$('moOn').checked;commit();refresh()};$('moSet').onchange=()=>{MOT().set=$('moSet').value;commit();refresh()};$('moColor').onchange=()=>{MOT().color=$('moColor').value;commit();refresh()};
+$('moShuffle').onclick=()=>{MOT().seed=(MOT().seed||1)+1;MOT().on=true;$('moOn').checked=true;commit();refresh()};
+$('bFillClear').onclick=()=>{if(!(S.fills||[]).length)return;if(!confirm('清除全部填色塊？'))return;S.fills=[];commit();refresh();updFillStat()};
 // ---- 檔案選單 ----
 function closeFileMenu(){$('fileMenu').classList.remove('open')}
 $('bFile').onclick=e=>{e.stopPropagation();const g=$('fileMenu');const o=!g.classList.contains('open');closeFileMenu();if(o){$('fmName').textContent=S.projName?'目前名稱：'+S.projName:'尚未命名（儲存時用日期自動命名）';g.classList.add('open')}};
@@ -1846,7 +1992,7 @@ function exportPreviewString(){return withLang(()=>withUC(exportPreviewString0))
 function exportPreviewString0(){syncTheme();
   const f=frameRect();if(!f||!S.osm)return null;
   const g=computeGeom({forceFish:true,noHidden:true});
-  const body=themeStr(mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+zoneSVG(g,false)+stickersSVG(false)+labelSVG(g.labels,false)+poiSVG(g.pois,false)+layoutSVG(g,false));
+  const body=themeStr(mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+(()=>{const zs=zoneSVG(g,false),sk=stickersSVG(false),lb=labelSVG(g.labels,false),po=poiSVG(g.pois,false),ly=layoutSVG(g,false);return zs+motifsSVG(g)+sk+lb+po+ly})());
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" width="${PAGE.pxW}" height="${PAGE.pxH}">${body}</svg>`;
 }
 function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
