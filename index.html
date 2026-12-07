@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.27</title>
+<title>地圖製作 v2.28</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -93,7 +93,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.27</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.28</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -406,11 +406,12 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>路口轉角圓潤</label><input type="range" id="thJRound" min="0" max="8" step="0.1"><span class="val" id="thJRoundV"></span></div>
   <div class="subh">散落圖案</div>
   <div class="row"><label><input type="checkbox" id="moOn"> 顯示</label><select id="moSet" style="flex:1"><option value="parrot">鸚歌組（玄鳳鸚鵡）</option><option value="parrot_mix">玄鳳鸚鵡＋鶯歌組</option><option value="yingge">鶯歌組（陶瓶、茶壺、窯煙囪，各三種）</option><option value="season">當季（依四季配色）</option><option value="mix">鶯歌＋當季</option><option value="spring">春櫻花瓣</option><option value="summer">夏綠葉</option><option value="autumn">秋楓葉</option><option value="winter">冬雪花</option></select></div>
+  <div class="row"><label><input type="checkbox" id="moWm"> 浮水印模式</label><button id="moDrag">✋ 手動調整位置</button><button id="moAuto">恢復自動排列</button></div>
   <div class="row"><label>顏色</label><select id="moColor"><option value="mono">單色（跟著配色）</option><option value="color">彩色</option></select><button id="moShuffle">🎲 重新散布</button></div>
   <div class="row"><label>數量</label><input type="range" id="moN" min="5" max="120" step="1"><span class="val" id="moNV"></span></div>
   <div class="row"><label>大小 mm</label><input type="range" id="moSize" min="2" max="9" step="0.1"><span class="val" id="moSizeV"></span></div>
   <div class="row"><label>深淺</label><input type="range" id="moOp" min="0.1" max="1" step="0.05"><span class="val" id="moOpV"></span></div>
-  <div class="hint">自動放在空白處，避開道路、文字、景點、貼紙和資訊區；「當季」在非四季配色時用櫻花瓣。空地不夠時實際數量會比設定少。</div>
+  <div class="hint">自動放在空白處，避開道路、文字、景點、貼紙和資訊區；「當季」在非四季配色時用櫻花瓣。空地不夠時實際數量會比設定少。<br>浮水印模式：圖案畫在道路底下，只避開文字、景點、貼紙和資訊區，適合調大、調淡。深淺是直接把顏色調淡（不是半透明），印出來不會看到重疊。<br>手動調整：按「✋ 手動調整位置」後在地圖上拖曳；移動過的圖案位置會固定，按「重新散布」或「恢復自動排列」回到自動。</div>
   <div class="hint">只改外觀，不動任何內容和位置；隨時可以切回「原本」。風格跟著專案存檔，中英日共用。<br>「黑白線稿」會把所有顏色（包含你自訂的顏色、插圖和貼紙）轉成黑灰，適合黑白列印；其他風格會保留你自訂的顏色，景點分類色和插圖會跟著調成同一色調。<br>色塊邊緣圓潤：公園、河川的尖角修成弧形（0＝原本的銳利邊緣）。外擴：把修圓後的色塊用同色往外補，貼著道路的空隙會被填滿。路口轉角圓潤：兩條路交會的尖角補成圓弧（0＝原本）。</div>
 </div></details>
 
@@ -472,7 +473,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.27',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.28',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -1042,7 +1043,11 @@ function motifGlyph(k,col,mono){const M=MOTIF[k];const det=mono?PC.halo:'#000000
     return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`}
   let h=`<path d="${M.p}" fill="${col}"/>`;if(M.s)h+=`<path d="${M.s}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`;
   if(M.l)h+=`<path d="${M.l}" fill="none" stroke="${det}" stroke-width="0.9" stroke-linecap="round"/>`;if(M.e)h+=`<circle cx="${M.e[0]}" cy="${M.e[1]}" r="0.9" fill="${det}"/>`;return h}
-function motifsSVG(g){const m=MOT();if(!m.on||!g)return '';const P=pgMM();const f=frameRect();if(!P||!f)return '';const u=P.u;
+// v2.28：顏色直接跟紙色混合（不用半透明，PDF 不會看到重疊）；浮水印模式畫在道路底下；可固定位置手動拖曳
+function hexRGB(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+function mixC(c,op,bg){const a=hexRGB(c),b=hexRGB(bg);return '#'+a.map((v,i)=>Math.round(b[i]+(v-b[i])*op).toString(16).padStart(2,'0')).join('')}
+function motifPlace(g){const m=MOT();const P=pgMM();const f=frameRect();if(!P||!f)return [];const u=P.u;
+  if(Array.isArray(m.fixed))return m.fixed.map(a=>Object.assign({},a,{p:[P.X(a.x),P.Y(a.y)]}));
   let sd=(m.seed||1)*7919+13;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const sz=(m.size||4)*u,mg=1.2*u;
   const boxes=[];const pr=panelRect();if(pr)boxes.push([P.X(pr.x),P.Y(pr.y),P.X(pr.x+pr.w),P.Y(pr.y+pr.h)]);
@@ -1060,15 +1065,29 @@ function motifsSVG(g){const m=MOT();if(!m.on||!g)return '';const P=pgMM();const 
   const segD=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1];const L2=dx*dx+dy*dy||1;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
   const nearRoad=(p,rad)=>{const a=grid.get(gk(Math.floor(p[0]/CS),Math.floor(p[1]/CS)));if(!a)return false;for(const si of a){const sg=segs[si];if(segD(p,sg[0],sg[1])<sg[2]+rad)return true}return false};
   const inBox=(p,rad)=>{for(const b of boxes)if(p[0]>b[0]-rad&&p[0]<b[2]+rad&&p[1]>b[1]-rad&&p[1]<b[3]+rad)return true;return false};
-  const ins=(PAGE.bleed+5)*u,X0=f.x+ins,Y0=f.y+ins,X1=f.x+f.w-ins,Y1=f.y+f.h-ins;
-  const N=Math.max(1,Math.round(m.n||30));const sp=Math.sqrt((X1-X0)*(Y1-Y0)/N)*0.6;const acc=[];const kinds=motifKinds();
-  for(let t=0;t<N*120&&acc.length<N;t++){const p=[X0+rnd()*(X1-X0),Y0+rnd()*(Y1-Y0)];const k=kinds[Math.floor(rnd()*kinds.length)],sc=0.8+rnd()*0.4,rot=k.startsWith('p:')?(rnd()-0.5)*30:MOTIF_SETS.yingge.includes(k)?(rnd()-0.5)*24:rnd()*360,fl=rnd()<0.5;
-    const isP=k.startsWith('p:');const rad=sz*sc*(isP?2:1)*0.5;if(inBox(p,rad+mg)||nearRoad(p,rad+mg*0.7))continue;if(acc.some(a=>Math.hypot(a.p[0]-p[0],a.p[1]-p[1])<Math.max(sp,rad*3)))continue;const pc=Object.keys(PARROT_PAL)[Math.floor(rnd()*6)];acc.push({p,k,sc,rot,fl,pc})}
-  const mono=m.color!=='color';let h=`<g opacity="${m.op==null?0.4:m.op}" pointer-events="none">`;
-  for(const a of acc){if(a.k.startsWith('p:')){const s3=(sz*a.sc*2/100).toFixed(4);h+=`<g transform="translate(${f1(a.p[0])} ${f1(a.p[1])}) rotate(${a.rot.toFixed(0)}) scale(${a.fl?'-':''}${s3} ${s3}) translate(-50 -55)" stroke-linejoin="round">${parrotSVG(a.k.slice(2),a.pc,mono?PC.inkSoft:null)}</g>`;continue}
-    const col=mono?PC.inkSoft:MOTIF[a.k].c;const s2=(sz*a.sc/24).toFixed(4);
-    h+=`<g transform="translate(${f1(a.p[0])} ${f1(a.p[1])}) rotate(${a.rot.toFixed(0)}) scale(${a.fl&&!mono?'-':''}${s2} ${s2})">${motifGlyph(a.k,col,mono)}</g>`}
-  return h+'</g>'}
+  const ins=(PAGE.bleed+5)*u,X0=f.x+ins,Y0=f.y+ins,X1=f.x+f.w-ins,Y1=f.y+f.h-ins;const wm=!!m.wm;
+  const N=Math.max(1,Math.round(m.n||30));const sp=Math.sqrt((X1-X0)*(Y1-Y0)/N)*0.6;const acc=[];const kinds=motifKinds();const PCS=Object.keys(PARROT_PAL);
+  for(let t=0;t<N*120&&acc.length<N;t++){const p=[X0+rnd()*(X1-X0),Y0+rnd()*(Y1-Y0)];const k=kinds[Math.floor(rnd()*kinds.length)],sc=0.8+rnd()*0.4;
+    const upright=k.startsWith('p:')||MOTIF_SETS.yingge.includes(k);let rot=upright?(rnd()<0.3?0:(rnd()<0.5?-1:1)*(5+rnd()*10)):rnd()*360;let fl=rnd()<0.5;
+    const isP=k.startsWith('p:');const rad=sz*sc*(isP?2:1)*0.5;if(inBox(p,rad+mg)||(!wm&&nearRoad(p,rad+mg*0.7)))continue;if(acc.some(a=>Math.hypot(a.p[0]-p[0],a.p[1]-p[1])<Math.max(sp,rad*3)))continue;
+    let pc=PCS[Math.floor(rnd()*PCS.length)];
+    const near=acc.filter(a=>Math.hypot(a.p[0]-p[0],a.p[1]-p[1])<sp*2.2);
+    if(near.some(a=>a.k===k&&a.pc===pc)){pc=PCS[(PCS.indexOf(pc)+1+Math.floor(rnd()*(PCS.length-1)))%PCS.length]}
+    if(near.some(a=>a.k===k&&a.fl===fl))fl=!fl;
+    acc.push({p,k,sc,rot,fl,pc})}
+  return acc}
+function motifRender(acc,interactive){const m=MOT();const P=pgMM();if(!P||!acc.length)return '';const u=P.u,sz=(m.size||4)*u;const mono=m.color!=='color';const op=m.op==null?0.4:m.op;const bg=themeStyle().bg;
+  const cf=c=>mixC(c,op,bg);let h=`<g pointer-events="none">`;
+  for(const a of acc){let g;
+    if(a.k.startsWith('p:')){const s3=(sz*a.sc*2/100).toFixed(4);g=`<g transform="translate(${f1(a.p[0])} ${f1(a.p[1])}) rotate(${(+a.rot).toFixed(0)}) scale(${a.fl?'-':''}${s3} ${s3}) translate(-50 -55)" stroke-linejoin="round">${parrotSVG(a.k.slice(2),a.pc,mono?PC.inkSoft:null)}</g>`}
+    else{const col=mono?PC.inkSoft:MOTIF[a.k].c;const s2=(sz*a.sc/24).toFixed(4);g=`<g transform="translate(${f1(a.p[0])} ${f1(a.p[1])}) rotate(${(+a.rot).toFixed(0)}) scale(${a.fl&&!mono?'-':''}${s2} ${s2})">${motifGlyph(a.k,col,mono).replace('#00000055','#5a4632')}</g>`}
+    h+=g.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g,cf)}
+  h+='</g>';
+  if(interactive)acc.forEach((a,i)=>{const r=sz*a.sc*(a.k.startsWith('p:')?2:1)*0.55;h+=`<circle data-mo="${i}" cx="${f1(a.p[0])}" cy="${f1(a.p[1])}" r="${f1(r)}" fill="rgba(255,209,102,.12)" stroke="#ffd166" stroke-width="${1.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}" style="cursor:move" pointer-events="all"/>`});
+  return h}
+let lastMotifs=[];
+function motifsSVG(g,interactive){const m=MOT();if(!m.on||!g){lastMotifs=[];return ''}const acc=motifPlace(g);lastMotifs=acc;return motifRender(acc,interactive)}
+function motifFix(){const m=MOT();if(Array.isArray(m.fixed))return;const P=pgMM();if(!P)return;m.fixed=lastMotifs.map(a=>({x:+((a.p[0]-P.X(0))/P.u).toFixed(2),y:+((a.p[1]-P.Y(0))/P.u).toFixed(2),k:a.k,sc:+a.sc.toFixed(3),rot:+(+a.rot).toFixed(1),fl:a.fl,pc:a.pc}))}
 function mapSVG(g,opt){
   const st=themeStyle(),u=upm(),th=curTheme(),wa=th.wash,rd=+SX('round',0)||0;
   const WR=d=>d,WA=d=>rd>0?roundD(d,rd*u):d;
@@ -1083,6 +1102,7 @@ function mapSVG(g,opt){
       {const gw=+SX(tp==='park'?'parkGrow':'waterGrow',0)||0;if(gw>0)h+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${f1(2*gw*u)}" stroke-linejoin="round"/>`}
       h+=`<path d="${d}" fill="${col}"${wa?' fill-opacity=".85"':''} fill-rule="evenodd"/>`}}
   h+=fillsSVG(g,st,u,rd);
+  h+='<!--WM-->';
   for(const w of g.wl)h+=`<path d="${WA(w.d)}" fill="none" stroke="${st.water}" stroke-width="${(w.kind==='river'||w.kind==='canal'?2.2:0.9)*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const order=['S','M','L'];
   const tun=g.roads.filter(x=>x.r.tunnel),nor=g.roads.filter(x=>!x.r.tunnel);
@@ -1134,7 +1154,7 @@ function renderMap0(){syncTheme();
     h+='</g>';
   }
   {const zs=zoneSVG(g,mode==='zone'),sk=stickersSVG(mode==='sticker'||mode==='layout'),lb=labelSVG(g.labels,mode==='label'),po=poiSVG(g.pois,mode==='poi'),ly=layoutSVG(g,mode==='layout');
-  h+=zs+motifsSVG(g)+sk+lb+po+ly}
+  const mo=motifsSVG(g,mode==='motif');if(MOT().wm&&mode!=='motif'){h=h.replace('<!--WM-->',mo);h+=zs+sk+lb+po+ly}else{h=h.replace('<!--WM-->','');h+=zs+mo+sk+lb+po+ly}}
   gMap.innerHTML=themeStr(h);
 }
 function groupD(key){if(!lastGeom||!key)return '';return lastGeom.roads.filter(x=>x.r.key===key).map(x=>x.d).concat(lastGeom.hidden.filter(x=>x.r.key===key).map(x=>x.d)).join('')}
@@ -1261,6 +1281,7 @@ function setMode(m){
     select:'調整道路：點一條路選取，左側可調整寬度、狀態與這條路的路名',
     label:'移動路名：拖曳路名沿著道路移動；雙擊路名還原到中間',
     core:'核心放大區：拖出一個橢圓作為核心區（編輯時顯示原始比例，離開此模式後套用放大）',
+    motif:'散落圖案：拖曳虛線圈移動位置（移動過後位置就固定，不再自動排列）；右鍵拖曳平移畫面；按「恢復自動排列」可以還原',
     fill:'填色塊：點一下被道路圍起來的空地，填上草地或水域（顏色在左側選）；點已填色的地方可以取消',
     layout:'資訊區與平面圖：拖曳標題、平面圖、店家資訊框、指北針移動，拖曳右下角圓點縮放'});
   msg(hints[m]||'');
@@ -1274,6 +1295,7 @@ svg.addEventListener('pointerdown',e=>{
   const startPan=()=>{drag={type:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty,moved:false,target:e.target,alt:e.altKey}};
   if(e.button===2||e.button===1||spaceDown){startPan();return}
   if(mode==='fill'){fillClick(w);return}
+  if(mode==='motif'){const mo=e.target.closest&&e.target.closest('[data-mo]');if(mo){motifFix();const i=+mo.dataset.mo;const it=MOT().fixed[i];if(it){drag={type:'moMove',i,w0:w,o0:[it.x,it.y]};return}}startPan();return}
   if(mode==='sticker'||mode==='layout'){const cl=sel=>e.target.closest&&e.target.closest(sel);
     const sh=cl('[data-sth]');if(sh){const k=stickerById(sh.dataset.sth);selectSticker(k.id);drag={type:'stkHandle',k};return}
     const sb=cl('[data-st]');if(sb){const k=stickerById(sb.dataset.st);selectSticker(k.id);drag={type:'stkMove',k,w0:w,o0:[k.x,k.y]};return}
@@ -1317,6 +1339,7 @@ svg.addEventListener('pointermove',e=>{
   if(drag.type==='arrowMove'||drag.type==='arrowTxt'){const u=upm();const dx=(w[0]-drag.w0[0])/u,dy=(w[1]-drag.w0[1])/u;if(drag.type==='arrowMove'){drag.a.x=drag.o0[0]+dx;drag.a.y=drag.o0[1]+dy}else{drag.a.tdx=drag.o0[0]+dx;drag.a.tdy=drag.o0[1]+dy}drag.moved=true;refresh();return}
   if(drag.type==='arrowHead'){const P=pgMM();const mx=(w[0]-P.f.x)/P.u,my=(w[1]-P.f.y)/P.u;const a=drag.a;a.len=Math.max(4,Math.round(Math.hypot(mx-a.x,my-a.y)*2)/2);a.ang=Math.round(Math.atan2(my-a.y,mx-a.x)*180/Math.PI);if(a.ang<0)a.ang+=360;drag.moved=true;syncArrowPanel();refresh();return}
   if(drag.type==='arrowNew'||drag.type==='stkNew')return;
+  if(drag.type==='moMove'){const P=pgMM();const it=MOT().fixed[drag.i];if(P&&it){it.x=+(drag.o0[0]+(w[0]-drag.w0[0])/P.u).toFixed(2);it.y=+(drag.o0[1]+(w[1]-drag.w0[1])/P.u).toFixed(2);drag.moved=true;refresh()}return}
   if(drag.type==='stkMove'){const u=upm();drag.k.x=drag.o0[0]+(w[0]-drag.w0[0])/u;drag.k.y=drag.o0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='stkHandle'){const P=pgMM();const mx=(w[0]-P.f.x)/P.u,my=(w[1]-P.f.y)/P.u;const k=drag.k;const d=Math.hypot(mx-k.x,my-k.y);k.size=Math.max(5,Math.min(80,Math.round(d*1.4142*2)/2));k.rot=Math.round(Math.atan2(my-k.y,mx-k.x)*180/Math.PI-45);drag.moved=true;syncStickerPanel();refresh();return}
   if(drag.type==='txtbox'){const u=upm();drag.o.x=drag.c0[0]+(w[0]-drag.w0[0])/u;drag.o.y=drag.c0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
@@ -1341,6 +1364,7 @@ svg.addEventListener('pointerup',e=>{
   if(d.type==='infMove'||d.type==='infResize'){if(d.moved)commit();else reveal('infOn');refresh();return}
   if(d.type==='coMove'||d.type==='coResize'){if(d.moved)commit();else reveal('coOn');refresh();return}
   if(d.type==='arrowMove'||d.type==='arrowTxt'||d.type==='arrowHead'){if(d.moved)commit();reveal('arrowPanel');refresh();return}
+  if(d.type==='moMove'){if(d.moved)commit();refresh();return}
   if(d.type==='stkMove'||d.type==='stkHandle'){if(d.moved)commit();reveal('stkPanel');refresh();return}
   if(d.type==='stkNew'){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5)addStickerAt(toWorld(e));return}
   if(d.type==='arrowNew'){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5)addArrowAt(toWorld(e));return}
@@ -1568,7 +1592,7 @@ $('bDir').onclick=pickDir;
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 // ---- 風格 UI ----
 function TH(){if(!S.theme)S.theme={pal:'orig',hand:false,paper:false};return S.theme}
-function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thFont').value=SX('font','sans');$('thPoi').value=SX('poi','circle');$('thRound')._sync();['thPGrow','thWGrow','thJRound','moN','moSize','moOp'].forEach(id=>$(id)._sync());const m=MOT();$('moOn').checked=!!m.on;$('moSet').value=m.set;$('moColor').value=m.color;updFillStat()}
+function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thFont').value=SX('font','sans');$('thPoi').value=SX('poi','circle');$('thRound')._sync();['thPGrow','thWGrow','thJRound','moN','moSize','moOp'].forEach(id=>$(id)._sync());const m=MOT();$('moOn').checked=!!m.on;$('moWm').checked=!!m.wm;$('moSet').value=m.set;$('moColor').value=m.color;updFillStat()}
 $('thPal').innerHTML=Object.entries(THEMES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
 $('thPal').onchange=()=>{const t=TH();t.pal=$('thPal').value;const sx=curTheme().sx||{};t.font=sx.font||'sans';t.poi=sx.poi||'circle';t.round=sx.round||0;t.parkGrow=sx.parkGrow||0;t.waterGrow=sx.waterGrow||0;syncThemeUI();commit();refresh();msg('配色：'+curTheme().n+'（已帶入建議的字型、圖示與圓潤度）')};
 for(const [id,k] of [['thFont','font'],['thPoi','poi']])$(id).onchange=()=>{TH()[k]=$(id).value;commit();refresh()};
@@ -1576,9 +1600,12 @@ bindRange('thRound',()=>SX('round',0),x=>{TH().round=x},x=>x?x.toFixed(1)+' mm':
 bindRange('thPGrow',()=>SX('parkGrow',0),x=>{TH().parkGrow=x},x=>x?x.toFixed(1)+' mm':'無');
 bindRange('thWGrow',()=>SX('waterGrow',0),x=>{TH().waterGrow=x},x=>x?x.toFixed(1)+' mm':'無');
 bindRange('thJRound',()=>SX('jRound',0),x=>{TH().jRound=x},x=>x?x.toFixed(1)+' mm':'原本');
-bindRange('moN',()=>MOT().n,x=>{MOT().n=x},x=>String(x));bindRange('moSize',()=>MOT().size,x=>{MOT().size=x},x=>x.toFixed(1));bindRange('moOp',()=>MOT().op,x=>{MOT().op=x},x=>Math.round(x*100)+'%');
-$('moOn').onchange=()=>{MOT().on=$('moOn').checked;commit();refresh()};$('moSet').onchange=()=>{MOT().set=$('moSet').value;commit();refresh()};$('moColor').onchange=()=>{MOT().color=$('moColor').value;commit();refresh()};
-$('moShuffle').onclick=()=>{MOT().seed=(MOT().seed||1)+1;MOT().on=true;$('moOn').checked=true;commit();refresh()};
+bindRange('moN',()=>MOT().n,x=>{MOT().n=x;delete MOT().fixed},x=>String(x));bindRange('moSize',()=>MOT().size,x=>{MOT().size=x},x=>x.toFixed(1));bindRange('moOp',()=>MOT().op,x=>{MOT().op=x},x=>Math.round(x*100)+'%');
+$('moOn').onchange=()=>{MOT().on=$('moOn').checked;commit();refresh()};$('moSet').onchange=()=>{MOT().set=$('moSet').value;delete MOT().fixed;commit();refresh()};$('moColor').onchange=()=>{MOT().color=$('moColor').value;commit();refresh()};
+$('moWm').onchange=()=>{MOT().wm=$('moWm').checked;commit();refresh()};
+$('moDrag').onclick=()=>{const m=MOT();if(!m.on){m.on=true;$('moOn').checked=true}refresh();if(mode==='motif'){setMode('view');return}setMode('motif');msg('拖曳地圖上的虛線圈移動圖案；再按一次按鈕結束')};
+$('moAuto').onclick=()=>{if(!Array.isArray(MOT().fixed))return;delete MOT().fixed;commit();refresh();msg('已恢復自動排列')};
+$('moShuffle').onclick=()=>{delete MOT().fixed;MOT().seed=(MOT().seed||1)+1;MOT().on=true;$('moOn').checked=true;commit();refresh()};
 $('bFillClear').onclick=()=>{if(!(S.fills||[]).length)return;if(!confirm('清除全部填色塊？'))return;S.fills=[];commit();refresh();updFillStat()};
 // ---- 檔案選單 ----
 function closeFileMenu(){$('fileMenu').classList.remove('open')}
@@ -2014,7 +2041,7 @@ function exportPreviewString(){return withLang(()=>withUC(exportPreviewString0))
 function exportPreviewString0(){syncTheme();
   const f=frameRect();if(!f||!S.osm)return null;
   const g=computeGeom({forceFish:true,noHidden:true});
-  const body=themeStr(mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+(()=>{const zs=zoneSVG(g,false),sk=stickersSVG(false),lb=labelSVG(g.labels,false),po=poiSVG(g.pois,false),ly=layoutSVG(g,false);return zs+motifsSVG(g)+sk+lb+po+ly})());
+  const body=themeStr((()=>{let ms=mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}});const zs=zoneSVG(g,false),sk=stickersSVG(false),lb=labelSVG(g.labels,false),po=poiSVG(g.pois,false),ly=layoutSVG(g,false);const mo=motifsSVG(g,false);const wm=MOT().wm;ms=ms.replace('<!--WM-->',wm?mo:'');return ms+zs+(wm?'':mo)+sk+lb+po+ly})());
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" width="${PAGE.pxW}" height="${PAGE.pxH}">${body}</svg>`;
 }
 function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
