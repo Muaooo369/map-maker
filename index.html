@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.25</title>
+<title>地圖製作 v2.26</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -93,7 +93,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.25</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.26</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -355,7 +355,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>標題字級</label><input type="range" id="coTfs" min="0.6" max="1.8" step="0.05"><span class="val" id="coTfsV"></span></div>
   <div class="row"><label><input type="checkbox" id="coEmph"> 強調我的店（深紅底、其他淡灰）</label><label><input type="checkbox" id="coShadow"> 陰影</label></div>
   <div class="row"><label>匾額底</label><select id="coPlqBg"><option value="band">米白橫帶（像掛在門口上方）</option><option value="red">直接放在紅底上</option></select></div>
-  <div class="row"><label><input type="checkbox" id="coPlq"> 招牌匾額（居中福）</label><input type="range" id="coPlqS" min="0.6" max="1.6" step="0.05" style="width:80px"><span class="val" id="coPlqSV"></span></div>
+  <div class="row"><label><input type="checkbox" id="coPlq"> 招牌文字</label><input type="text" id="coPlqText" style="width:80px" placeholder="居中福"><input type="range" id="coPlqS" min="0.6" max="1.6" step="0.05" style="width:80px"><span class="val" id="coPlqSV"></span></div>
   <div class="row"><label>店名下小字</label><input type="text" id="coHere" style="flex:1" placeholder="清空就不顯示"></div>
   <div class="row"><label>對面餐廳</label><textarea id="coRest" rows="2" style="flex:1;min-height:34px"></textarea></div>
   <div class="row"><label><input type="checkbox" id="coLOn"> 左側店家</label><textarea id="coLName" rows="2" style="flex:1;min-height:34px" placeholder="店名，可換行"></textarea></div>
@@ -404,7 +404,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>水域外擴</label><input type="range" id="thWGrow" min="0" max="3" step="0.1"><span class="val" id="thWGrowV"></span></div>
   <div class="row"><label>路口轉角圓潤</label><input type="range" id="thJRound" min="0" max="8" step="0.1"><span class="val" id="thJRoundV"></span></div>
   <div class="subh">散落圖案</div>
-  <div class="row"><label><input type="checkbox" id="moOn"> 顯示</label><select id="moSet" style="flex:1"><option value="yingge">鶯歌組（陶瓶、茶壺、茶杯、窯煙囪、鶯鳥）</option><option value="season">當季（依四季配色）</option><option value="mix">鶯歌＋當季</option><option value="spring">春櫻花瓣</option><option value="summer">夏綠葉</option><option value="autumn">秋楓葉</option><option value="winter">冬雪花</option></select></div>
+  <div class="row"><label><input type="checkbox" id="moOn"> 顯示</label><select id="moSet" style="flex:1"><option value="yingge">鶯歌組（陶瓶、茶壺、窯煙囪，各三種）</option><option value="season">當季（依四季配色）</option><option value="mix">鶯歌＋當季</option><option value="spring">春櫻花瓣</option><option value="summer">夏綠葉</option><option value="autumn">秋楓葉</option><option value="winter">冬雪花</option></select></div>
   <div class="row"><label>顏色</label><select id="moColor"><option value="mono">單色（跟著配色）</option><option value="color">彩色</option></select><button id="moShuffle">🎲 重新散布</button></div>
   <div class="row"><label>數量</label><input type="range" id="moN" min="5" max="120" step="1"><span class="val" id="moNV"></span></div>
   <div class="row"><label>大小 mm</label><input type="range" id="moSize" min="2" max="9" step="0.1"><span class="val" id="moSizeV"></span></div>
@@ -471,7 +471,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.25',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.26',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -1017,15 +1017,19 @@ function updFillStat(){const el=$('fillStat');if(el)el.textContent=(S.fills||[])
 // ---- 散落圖案（v2.24）：鶯歌與四季的小圖案，自動放在空白處 ----
 const MOTIF={
   vase:{c:'#4f7fc0',p:'M-3 -11H3V-8C3 -6 7 -5 7 0C7 6 4 9 4 11H-4C-4 9 -7 6 -7 0C-7 -5 -3 -6 -3 -8Z',l:'M-6.6 1H6.6M-6 4H6'},
+  vase2:{c:'#6f9e82',p:'M-3 -10H3V-8H5V-6C9 -4 10 2 8 6C6 10 3 11 0 11C-3 11 -6 10 -8 6C-10 2 -9 -4 -5 -6V-8H-3Z',l:'M-8.6 1H8.6M-5 -6H5'},
+  vase3:{c:'#c0794f',p:'M-2 -11H2V-9C2 -8 7 -7 7 -2C7 3 4 8 3.5 11H-3.5C-4 8 -7 3 -7 -2C-7 -7 -2 -8 -2 -9Z',l:'M-6.6 -3H6.6M-5 4H5'},
   teapot:{c:'#a0522d',p:'M-7 2A7 6 0 1 0 7 2A7 6 0 1 0 -7 2ZM-3.5 -4.5A3.5 1.4 0 1 0 3.5 -4.5A3.5 1.4 0 1 0 -3.5 -4.5ZM-1.2 -6.6A1.2 1.2 0 1 0 1.2 -6.6A1.2 1.2 0 1 0 -1.2 -6.6ZM6 0C9 -1 10.5 -3 11.5 -5L12 -3.5C11 0 9 3.5 6 4.5Z',s:'M-6.5 -1C-11.5 -1 -11.5 6 -6 6',l:'M-6 3H6'},
-  cup:{c:'#6f9e82',p:'M-8 -1H8C8 6 4 9 0 9C-4 9 -8 6 -8 -1ZM-3 9H3V10.5H-3Z',s:'M-2 -3C-4 -5 0 -7 -2 -10M2.5 -3C0.5 -5 4.5 -7 2.5 -10',l:'M-7.4 2H7.4'},
+  teapot2:{c:'#8a5a3c',p:'M-6 -4H6L7 9C7 10 6 11 5 11H-5C-6 11 -7 10 -7 9ZM-4 -6.5H4L3 -4H-3ZM-1.2 -8A1.2 1.2 0 1 0 1.2 -8A1.2 1.2 0 1 0 -1.2 -8ZM6 0L11 -5L11.8 -3.6L7 3Z',s:'M-6.2 -1.5C-11 -1.5 -11 6.5 -6.6 6.5',l:'M-6.4 4H6.4'},
+  teapot3:{c:'#b06a45',p:'M-8.5 4A8.5 5 0 1 0 8.5 4A8.5 5 0 1 0 -8.5 4ZM-3 -0.8A3 1.1 0 1 0 3 -0.8A3 1.1 0 1 0 -3 -0.8ZM-1 -2.3A1 1 0 1 0 1 -2.3A1 1 0 1 0 -1 -2.3ZM7.5 3C10 2 11.5 0 12 -1L12.2 0.6C11.2 3 10 5 8 6Z',s:'M-6.5 1C-6.5 -9 6.5 -9 6.5 1',l:'M-8 5H8'},
   chimney:{c:'#b5653e',p:'M-3 -7H3L5 12H-5ZM1 -11A2.2 2.2 0 1 0 5.4 -11A2.2 2.2 0 1 0 1 -11ZM5 -13.5A1.6 1.6 0 1 0 8.2 -13.5A1.6 1.6 0 1 0 5 -13.5Z',l:'M-3.4 -2H3.4M-4 3H4M-4.5 8H4.5M0 -2V3M-2 3V8M2 3V8'},
-  bird:{c:'#8a6a4a',p:'M-10 2C-7 -5 2 -6 6 -2L11 -3L8 0.5C6 5 -2 7 -10 2Z',s:'M-3.5 -0.5C-1.5 2.5 1.5 2.5 3.5 0',e:[4.3,-2.4]},
+  chimney2:{c:'#9c5a3a',p:'M-11 11C-11 3 -7 0 -1 0H1V11ZM1 -7H5L6 11H1ZM3 -10.5A1.8 1.8 0 1 0 6.6 -10.5A1.8 1.8 0 1 0 3 -10.5ZM6.5 -12.8A1.3 1.3 0 1 0 9.1 -12.8A1.3 1.3 0 1 0 6.5 -12.8Z',l:'M-7 11V8C-7 5.6 -3.5 5.6 -3.5 8V11M1.4 -2H5.3M1.4 3H5.6'},
+  chimney3:{c:'#b5653e',p:'M-8 -2H-4L-3 11H-9ZM2 -9H6L7 11H1ZM3.2 -12A1.8 1.8 0 1 0 6.8 -12A1.8 1.8 0 1 0 3.2 -12ZM-7.6 -5A1.4 1.4 0 1 0 -4.8 -5A1.4 1.4 0 1 0 -7.6 -5Z',l:'M-8.2 3H-3.8M-8.6 7H-3.4M1.6 -3H6.4M1.4 2H6.6M1.2 7H6.8'},
   petal:{c:'#f2a5b8',p:'M0 10C-7 4 -6 -6 -2 -10L0 -7L2 -10C6 -6 7 4 0 10Z',l:'M0 8V-5'},
   leaf:{c:'#79b867',p:'M0 11C-9 3 -6 -8 0 -11C6 -8 9 3 0 11Z',l:'M0 10V-9M0 2L-4 -2M0 -2L4 -6M0 5L4 1'},
   maple:{c:'#df7a3e',p:'M0 -11L2 -5L7 -8L5 -2L11 -1L6 2L8 6L2 5L1 11H-1L-2 5L-8 6L-6 2L-11 -1L-5 -2L-7 -8L-2 -5Z',l:'M0 9V-6M0 2L-6 -1M0 2L6 -1'},
   snow:{c:'#8db8de',snow:true}};
-const MOTIF_SETS={yingge:['vase','teapot','cup','chimney','bird'],spring:['petal'],summer:['leaf'],autumn:['maple'],winter:['snow']};
+const MOTIF_SETS={yingge:['vase','vase2','vase3','teapot','teapot2','teapot3','chimney','chimney2','chimney3'],spring:['petal'],summer:['leaf'],autumn:['maple'],winter:['snow']};
 function motifDefaults(){return {on:false,set:'yingge',color:'mono',n:30,size:4,op:0.4,seed:1}}
 function MOT(){if(!S.motifs)S.motifs=motifDefaults();return S.motifs}
 function motifKinds(){const m=MOT();const pal=(S.theme&&S.theme.pal)||'orig';const season=MOTIF_SETS[pal]?pal:'spring';
@@ -1056,7 +1060,7 @@ function motifsSVG(g){const m=MOT();if(!m.on||!g)return '';const P=pgMM();const 
   const inBox=(p,rad)=>{for(const b of boxes)if(p[0]>b[0]-rad&&p[0]<b[2]+rad&&p[1]>b[1]-rad&&p[1]<b[3]+rad)return true;return false};
   const ins=(PAGE.bleed+5)*u,X0=f.x+ins,Y0=f.y+ins,X1=f.x+f.w-ins,Y1=f.y+f.h-ins;
   const N=Math.max(1,Math.round(m.n||30));const sp=Math.sqrt((X1-X0)*(Y1-Y0)/N)*0.6;const acc=[];const kinds=motifKinds();
-  for(let t=0;t<N*120&&acc.length<N;t++){const p=[X0+rnd()*(X1-X0),Y0+rnd()*(Y1-Y0)];const k=kinds[Math.floor(rnd()*kinds.length)],sc=0.8+rnd()*0.4,rot=(k==='vase'||k==='teapot'||k==='cup'||k==='chimney'||k==='bird')?(rnd()-0.5)*40:rnd()*360,fl=rnd()<0.5;
+  for(let t=0;t<N*120&&acc.length<N;t++){const p=[X0+rnd()*(X1-X0),Y0+rnd()*(Y1-Y0)];const k=kinds[Math.floor(rnd()*kinds.length)],sc=0.8+rnd()*0.4,rot=MOTIF_SETS.yingge.includes(k)?(rnd()-0.5)*24:rnd()*360,fl=rnd()<0.5;
     const rad=sz*sc*0.5;if(inBox(p,rad+mg)||nearRoad(p,rad+mg*0.7))continue;if(acc.some(a=>Math.hypot(a.p[0]-p[0],a.p[1]-p[1])<Math.max(sp,rad*3)))continue;acc.push({p,k,sc,rot,fl})}
   const mono=m.color!=='color';let h=`<g opacity="${m.op==null?0.4:m.op}" pointer-events="none">`;
   for(const a of acc){const col=mono?PC.inkSoft:MOTIF[a.k].c;const s2=(sz*a.sc/24).toFixed(4);
@@ -2725,7 +2729,7 @@ function calloutSVG(c,P){coShopRect=null;
     const ml=t=>Math.max(...String(t||'').split('\n').map(l=>txtW(l,1)));
     const mainNeed=Math.max(ml(c.shop)*fs+3,txtW(c.here!=null?c.here:'我們在這裡',fs*0.7)+3,ml(c.rest)*fs*0.95+3,txtW(c.restNote||'',fs*0.7)+3);
     const mW=Math.max(lpw*0.34,Math.min(lpw-eW-gap-nW,mainNeed));const mx=lx+eW+gap;
-    const plqOn=c.plq!==false&&ILLU.plaque;const topH=ph*(plqOn?0.46:0.36),corY=py+ph*(plqOn?0.49:0.40),corH=ph*(plqOn?0.15:0.18),botY=py+ph*(plqOn?0.66:0.62),botH=ph*(plqOn?0.34:0.38);
+    const plqOn=c.plq!==false&&String(c.plqText!=null?c.plqText:'居中福').trim()!=='';const topH=ph*(plqOn?0.46:0.36),corY=py+ph*(plqOn?0.49:0.40),corH=ph*(plqOn?0.15:0.18),botY=py+ph*(plqOn?0.66:0.62),botH=ph*(plqOn?0.34:0.38);
     h+=E?R(lx,corY,lpw,corH,PC.fpDimCorFill,PC.fpDimCorLine):R(lx,corY,lpw,corH,PC.fpCorFill,PC.fpCorLine);
     const corLabelX=mx+mW+(lpw-(mx-lx)-mW)/2;if(lpw-(mx-lx)-mW>txtW(coVal(c,'cor','走廊'),fs*0.8)+1)h+=txtSVG(X,Y,u,Math.min(corLabelX,lx+lpw-txtW(coVal(c,'cor','走廊'),fs*0.8)/2-1),corY+corH/2,coVal(c,'cor','走廊'),fs*0.8,E?PC.fpDimCorText:PC.fpCorText,500,lpw,corH,false);
     if(c.shadow&&SX('shadow',true))h+=`<rect x="${X(mx+0.9)}" y="${Y(py+0.9)}" width="${mW*u}" height="${topH*u}" rx="${1.2*u}" fill="${PC.shadow}" opacity="0.2"/>`;
@@ -2733,7 +2737,8 @@ function calloutSVG(c,P){coShopRect=null;
     coShopRect={x:mx,y:py,w:mW,h:topH};let t0=py,tH=topH;
     if(plqOn){let pH=Math.max(2,Math.min(topH*0.36*(c.plqS||1),topH*0.6,topH-fs*1.25-2.4));let pW=pH*100/40;if(pW>mW-2){pW=mW-2;pH=pW*0.40}const sc=pW/100;
       if(E&&c.plqBg!=='red')h+=`<rect x="${X(mx+0.35)}" y="${Y(py+0.35)}" width="${(mW-0.7)*u}" height="${(pH+1.2)*u}" rx="${0.9*u}" fill="${PC.fpPlaque}"/>`;
-      h+=`<g transform="translate(${X(mx+mW/2-pW/2)} ${Y(py+0.8)}) scale(${(sc*u).toFixed(4)}) translate(0 -30)" stroke-linejoin="round">${ILLU.plaque.replace(/<ellipse[^>]*\/>/,'')}</g>`;
+      {const ptxt=c.plqText!=null?c.plqText:'居中福';const onBand=!E||c.plqBg!=='red';const pf=Math.min(pH*0.82,(mW-2)/Math.max(1,ptxt.length)*0.95);
+       h+=`<text x="${X(mx+mW/2)}" y="${Y(py+0.6+pH/2+pf*0.36)}" text-anchor="middle" font-size="${f1(pf*u)}" font-weight="800" letter-spacing="${f1(pf*0.25*u)}" fill="${onBand?PC.mineText:PC.fpShopEText}">${esc(ptxt)}</text>`}
       t0=py+pH+(E&&c.plqBg!=='red'?2:1);tH=py+topH-t0}
     const hereT=c.here!=null?c.here:'我們在這裡';const hasHere=String(hereT).trim().length>0;
     h+=mtxtSVG(X,Y,u,mx+mW/2,t0+tH*(hasHere?0.4:0.5),c.shop,fs,E?PC.fpShopEText:PC.fpShopText,800,mW-1.5,tH*(hasHere?0.6:0.85),false);
@@ -2863,7 +2868,7 @@ function layoutSVG(g,interactive){
 function syncLayoutUI(){const l=L();syncInfoUI();try{renderCellsUI()}catch(e){}$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
   {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
-  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coToShop').checked=c.toShop!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
+  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coPlqText').value=c.plqText!=null?c.plqText:'居中福';$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coToShop').checked=c.toShop!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 // ---- 資訊區格子 UI ----
 function renderCellsUI(){const el=$('cellList');if(!el)return;const cells=ensureCells();
   el.innerHTML=cells.map((c,i)=>{let b=`<div class="cellItem" data-id="${c.id}" style="border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:6px 0;background:#14161a">
@@ -2909,6 +2914,7 @@ function initLayoutUI(){
   $('coShadow').onchange=()=>{l().callout.shadow=$('coShadow').checked;commit();refresh()};
   $('coPlqBg').onchange=()=>{l().callout.plqBg=$('coPlqBg').value;commit();refresh()};
   $('coPlq').onchange=()=>{l().callout.plq=$('coPlq').checked;commit();refresh()};
+  $('coPlqText').oninput=()=>{l().callout.plqText=$('coPlqText').value;refresh()};$('coPlqText').onchange=()=>commit();
   $('coLOn').onchange=()=>{l().callout.lOn=$('coLOn').checked;commit();refresh()};
   $('coGAlign').onchange=()=>{l().callout.galign=$('coGAlign').value;commit();refresh()};
   initGuideUI();
