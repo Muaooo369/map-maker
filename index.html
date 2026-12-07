@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.16</title>
+<title>地圖製作 v2.17</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -82,7 +82,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.16</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.17</span>
   <button id="bNew">開新專案</button>
   <button id="bOpen">開啟專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -422,7 +422,26 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.16',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.17',file:'mapmaker'};
+// ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
+// 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
+const PAL0={
+  // 地圖線條
+  railLight:'#ffffff',bridge:'#6b5a48',guide:'#5a5a5a',
+  // 景點圖示
+  mine:'#c0392b',star:'#f2b632',atm:'#2e7d4f',iconRim:'#fff',onIcon:'#fff',glow1:'#ffe27a',glow2:'#fff0b3',tag:'#a8301f',onTagNote:'#ffe3dc',poiLeader:'#7a6a5a',
+  // 文字
+  text:'#3a2a1e',mineText:'#8e2a1e',poiNote:'#a0522d',ink:'#4a3424',inkSoft:'#7a6a56',inkBody:'#4a3a2c',credit:'#6e6458',muted:'#a89a86',halo:'#fff',
+  // 框與卡片
+  white:'#fff',card:'#fffdf8',cardSoft:'#fffaf0',frame:'#b9a58c',divider:'#a8916f',line:'#6b5a48',shadow:'#000',
+  // 指北針
+  north1:'#c0392b',north2:'#8e2a1e',south1:'#d8cbb5',south2:'#b5a68e',
+  // 平面圖（一般）
+  fpLeftFill:'#efe6f5',fpLeftLine:'#8e6bb0',fpLeftText:'#6b4590',fpCorFill:'#efe6d6',fpCorLine:'#cbbba3',fpCorText:'#9a8a74',fpShopFill:'#fbe3df',fpShopLine:'#c0392b',fpShopText:'#a8301f',fpHereText:'#c0392b',fpPlaque:'#fbf1df',fpElevFill:'#dff0ee',fpElevLine:'#3b9a8e',fpElevText:'#2a7a70',fpRestFill:'#f8e9cc',fpRestLine:'#d08a1e',fpRestText:'#8a5410',fpRestNote:'#b0701c',fpArrow:'#c0392b',
+  // 平面圖（強調我的店：其他房間變灰）
+  fpDimFill:'#f1f0ee',fpDimLine:'#c9c6c1',fpDimText:'#8d8984',fpDimNote:'#a19d97',fpDimCorFill:'#f3f1ed',fpDimCorLine:'#dcd7cf',fpDimCorText:'#aaa49a',fpShopEFill:'#a8301f',fpShopELine:'#7a1f14',fpShopEText:'#fff',fpHereEText:'#ffd9cf',fpDimElevFill:'#eeeeec',fpDimElevLine:'#bdbab4',fpDimElevText:'#7d7a74',fpArrowE:'#a8301f',
+};
+let PC=PAL0;
 document.title=APP.name+' v'+APP.ver;
 document.getElementById('verTxt').textContent='v'+APP.ver;
 
@@ -806,15 +825,15 @@ function mapSVG(g,opt){
     const rr=g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join(''),mm=g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join('');
     h+=`<g opacity="${st.railOp}">`;
     const rw=(st.railW||1.1)*u,mw=(st.metroW||1.0)*u,ms=st.metroStyle||'solid';
-    if(mm){h+=`<path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${mw+0.7*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
-      if(ms==='double'){h+=`<path d="${mm}" fill="none" stroke="${st.metro}" stroke-width="${mw}" stroke-linecap="round" stroke-linejoin="round"/><path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${mw*0.45}" stroke-linecap="round" stroke-linejoin="round"/>`}
+    if(mm){h+=`<path d="${mm}" fill="none" stroke="${PC.railLight}" stroke-width="${mw+0.7*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      if(ms==='double'){h+=`<path d="${mm}" fill="none" stroke="${st.metro}" stroke-width="${mw}" stroke-linecap="round" stroke-linejoin="round"/><path d="${mm}" fill="none" stroke="${PC.railLight}" stroke-width="${mw*0.45}" stroke-linecap="round" stroke-linejoin="round"/>`}
       else{h+=`<path d="${mm}" fill="none" stroke="${st.metro}" stroke-width="${mw}" stroke-linecap="round" stroke-linejoin="round"/>`;
-        if(ms==='dash')h+=`<path d="${mm}" fill="none" stroke="#ffffff" stroke-width="${mw*0.3}" stroke-dasharray="${1.8*u} ${1.4*u}" stroke-linejoin="round"/>`}}
+        if(ms==='dash')h+=`<path d="${mm}" fill="none" stroke="${PC.railLight}" stroke-width="${mw*0.3}" stroke-dasharray="${1.8*u} ${1.4*u}" stroke-linejoin="round"/>`}}
     for(const br of g.rails.filter(r=>r.kind==='rail'&&r.bridge&&r.pts&&r.pts.length>1)){
-      h+=`<path d="${br.d}" fill="none" stroke="#6b5a48" stroke-width="${rw+1.7*u}" stroke-linecap="butt" stroke-linejoin="round"/><path d="${br.d}" fill="none" stroke="${st.bg}" stroke-width="${rw+0.9*u}" stroke-linecap="butt" stroke-linejoin="round"/>`;
+      h+=`<path d="${br.d}" fill="none" stroke="${PC.bridge}" stroke-width="${rw+1.7*u}" stroke-linecap="butt" stroke-linejoin="round"/><path d="${br.d}" fill="none" stroke="${st.bg}" stroke-width="${rw+0.9*u}" stroke-linecap="butt" stroke-linejoin="round"/>`;
       for(const [a,b] of [[br.pts[0],br.pts[1]],[br.pts[br.pts.length-1],br.pts[br.pts.length-2]]]){const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;const tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L,nx=-ty,ny=tx;
-        for(const sd of [1,-1]){const bx=a[0]+nx*sd*(rw/2+0.85*u),by=a[1]+ny*sd*(rw/2+0.85*u);h+=`<path d="M${f1(bx)} ${f1(by)}L${f1(bx+nx*sd*1*u-tx*1*u)} ${f1(by+ny*sd*1*u-ty*1*u)}" stroke="#6b5a48" stroke-width="${0.4*u}" stroke-linecap="round"/>`}}}
-    if(rr)h+=`<path d="${rr}" fill="none" stroke="${st.rail}" stroke-width="${rw}" stroke-linejoin="round"/><path d="${rr}" fill="none" stroke="#ffffff" stroke-width="${rw*0.5}" stroke-dasharray="${rw*2} ${rw*2}" stroke-linejoin="round"/>`;
+        for(const sd of [1,-1]){const bx=a[0]+nx*sd*(rw/2+0.85*u),by=a[1]+ny*sd*(rw/2+0.85*u);h+=`<path d="M${f1(bx)} ${f1(by)}L${f1(bx+nx*sd*1*u-tx*1*u)} ${f1(by+ny*sd*1*u-ty*1*u)}" stroke="${PC.bridge}" stroke-width="${0.4*u}" stroke-linecap="round"/>`}}}
+    if(rr)h+=`<path d="${rr}" fill="none" stroke="${st.rail}" stroke-width="${rw}" stroke-linejoin="round"/><path d="${rr}" fill="none" stroke="${PC.railLight}" stroke-width="${rw*0.5}" stroke-dasharray="${rw*2} ${rw*2}" stroke-linejoin="round"/>`;
     h+='</g>';
   }
   return h;
@@ -1420,7 +1439,7 @@ function placePois(c,fin,fish){
 }
 function txtW(s,size){let w=0;for(const ch of String(s||''))w+=/[\u0000-ɏ]/.test(ch)?(/[A-Z0-9MW]/.test(ch)?0.64:0.55):/[\u2000-\u206F]/.test(ch)?0.5:1.0;return w*size}
 const SIDES=['r','l','b','t','tr','br','tl','bl'];
-function atmPill(cx,cy,h,u){const w=h*2.3;return `<g transform="translate(${f1(cx)} ${f1(cy)})"><rect x="${f1(-w/2)}" y="${f1(-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h/2)}" fill="#2e7d4f" stroke="#fff" stroke-width="${f1(0.3*u)}"/><text y="${f1(h*0.24)}" text-anchor="middle" font-size="${f1(h*0.66)}" font-weight="900" fill="#fff" font-family="${POI_FONT}">ATM</text></g>`}
+function atmPill(cx,cy,h,u){const w=h*2.3;return `<g transform="translate(${f1(cx)} ${f1(cy)})"><rect x="${f1(-w/2)}" y="${f1(-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h/2)}" fill="${PC.atm}" stroke="${PC.iconRim}" stroke-width="${f1(0.3*u)}"/><text y="${f1(h*0.24)}" text-anchor="middle" font-size="${f1(h*0.66)}" font-weight="900" fill="${PC.onIcon}" font-family="${POI_FONT}">ATM</text></g>`}
 function poiGeom(p,pos,side){
   const u=upm(),st=S.poiStyle,cat=CATS[p.cat]||CATS.other;const big=(cat.size||1)*(p.isz||1)*(p.mine?1.25:1)*(p.station?((S.stationStyle||{}).size||1.25):1);const r=p.illu&&ILLU[p.illu]?(p.illuSize||14)/2*0.82*u:st.icon/2*big*u;
   const fs=st.font*u*(p.fsz||1)*(p.mine?1.25:1);const gap=0.9*u;const x=pos[0],y=pos[1];
@@ -1447,25 +1466,25 @@ function poiSVG(items,interactive){
   geoms.forEach(({it,g},i)=>{
     const p=it.p,pos=it.pos;
     const cat=CATS[p.cat]||CATS.other;const r=g.r;
-    const col=p.color||(p.mine?'#c0392b':cat.color);const x=f1(pos[0]),y=f1(pos[1]);
+    const col=p.color||(p.mine?PC.mine:cat.color);const x=f1(pos[0]),y=f1(pos[1]);
     const glyph=(GLYPH[p.glyph||cat.g]||'').replace(/BG/g,col);
     const ia=interactive;
-    if(p.glow){const gr=(p.illu&&ILLU[p.illu]?(p.illuSize||14)*0.78:r/u*2.6)*u*(p.glowS||1);glows+=`<g transform="translate(${x} ${y})" pointer-events="none"><circle r="${f1(gr)}" fill="#ffe27a" opacity="0.22"/><circle r="${f1(gr*0.8)}" fill="#ffe27a" opacity="0.3"/><circle r="${f1(gr*0.6)}" fill="#fff0b3" opacity="0.55"/></g>`}
+    if(p.glow){const gr=(p.illu&&ILLU[p.illu]?(p.illuSize||14)*0.78:r/u*2.6)*u*(p.glowS||1);glows+=`<g transform="translate(${x} ${y})" pointer-events="none"><circle r="${f1(gr)}" fill="${PC.glow1}" opacity="0.22"/><circle r="${f1(gr*0.8)}" fill="${PC.glow1}" opacity="0.3"/><circle r="${f1(gr*0.6)}" fill="${PC.glow2}" opacity="0.55"/></g>`}
     icons+=`<g${ia?` data-p="${p.id}" style="cursor:move"`:''} transform="translate(${x} ${y})">`;
     if(p.illu&&ILLU[p.illu]){const S2=(p.illuSize||14)*u;const sc=S2/100;const br=Math.max(st.icon*0.32*u,S2*0.14);const bw=S2*0.15*(p.illuWc||1)*((st.wcSize||0.65)/0.65);
       icons+=`<g transform="${p.illuFlip?'scale(-1 1) ':''}translate(${f1(-S2/2)} ${f1(-S2/2)}) scale(${sc.toFixed(4)})" stroke-linejoin="round">${ILLU[p.illu]}</g>`;
-      if(p.illuBadge!==false){icons+=`<g transform="translate(${f1(S2*0.42)} ${f1(S2*0.38)})"><circle r="${f1(br)}" fill="${col}" stroke="#fff" stroke-width="${f1(0.35*u)}"/><g transform="scale(${(br*0.78/10).toFixed(4)})" fill="#fff" stroke="#fff" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></g>`}
-      if(p.wc&&p.cat!=='toilet'){icons+=`<g transform="translate(${f1(p.illuBadge!==false?S2*0.42-br-0.3*u-bw:S2*0.42+br-bw)} ${f1(S2*0.38+br-bw)})"><circle r="${f1(bw)}" fill="${CATS.toilet.color}" stroke="#fff" stroke-width="${f1(0.35*u)}"/><g transform="scale(${(bw*0.86/10).toFixed(4)})" fill="#fff">${GLYPH.person}</g></g>`}
+      if(p.illuBadge!==false){icons+=`<g transform="translate(${f1(S2*0.42)} ${f1(S2*0.38)})"><circle r="${f1(br)}" fill="${col}" stroke="${PC.iconRim}" stroke-width="${f1(0.35*u)}"/><g transform="scale(${(br*0.78/10).toFixed(4)})" fill="${PC.onIcon}" stroke="${PC.onIcon}" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></g>`}
+      if(p.wc&&p.cat!=='toilet'){icons+=`<g transform="translate(${f1(p.illuBadge!==false?S2*0.42-br-0.3*u-bw:S2*0.42+br-bw)} ${f1(S2*0.38+br-bw)})"><circle r="${f1(bw)}" fill="${CATS.toilet.color}" stroke="${PC.iconRim}" stroke-width="${f1(0.35*u)}"/><g transform="scale(${(bw*0.86/10).toFixed(4)})" fill="${PC.onIcon}">${GLYPH.person}</g></g>`}
       if(p.atm){const h=bw*1.4,pw=h*2.3;const wcx=p.illuBadge!==false?S2*0.42-br-0.3*u-bw:S2*0.42+br-bw;const cy=S2*0.38+br-h/2;const cx=(p.wc&&p.cat!=='toilet')?wcx-bw-0.4*u-pw/2:wcx+bw-pw/2;icons+=atmPill(cx,cy,h,u)}
-      if(p.mine&&st.mineStar)icons+=`<g transform="translate(${f1(S2*0.42)} ${f1(-S2*0.42)}) scale(${(br/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
+      if(p.mine&&st.mineStar)icons+=`<g transform="translate(${f1(S2*0.42)} ${f1(-S2*0.42)}) scale(${(br/10).toFixed(4)})"><circle r="11" fill="${PC.star}" stroke="${PC.iconRim}" stroke-width="2.5"/><g fill="${PC.onIcon}">${GLYPH.star}</g></g>`;
       if(ia&&poiSel===p.id)icons+=`<rect x="${f1(-S2/2-1*u)}" y="${f1(-S2/2-1*u)}" width="${f1(S2+2*u)}" height="${f1(S2+2*u)}" rx="${f1(2*u)}" fill="none" stroke="#ffd166" stroke-width="${2.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`;
       if(ia&&p.verify)icons+=`<rect x="${f1(-S2/2)}" y="${f1(-S2/2)}" width="${f1(S2)}" height="${f1(S2)}" fill="none" stroke="#ff9f1c" stroke-width="${2/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}"/>`;
       icons+='</g>';}else{
     if(p.mine)icons+=`<circle r="${r*1.32}" fill="none" stroke="${col}" stroke-width="${0.5*u}" stroke-dasharray="${1.2*u} ${0.8*u}"/>`;
-    icons+=`<circle r="${r}" fill="${col}" stroke="#fff" stroke-width="${0.45*u}"/><g transform="scale(${(r*0.78/10).toFixed(4)})" fill="#fff" stroke="#fff" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>`;
-    if(p.mine&&st.mineStar)icons+=`<g transform="translate(${r*0.8} ${-r*0.8}) scale(${(r*0.5/10).toFixed(4)})"><circle r="11" fill="#f2b632" stroke="#fff" stroke-width="2.5"/><g fill="#fff">${GLYPH.star}</g></g>`;
-    else if(p.rec&&!p.mine)icons+=`<g transform="translate(${r*0.8} ${-r*0.8})"><circle r="${r*0.42}" fill="#f2b632" stroke="#fff" stroke-width="${0.25*u}"/><text y="${r*0.16}" text-anchor="middle" font-size="${r*0.5}" font-weight="900" fill="#fff" font-family="${POI_FONT}">推</text></g>`;
-    if(p.wc&&p.cat!=='toilet'&&!p.station){const side=st.wcMode==='side';const wk=side?Math.max(0.6,st.wcSize||0.65):(st.wcSize||0.65),br=r*wk;const sd=(p.side||'r')==='l'||(p.lx!=null&&p.lx<0)?1:-1;const bxx=side?sd*(r+br+0.3*u):r*(0.95-0.35*wk),byy=side?0:r*(0.95-0.35*wk);icons+=`<g transform="translate(${f1(bxx)} ${f1(byy)})"><circle r="${br}" fill="${CATS.toilet.color}" stroke="#fff" stroke-width="${0.25*u}"/><g transform="scale(${(br*0.86/10).toFixed(4)})" fill="#fff">${GLYPH.person}</g></g>`}
+    icons+=`<circle r="${r}" fill="${col}" stroke="${PC.iconRim}" stroke-width="${0.45*u}"/><g transform="scale(${(r*0.78/10).toFixed(4)})" fill="${PC.onIcon}" stroke="${PC.onIcon}" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>`;
+    if(p.mine&&st.mineStar)icons+=`<g transform="translate(${r*0.8} ${-r*0.8}) scale(${(r*0.5/10).toFixed(4)})"><circle r="11" fill="${PC.star}" stroke="${PC.iconRim}" stroke-width="2.5"/><g fill="${PC.onIcon}">${GLYPH.star}</g></g>`;
+    else if(p.rec&&!p.mine)icons+=`<g transform="translate(${r*0.8} ${-r*0.8})"><circle r="${r*0.42}" fill="${PC.star}" stroke="${PC.iconRim}" stroke-width="${0.25*u}"/><text y="${r*0.16}" text-anchor="middle" font-size="${r*0.5}" font-weight="900" fill="${PC.onIcon}" font-family="${POI_FONT}">推</text></g>`;
+    if(p.wc&&p.cat!=='toilet'&&!p.station){const side=st.wcMode==='side';const wk=side?Math.max(0.6,st.wcSize||0.65):(st.wcSize||0.65),br=r*wk;const sd=(p.side||'r')==='l'||(p.lx!=null&&p.lx<0)?1:-1;const bxx=side?sd*(r+br+0.3*u):r*(0.95-0.35*wk),byy=side?0:r*(0.95-0.35*wk);icons+=`<g transform="translate(${f1(bxx)} ${f1(byy)})"><circle r="${br}" fill="${CATS.toilet.color}" stroke="${PC.iconRim}" stroke-width="${0.25*u}"/><g transform="scale(${(br*0.86/10).toFixed(4)})" fill="${PC.onIcon}">${GLYPH.person}</g></g>`}
     if(p.atm&&!p.station){const side=st.wcMode==='side';const wk=side?Math.max(0.6,st.wcSize||0.65):(st.wcSize||0.65),br=r*wk,h=br*1.5,pw=h*2.3;const hasWc=p.wc&&p.cat!=='toilet';const sd=(p.side||'r')==='l'||(p.lx!=null&&p.lx<0)?1:-1;
       let cx,cy;if(side){cx=sd*(r+(hasWc?br*2+0.6*u:0.3*u)+pw/2);cy=0}else{cx=-r*(0.95-0.35*wk)-(pw/2-br)*0.6;cy=r*(0.95-0.35*wk)}icons+=atmPill(cx,cy,h,u)}
     if(ia&&p.verify)icons+=`<circle r="${r*1.35}" fill="none" stroke="#ff9f1c" stroke-width="${2/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}"/>`;
@@ -1473,14 +1492,14 @@ function poiSVG(items,interactive){
     icons+='</g>';}
     // leader when label is far from icon
     const b=g.box;const nx=Math.max(b[0],Math.min(b[2],pos[0])),ny=Math.max(b[1],Math.min(b[3],pos[1]));const dd=Math.hypot(nx-pos[0],ny-pos[1]);
-    if(dd>r+2.2*u){const ux=(nx-pos[0])/dd,uy=(ny-pos[1])/dd;labels+=`<path d="M${f1(pos[0]+ux*r*1.05)} ${f1(pos[1]+uy*r*1.05)}L${f1(nx-ux*0.5*u)} ${f1(ny-uy*0.5*u)}" stroke="#fff" stroke-width="${0.9*u}" stroke-linecap="round"/><path d="M${f1(pos[0]+ux*r*1.05)} ${f1(pos[1]+uy*r*1.05)}L${f1(nx-ux*0.5*u)} ${f1(ny-uy*0.5*u)}" stroke="#7a6a5a" stroke-width="${0.3*u}" stroke-linecap="round"/>`}
+    if(dd>r+2.2*u){const ux=(nx-pos[0])/dd,uy=(ny-pos[1])/dd;labels+=`<path d="M${f1(pos[0]+ux*r*1.05)} ${f1(pos[1]+uy*r*1.05)}L${f1(nx-ux*0.5*u)} ${f1(ny-uy*0.5*u)}" stroke="${PC.halo}" stroke-width="${0.9*u}" stroke-linecap="round"/><path d="M${f1(pos[0]+ux*r*1.05)} ${f1(pos[1]+uy*r*1.05)}L${f1(nx-ux*0.5*u)} ${f1(ny-uy*0.5*u)}" stroke="${PC.poiLeader}" stroke-width="${0.3*u}" stroke-linecap="round"/>`}
     const tx=g.anchor==='start'?g.bx:g.anchor==='end'?g.bx+g.bw:g.bx+g.bw/2,ty=g.by+g.fs*0.86;const fs=g.fs;
     const nls=String(p.name||'').split('\n');const nm=nls.map((l,i)=>`<tspan x="${f1(tx)}"${i?` dy="${f1(fs*1.05)}"`:''}>${esc(l)}</tspan>`).join('')+(p.ref?`<tspan font-size="${fs*0.7}" font-weight="500"> ${esc(p.ref)}</tspan>`:'');const exN=(nls.length-1)*fs*1.05;
     const tag=!!p.tag;
-    labels+=`<g${ia?` data-pl="${p.id}" style="cursor:move"`:''} font-family="${POI_FONT}"${tag?'':' paint-order="stroke" stroke="#fff" stroke-linejoin="round"'} text-anchor="${g.anchor}">`;
-    if(tag){const pd=fs*0.38;labels+=`<rect x="${f1(b[0]-pd)}" y="${f1(b[1]-pd*0.6)}" width="${f1(b[2]-b[0]+pd*2)}" height="${f1(b[3]-b[1]+pd*1.2)}" rx="${f1(fs*0.35)}" fill="${p.tagColor||'#a8301f'}" stroke="#fff" stroke-width="${f1(fs*0.12)}"/>`}
-    labels+=`<text x="${f1(tx)}" y="${f1(ty)}" font-size="${fs}" font-weight="700" fill="${tag?'#fff':p.mine?'#8e2a1e':'#3a2a1e'}"${tag?'':` stroke-width="${fs*0.28}"`}>${nm}</text>`;
-    if(g.hasNote)labels+=`<text x="${f1(tx)}" y="${f1(ty+exN+fs*1.05)}" font-size="${fs*0.75}" fill="${tag?'#ffe3dc':'#a0522d'}"${tag?'':` stroke-width="${fs*0.22}"`}>${esc(p.note)}</text>`;
+    labels+=`<g${ia?` data-pl="${p.id}" style="cursor:move"`:''} font-family="${POI_FONT}"${tag?'':' paint-order="stroke" stroke="'+PC.halo+'" stroke-linejoin="round"'} text-anchor="${g.anchor}">`;
+    if(tag){const pd=fs*0.38;labels+=`<rect x="${f1(b[0]-pd)}" y="${f1(b[1]-pd*0.6)}" width="${f1(b[2]-b[0]+pd*2)}" height="${f1(b[3]-b[1]+pd*1.2)}" rx="${f1(fs*0.35)}" fill="${p.tagColor||PC.tag}" stroke="${PC.iconRim}" stroke-width="${f1(fs*0.12)}"/>`}
+    labels+=`<text x="${f1(tx)}" y="${f1(ty)}" font-size="${fs}" font-weight="700" fill="${tag?PC.onIcon:p.mine?PC.mineText:PC.text}"${tag?'':` stroke-width="${fs*0.28}"`}>${nm}</text>`;
+    if(g.hasNote)labels+=`<text x="${f1(tx)}" y="${f1(ty+exN+fs*1.05)}" font-size="${fs*0.75}" fill="${tag?PC.onTagNote:PC.poiNote}"${tag?'':` stroke-width="${fs*0.22}"`}>${esc(p.note)}</text>`;
     labels+='</g>';
     if(interactive){let hit=false;for(let j=0;j<geoms.length&&!hit;j++){if(j===i)continue;if(boxOverlap(b,geoms[j].g.box)>0||boxOverlap(b,iconBoxes[j])>0)hit=true}
       if(hit)warn+=`<rect x="${f1(b[0])}" y="${f1(b[1])}" width="${f1(b[2]-b[0])}" height="${f1(b[3]-b[1])}" fill="none" stroke="#e5484d" stroke-width="${1.5/view.s}" stroke-dasharray="${3/view.s} ${2/view.s}" pointer-events="none"/>`}
@@ -1711,13 +1730,13 @@ function defaultInfoBox(){const pr=panelRect(),c=L().callout,side=L().panel.side
 function qrMatrix(text){if(typeof qrcode!=='function')return null;try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(text,'Byte');q.make();const n=q.getModuleCount(),m=[];for(let r=0;r<n;r++){const row=[];for(let c=0;c<n;c++)row.push(q.isDark(r,c));m.push(row)}return m}catch(e){return null}}
 function qrSVG(X,Y,u,x,y,size,url){
   const m=url?qrMatrix(url):null;
-  if(!m)return `<rect x="${X(x)}" y="${Y(y)}" width="${size*u}" height="${size*u}" fill="#fff" stroke="#b9a58c" stroke-width="${0.3*u}" stroke-dasharray="${1.2*u} ${0.8*u}"/><text x="${X(x+size/2)}" y="${Y(y+size/2)+1*u}" text-anchor="middle" font-size="${2.6*u}" fill="#a89a86">${url?'網址太長':'請填網址'}</text>`;
+  if(!m)return `<rect x="${X(x)}" y="${Y(y)}" width="${size*u}" height="${size*u}" fill="${PC.white}" stroke="${PC.frame}" stroke-width="${0.3*u}" stroke-dasharray="${1.2*u} ${0.8*u}"/><text x="${X(x+size/2)}" y="${Y(y+size/2)+1*u}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">${url?'網址太長':'請填網址'}</text>`;
   const n=m.length,q=2,cell=size/(n+q*2);let d='';
   for(let r=0;r<n;r++){let c=0;while(c<n){if(!m[r][c]){c++;continue}let e=c;while(e<n&&m[r][e])e++;d+=`M${X(x+(q+c)*cell).toFixed(2)} ${Y(y+(q+r)*cell).toFixed(2)}h${((e-c)*cell*u).toFixed(3)}v${(cell*u).toFixed(3)}h${(-(e-c)*cell*u).toFixed(3)}z`;c=e}}
   return `<rect x="${X(x)}" y="${Y(y)}" width="${size*u}" height="${size*u}" fill="#fff"/><path d="${d}" fill="#000"/>`}
 function infoSVG(P,interactive){const I=INF();if(!I.on)return '';if(I.x==null)Object.assign(I,defaultInfoBox());
   const X=P.X,Y=P.Y,u=P.u,fs=I.fs||3.6,pad=3,bx=I.x,by=I.y,bw=I.w,bh=I.h;let h=`<g${interactive?' data-inf="move" style="cursor:move"':''}>`;
-  h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="#fffdf8" stroke="#b9a58c" stroke-width="${0.4*u}"/>`;
+  h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="${PC.card}" stroke="${PC.frame}" stroke-width="${0.4*u}"/>`;
   const qrs=(I.qr||[]).filter(q=>q&&(q.url||q.cap));const capFs=fs*0.72;
   const capLines=Math.max(1,...qrs.map(q=>String(q.cap||'').split('\n').length));
   let qs=Math.min(I.qs||22,bh-pad*2-capLines*capFs*1.3-1);const qg=4;const colW=qrs.map(q=>Math.max(qs,...String(q.cap||'').split('\n').map((l,k)=>txtW(l,capFs)*(k===0?1.06:1)+1)));const qW=qrs.length?colW.reduce((a,b)=>a+b,0)+(qrs.length-1)*qg:0;
@@ -1726,14 +1745,14 @@ function infoSVG(P,interactive){const I=INF();if(!I.on)return '';if(I.x==null)Ob
   const twFit=I.qrAlign==='right'?maxT:Math.min(maxT,needT);
   const qx0=I.qrAlign==='right'?bx+bw-pad-qW:bx+pad+1+twFit+5,qy=by+pad;
   let qcx=qx0;qrs.forEach((q,i)=>{const cw=colW[i];const x=qcx+(cw-qs)/2;qcx+=cw+qg;h+=qrSVG(X,Y,u,x,qy,qs,q.url);
-    String(q.cap||'').split('\n').forEach((line,k)=>{h+=`<text x="${X(x+qs/2)}" y="${Y(qy+qs+1+(k+0.85)*capFs*1.25)}" text-anchor="middle" font-size="${capFs*u}" font-weight="${k===0?700:500}" fill="${k===0?'#4a3424':'#7a6a56'}">${esc(line)}</text>`})});
+    String(q.cap||'').split('\n').forEach((line,k)=>{h+=`<text x="${X(x+qs/2)}" y="${Y(qy+qs+1+(k+0.85)*capFs*1.25)}" text-anchor="middle" font-size="${capFs*u}" font-weight="${k===0?700:500}" fill="${k===0?PC.ink:PC.inkSoft}">${esc(line)}</text>`})});
   const tw=twFit;const tx=bx+pad+1;let ty=by+pad;
-  if(String(I.name||'').trim()){const nf=fitTxt(I.name,fs*1.55,tw,fs*2,false);ty+=nf.size*1.05;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${nf.size*u}" font-weight="800" fill="#8e2a1e">${esc(I.name)}</text>`;ty+=nf.size*0.45}
+  if(String(I.name||'').trim()){const nf=fitTxt(I.name,fs*1.55,tw,fs*2,false);ty+=nf.size*1.05;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${nf.size*u}" font-weight="800" fill="${PC.mineText}">${esc(I.name)}</text>`;ty+=nf.size*0.45}
   const line=(t,sz,col,wt)=>{for(const l of wrapText(t,sz,tw)){ty+=sz*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${sz*u}" font-weight="${wt}" fill="${col}">${esc(l)}</text>`}};
-  if(String(I.addr||'').trim())line(coVal(I,'lblA','地址｜')+I.addr,fs,'#3a2a1e',600);
-  if(String(I.phone||'').trim())line(coVal(I,'lblP','電話｜')+I.phone,fs,'#3a2a1e',600);
-  if(String(I.hours||'').trim())line(coVal(I,'lblH','營業｜')+I.hours,fs,'#3a2a1e',600);
-  if(String(I.intro||'').trim()){ty+=fs*0.5;const room=by+bh-pad-ty;const W=fitWrap(I.intro,fs*0.95,tw,Math.max(fs,room));W.lines.forEach(l=>{ty+=W.size*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${W.size*u}" font-weight="500" fill="#4a3a2c">${esc(l)}</text>`})}
+  if(String(I.addr||'').trim())line(coVal(I,'lblA','地址｜')+I.addr,fs,PC.text,600);
+  if(String(I.phone||'').trim())line(coVal(I,'lblP','電話｜')+I.phone,fs,PC.text,600);
+  if(String(I.hours||'').trim())line(coVal(I,'lblH','營業｜')+I.hours,fs,PC.text,600);
+  if(String(I.intro||'').trim()){ty+=fs*0.5;const room=by+bh-pad-ty;const W=fitWrap(I.intro,fs*0.95,tw,Math.max(fs,room));W.lines.forEach(l=>{ty+=W.size*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${W.size*u}" font-weight="500" fill="${PC.inkBody}">${esc(l)}</text>`})}
   h+='</g>';
   if(interactive)h+=`<circle cx="${X(bx+bw)}" cy="${Y(by+bh)}" r="${8/view.s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-inf="resize" style="cursor:nwse-resize"/>`;
   return h}
@@ -1985,7 +2004,7 @@ function labelSVG(labels,interactive){
   if(!labels||!labels.length)return '';const ls=S.labelStyle;let defs='',h='';
   labels.forEach((l,i)=>{
     const ia=interactive;const sel=ia&&lblSel===l.key;
-    h+=`<g${ia?` data-lb="${esc(l.key)}" style="cursor:move"`:''} font-family="${POI_FONT}" paint-order="stroke" stroke="#fff" stroke-linejoin="round">`;
+    h+=`<g${ia?` data-lb="${esc(l.key)}" style="cursor:move"`:''} font-family="${POI_FONT}" paint-order="stroke" stroke="${PC.halo}" stroke-linejoin="round">`;
     if(sel)h+=`<path d="${polyD(l.chars.map(c=>[c.x,c.y]))}" fill="none" stroke="#ffd166" stroke-width="${l.zs*1.6}" stroke-opacity=".45" stroke-linecap="round"/>`;
     for(const c of l.chars){if(c.ch===' ')continue;h+=`<text x="${f1(c.x)}" y="${f1(c.y+l.zs*0.36)}"${c.rot!=null?` transform="rotate(${c.rot.toFixed(1)} ${f1(c.x)} ${f1(c.y)})"`:''} text-anchor="middle" font-size="${f1(l.zs)}" font-weight="700" fill="${ls.color}" stroke-width="${f1(l.zs*0.3)}">${esc(c.ch)}</text>`}
     if(l.en){defs+=`<path id="lp${i}" d="${l.en.d}" fill="none"/>`;
@@ -2096,11 +2115,11 @@ function zoneSVG(g,interactive){
     const sh=zoneShape(g,z);if(!sh)continue;const d=polyD(sh.ring,true);
     if(z.fill)fills+=`<path d="${d}" fill="${z.color}" fill-opacity="${z.fillOp}" stroke="none"/>`;
     const da=ZDASH[z.dash||'dash'];const lw=(z.lw||0.6)*u;
-    lines+=`<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="${lw*2.2}" stroke-linejoin="round"/>`;
+    lines+=`<path d="${d}" fill="none" stroke="${PC.halo}" stroke-opacity=".8" stroke-width="${lw*2.2}" stroke-linejoin="round"/>`;
     lines+=`<path d="${d}" fill="none" stroke="${z.color}" stroke-width="${lw}" stroke-linejoin="round" stroke-linecap="round"${da?` stroke-dasharray="${da.map(x=>f1(x*u*Math.max(1,(z.lw||0.6)/0.6))).join(' ')}"`:''}/>`;
     if(z.lbl!==false&&z.name){let my=Infinity;for(const p of sh.ring)my=Math.min(my,p[1]);const tol=4*u;let x0=Infinity,x1=-Infinity;for(const p of sh.ring)if(p[1]<=my+tol){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])}const top=[(x0+x1)/2,my];
       const fs=(z.lfs||3)*u;const w=txtW(z.name,fs)+fs*1.1,h=fs*1.55;const cx=top[0]+(z.ldx||0)*u,cy=top[1]+h/2+0.8*u+(z.ldy||0)*u;lastZoneTagBoxes.push([cx-w/2,cy-h/2,cx+w/2,cy+h/2]);
-      tags+=`<g${interactive?` data-zl="${z.id}" style="cursor:move"`:''}><rect x="${f1(cx-w/2)}" y="${f1(cy-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h/2)}" fill="${z.color}" stroke="#fff" stroke-width="${0.35*u}"/><text x="${f1(cx)}" y="${f1(cy+fs*0.36)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="700" fill="#fff" font-family="${POI_FONT}">${esc(z.name)}</text>${interactive&&zoneSel===z.id?`<rect x="${f1(cx-w/2-1.2*u)}" y="${f1(cy-h/2-1.2*u)}" width="${f1(w+2.4*u)}" height="${f1(h+2.4*u)}" rx="${f1(h/2+u)}" fill="none" stroke="#ffd166" stroke-width="${2/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`:''}</g>`}
+      tags+=`<g${interactive?` data-zl="${z.id}" style="cursor:move"`:''}><rect x="${f1(cx-w/2)}" y="${f1(cy-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h/2)}" fill="${z.color}" stroke="${PC.iconRim}" stroke-width="${0.35*u}"/><text x="${f1(cx)}" y="${f1(cy+fs*0.36)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="700" fill="${PC.onIcon}" font-family="${POI_FONT}">${esc(z.name)}</text>${interactive&&zoneSel===z.id?`<rect x="${f1(cx-w/2-1.2*u)}" y="${f1(cy-h/2-1.2*u)}" width="${f1(w+2.4*u)}" height="${f1(h+2.4*u)}" rx="${f1(h/2+u)}" fill="none" stroke="#ffd166" stroke-width="${2/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`:''}</g>`}
   }
   if(interactive&&zoneEdit){const z=zoneById(zoneEdit);const s=view.s;
     let dots='';g.kept.forEach(ids=>ids.forEach(id=>{if(g.imp(id)){const p=g.fin.get(id);dots+=`M${f1(p[0])} ${f1(p[1])}h0`}}));
@@ -2159,13 +2178,13 @@ function compassSVG(P,interactive){
   const R=s*0.5*u,cy=top+s*0.25*u+R;const nl=R*0.86,nw=R*0.3;
   let h=`<g${interactive?' data-cmp="1" pointer-events="visiblePainted" style="cursor:move"':''}>`;
   if(interactive)h+=`<rect x="${f1(P.X(q.x))}" y="${f1(top)}" width="${f1(s*u)}" height="${f1(s*1.25*u)}" fill="transparent"/>`;
-  h+=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" fill="#fffaf0" fill-opacity=".9" stroke="#6b5a48" stroke-width="${f1(0.35*u)}"/>`;
-  h+=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R*0.78)}" fill="none" stroke="#6b5a48" stroke-width="${f1(0.15*u)}"/>`;
-  for(const a of [90,180,270]){const r1=R*0.78,r2=R*0.62,ra=a*Math.PI/180;h+=`<path d="M${f1(cx+Math.sin(ra)*r1)} ${f1(cy-Math.cos(ra)*r1)}L${f1(cx+Math.sin(ra)*r2)} ${f1(cy-Math.cos(ra)*r2)}" stroke="#6b5a48" stroke-width="${f1(0.25*u)}"/>`}
-  h+=`<path d="M${f1(cx)} ${f1(cy-nl)}L${f1(cx-nw)} ${f1(cy)}L${f1(cx)} ${f1(cy)}z" fill="#c0392b"/><path d="M${f1(cx)} ${f1(cy-nl)}L${f1(cx+nw)} ${f1(cy)}L${f1(cx)} ${f1(cy)}z" fill="#8e2a1e"/>`;
-  h+=`<path d="M${f1(cx)} ${f1(cy+nl)}L${f1(cx-nw)} ${f1(cy)}L${f1(cx)} ${f1(cy)}z" fill="#d8cbb5"/><path d="M${f1(cx)} ${f1(cy+nl)}L${f1(cx+nw)} ${f1(cy)}L${f1(cx)} ${f1(cy)}z" fill="#b5a68e"/>`;
-  h+=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R*0.09)}" fill="#fffaf0" stroke="#6b5a48" stroke-width="${f1(0.12*u)}"/>`;
-  const fs=s*0.26*u;h+=`<text x="${f1(cx)}" y="${f1(top+fs*0.82)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="900" fill="#4a3424" font-family="Arial,sans-serif" paint-order="stroke" stroke="#fff" stroke-width="${f1(fs*0.25)}">N</text>`;
+  h+=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" fill="${PC.cardSoft}" fill-opacity=".9" stroke="${PC.line}" stroke-width="${f1(0.35*u)}"/>`;
+  h+=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R*0.78)}" fill="none" stroke="${PC.line}" stroke-width="${f1(0.15*u)}"/>`;
+  for(const a of [90,180,270]){const r1=R*0.78,r2=R*0.62,ra=a*Math.PI/180;h+=`<path d="M${f1(cx+Math.sin(ra)*r1)} ${f1(cy-Math.cos(ra)*r1)}L${f1(cx+Math.sin(ra)*r2)} ${f1(cy-Math.cos(ra)*r2)}" stroke="${PC.line}" stroke-width="${f1(0.25*u)}"/>`}
+  h+=`<path d="M${f1(cx)} ${f1(cy-nl)}L${f1(cx-nw)} ${f1(cy)}L${f1(cx)} ${f1(cy)}z" fill="${PC.north1}"/><path d="M${f1(cx)} ${f1(cy-nl)}L${f1(cx+nw)} ${f1(cy)}L${f1(cx)} ${f1(cy)}z" fill="${PC.north2}"/>`;
+  h+=`<path d="M${f1(cx)} ${f1(cy+nl)}L${f1(cx-nw)} ${f1(cy)}L${f1(cx)} ${f1(cy)}z" fill="${PC.south1}"/><path d="M${f1(cx)} ${f1(cy+nl)}L${f1(cx+nw)} ${f1(cy)}L${f1(cx)} ${f1(cy)}z" fill="${PC.south2}"/>`;
+  h+=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R*0.09)}" fill="${PC.cardSoft}" stroke="${PC.line}" stroke-width="${f1(0.12*u)}"/>`;
+  const fs=s*0.26*u;h+=`<text x="${f1(cx)}" y="${f1(top+fs*0.82)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="900" fill="${PC.ink}" font-family="Arial,sans-serif" paint-order="stroke" stroke="${PC.halo}" stroke-width="${f1(fs*0.25)}">N</text>`;
   return h+'</g>';
 }
 
@@ -2213,7 +2232,7 @@ function guidesSVG(g,P,interactive){
     if(it.kind==='metro'){const T=refNum(it.ref);const cand=cs.filter(x=>x.near&&refNum(x.near.ref)!=null);if(T==null||on==null||!cand.length)c=cs[0];
       else{cand.sort((a,b)=>refNum(a.near.ref)-refNum(b.near.ref));c=T<on?cand[0]:cand[cand.length-1];if(cand.length===1){const n=refNum(c.near.ref);if((T<on)!==(n<=on)&&cs.length>1)c=cs.find(x=>x!==c)||c}}}
     else{const b=it.bear||[1,0];let bd=-Infinity;for(const x of cs){const d=x.dir[0]*b[0]+x.dir[1]*b[1];if(d>bd){bd=d;c=x}}}
-    const col=it.kind==='metro'?S.style.metro:'#5a5a5a';
+    const col=it.kind==='metro'?S.style.metro:PC.guide;
     const n=(it.kind==='metro'&&on!=null&&refNum(it.ref)!=null)?Math.abs(refNum(it.ref)-on):null;
     const l2=it.l2!=null?String(it.l2):(it.kind==='metro'?(n?String(TR('og:auto','捷運 {n} 站')).replace('{n}',n):'MRT'):'')+(it.time?`${it.kind==='metro'?'・':''}約 ${it.time} 分`:'');
     const ad=fs*1.9,pad=fs*0.55,w1=txtW(it.name,fs),w2=l2?txtW(l2,fs*0.8):0;const W=ad+pad*2.2+Math.max(w1,w2),H=Math.max(ad,l2?fs*2.15:fs*1.2)+pad*1.2;
@@ -2227,10 +2246,10 @@ function guidesSVG(g,P,interactive){
     placedMM.push([cx-Wm/2,cy-Hm/2,cx+Wm/2,cy+Hm/2]);
     cx+=it.dx||0;cy+=it.dy||0;const bx=P.X(cx-Wm/2),by=P.Y(cy-Hm/2);lastGuideBoxes.push([bx,by,bx+W,by+H]);
     const ang=Math.atan2(c.dir[1],c.dir[0])*180/Math.PI;const acx=bx+pad+ad/2,acy=by+H/2;
-    h+=`<g${interactive?` data-og="${idx}" pointer-events="visiblePainted" style="cursor:move"`:''}><rect x="${f1(bx)}" y="${f1(by)}" width="${f1(W)}" height="${f1(H)}" rx="${f1(H*0.28)}" fill="${col}" stroke="#fff" stroke-width="${f1(0.4*u)}"/>`;
-    h+=`<g transform="translate(${f1(acx)} ${f1(acy)}) rotate(${ang.toFixed(1)})"><circle r="${f1(ad/2)}" fill="#fff"/><path d="M${f1(ad*0.3)} 0L${f1(-ad*0.12)} ${f1(-ad*0.27)}V${f1(-ad*0.1)}H${f1(-ad*0.3)}V${f1(ad*0.1)}H${f1(-ad*0.12)}V${f1(ad*0.27)}z" fill="${col}"/></g>`;
-    const tx=bx+pad*1.6+ad;h+=`<text x="${f1(tx)}" y="${f1(l2?by+H/2-fs*0.12:by+H/2+fs*0.36)}" font-size="${f1(fs)}" font-weight="700" fill="#fff" font-family="${POI_FONT}">${esc(it.name)}</text>`;
-    if(l2)h+=`<text x="${f1(tx)}" y="${f1(by+H/2+fs*0.88)}" font-size="${f1(fs*0.8)}" fill="#fff" font-family="${POI_FONT}">${esc(l2)}</text>`;
+    h+=`<g${interactive?` data-og="${idx}" pointer-events="visiblePainted" style="cursor:move"`:''}><rect x="${f1(bx)}" y="${f1(by)}" width="${f1(W)}" height="${f1(H)}" rx="${f1(H*0.28)}" fill="${col}" stroke="${PC.iconRim}" stroke-width="${f1(0.4*u)}"/>`;
+    h+=`<g transform="translate(${f1(acx)} ${f1(acy)}) rotate(${ang.toFixed(1)})"><circle r="${f1(ad/2)}" fill="${PC.onIcon}"/><path d="M${f1(ad*0.3)} 0L${f1(-ad*0.12)} ${f1(-ad*0.27)}V${f1(-ad*0.1)}H${f1(-ad*0.3)}V${f1(ad*0.1)}H${f1(-ad*0.12)}V${f1(ad*0.27)}z" fill="${col}"/></g>`;
+    const tx=bx+pad*1.6+ad;h+=`<text x="${f1(tx)}" y="${f1(l2?by+H/2-fs*0.12:by+H/2+fs*0.36)}" font-size="${f1(fs)}" font-weight="700" fill="${PC.onIcon}" font-family="${POI_FONT}">${esc(it.name)}</text>`;
+    if(l2)h+=`<text x="${f1(tx)}" y="${f1(by+H/2+fs*0.88)}" font-size="${f1(fs*0.8)}" fill="${PC.onIcon}" font-family="${POI_FONT}">${esc(l2)}</text>`;
     h+='</g>'});
   return h;
 }
@@ -2261,14 +2280,14 @@ function arrowsSVG(P,interactive){
     const head=`M${f1(P.X(G.tip[0]))} ${f1(P.Y(G.tip[1]))}L${f1(P.X(G.tip[0]-G.dx*hl+nx*hw/2))} ${f1(P.Y(G.tip[1]-G.dy*hl+ny*hw/2))}L${f1(P.X(G.tip[0]-G.dx*hl-nx*hw/2))} ${f1(P.Y(G.tip[1]-G.dy*hl-ny*hw/2))}Z`;
     const shaft=`M${f1(P.X(bx[0]))} ${f1(P.Y(bx[1]))}L${f1(P.X(ex[0]))} ${f1(P.Y(ex[1]))}`;
     const ia=interactive?` pointer-events="visiblePainted" style="cursor:move"`:'';
-    h+=`<g${interactive?` data-ab="${a.id}"`+ia:''}><path d="${shaft}" stroke="#fff" stroke-width="${f1((lw+0.9)*u)}" stroke-linecap="round" fill="none"/><path d="${head}" fill="#fff" stroke="#fff" stroke-width="${f1(0.9*u)}" stroke-linejoin="round"/>`;
+    h+=`<g${interactive?` data-ab="${a.id}"`+ia:''}><path d="${shaft}" stroke="${PC.halo}" stroke-width="${f1((lw+0.9)*u)}" stroke-linecap="round" fill="none"/><path d="${head}" fill="${PC.halo}" stroke="${PC.halo}" stroke-width="${f1(0.9*u)}" stroke-linejoin="round"/>`;
     h+=`<path d="${shaft}" stroke="${a.color}" stroke-width="${f1(lw*u)}" stroke-linecap="round" fill="none"/><path d="${head}" fill="${a.color}" stroke="${a.color}" stroke-width="${f1(0.2*u)}" stroke-linejoin="round"/>`;
     if(interactive)h+=`<path d="${shaft}" stroke="transparent" stroke-width="${f1(Math.max(lw*u,10/view.s))}" fill="none"/>`;
     h+='</g>';
     if(G.has){const X=P.X(G.cx-G.W/2),Y=P.Y(G.cy-G.H/2),W=G.W*u,H=G.H*u,fs=G.fs*u;lastArrowBoxes.push([X,Y,X+W,Y+H]);
       h+=`<g${interactive?` data-as="${a.id}"`+ia:''} font-family="${POI_FONT}">`;
-      const sign=a.style==='sign';const tc=sign?'#fff':a.color;const halo=sign?'':` paint-order="stroke" stroke="#fff" stroke-width="${f1(fs*0.3)}" stroke-linejoin="round"`;
-      if(sign)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(W)}" height="${f1(H)}" rx="${f1(Math.min(H*0.3,2.2*u))}" fill="${a.color}" stroke="#fff" stroke-width="${f1(0.4*u)}"/>`;
+      const sign=a.style==='sign';const tc=sign?PC.onIcon:a.color;const halo=sign?'':` paint-order="stroke" stroke="${PC.halo}" stroke-width="${f1(fs*0.3)}" stroke-linejoin="round"`;
+      if(sign)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(W)}" height="${f1(H)}" rx="${f1(Math.min(H*0.3,2.2*u))}" fill="${a.color}" stroke="${PC.iconRim}" stroke-width="${f1(0.4*u)}"/>`;
       else if(interactive)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(W)}" height="${f1(H)}" fill="transparent"/>`;
       const cx=X+W/2;if(G.l2){h+=`<text x="${f1(cx)}" y="${f1(Y+H/2-fs*0.12)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="700" fill="${tc}"${halo}>${esc(a.text||'')}</text><text x="${f1(cx)}" y="${f1(Y+H/2+fs*0.88)}" text-anchor="middle" font-size="${f1(fs*0.8)}" fill="${tc}"${halo}>${esc(G.l2)}</text>`}
       else h+=`<text x="${f1(cx)}" y="${f1(Y+H/2+fs*0.36)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="700" fill="${tc}"${halo}>${esc(a.text||'')}</text>`;
@@ -2344,18 +2363,18 @@ function creditPos(){const c=L().credit;if(c.x!=null)return {x:c.x,y:c.y};const 
 function titleSVG(P,interactive){
   const t=L().title;lastTextBoxes=[];if(!t||!t.on||!t.text)return '';const m=titleMetrics(),q=titlePos(),u=P.u;const X=P.X(q.x),Y=P.Y(q.y);lastTextBoxes.push([X,Y,X+m.w*u,Y+m.h*u]);
   let h=`<g${interactive?' data-ttl="1" pointer-events="visiblePainted" style="cursor:move"':''} font-family="${POI_FONT}">`;
-  if(t.bg!==false)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(m.w*u)}" height="${f1(m.h*u)}" rx="${f1(m.fs*0.3*u)}" fill="#fffaf0" fill-opacity=".9" stroke="#b9a58c" stroke-width="${f1(0.35*u)}"/>`;
+  if(t.bg!==false)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(m.w*u)}" height="${f1(m.h*u)}" rx="${f1(m.fs*0.3*u)}" fill="${PC.cardSoft}" fill-opacity=".9" stroke="${PC.frame}" stroke-width="${f1(0.35*u)}"/>`;
   else if(interactive)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(m.w*u)}" height="${f1(m.h*u)}" fill="transparent"/>`;
-  const halo=t.bg===false?` paint-order="stroke" stroke="#fff" stroke-width="${f1(m.fs*0.22*u)}" stroke-linejoin="round"`:'';
-  h+=`<text x="${f1(X+m.fs*0.45*u)}" y="${f1(Y+(m.fs*0.18+m.fs*0.95)*u)}" font-size="${f1(m.fs*u)}" font-weight="900" fill="${t.color||'#4a3424'}" letter-spacing="${f1(m.fs*0.04*u)}"${halo}>${esc(t.text)}</text>`;
-  if(t.sub)h+=`<text x="${f1(X+m.fs*0.45*u)}" y="${f1(Y+(m.fs*1.3+m.ss*1.05)*u)}" font-size="${f1(m.ss*u)}" font-weight="600" fill="${t.color||'#4a3424'}"${halo}>${esc(t.sub)}</text>`;
+  const halo=t.bg===false?` paint-order="stroke" stroke="${PC.halo}" stroke-width="${f1(m.fs*0.22*u)}" stroke-linejoin="round"`:'';
+  h+=`<text x="${f1(X+m.fs*0.45*u)}" y="${f1(Y+(m.fs*0.18+m.fs*0.95)*u)}" font-size="${f1(m.fs*u)}" font-weight="900" fill="${t.color||PC.ink}" letter-spacing="${f1(m.fs*0.04*u)}"${halo}>${esc(t.text)}</text>`;
+  if(t.sub)h+=`<text x="${f1(X+m.fs*0.45*u)}" y="${f1(Y+(m.fs*1.3+m.ss*1.05)*u)}" font-size="${f1(m.ss*u)}" font-weight="600" fill="${t.color||PC.ink}"${halo}>${esc(t.sub)}</text>`;
   return h+'</g>';
 }
 function creditSVG(P,interactive){
   const c=L().credit;if(!c||!c.on||!String(c.text||'').trim())return '';const m=creditMetrics(),q=creditPos(),u=P.u;const X=P.X(q.x),Y=P.Y(q.y);lastTextBoxes.push([X,Y,X+m.w*u,Y+m.h*u]);
   let h=`<g${interactive?' data-cr="1" pointer-events="visiblePainted" style="cursor:move"':''} font-family="${POI_FONT}">`;
   if(interactive)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(m.w*u)}" height="${f1(m.h*u)}" fill="transparent"/>`;
-  m.ls.forEach((l,i)=>{h+=`<text x="${f1(X+(m.w-m.fs*0.3)*u)}" y="${f1(Y+(m.fs*0.15+(i+0.85)*m.fs*1.3)*u)}" text-anchor="end" font-size="${f1(m.fs*u)}" fill="#6e6458" paint-order="stroke" stroke="#fff" stroke-width="${f1(m.fs*0.28*u)}" stroke-linejoin="round">${esc(l)}</text>`});
+  m.ls.forEach((l,i)=>{h+=`<text x="${f1(X+(m.w-m.fs*0.3)*u)}" y="${f1(Y+(m.fs*0.15+(i+0.85)*m.fs*1.3)*u)}" text-anchor="end" font-size="${f1(m.fs*u)}" fill="${PC.credit}" paint-order="stroke" stroke="${PC.halo}" stroke-width="${f1(m.fs*0.28*u)}" stroke-linejoin="round">${esc(l)}</text>`});
   return h+'</g>';
 }
 
@@ -2387,10 +2406,10 @@ let coShopRect=null;
 function calloutSVG(c,P){coShopRect=null;
   const X=P.X,Y=P.Y,u=P.u,fs=c.fs;let h='';
   const bx=c.x,by=c.y,bw=c.w,bh=c.h,pad=3;
-  h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="#fffdf8" stroke="#b9a58c" stroke-width="${0.4*u}"/>`;
+  h+=`<rect x="${X(bx)}" y="${Y(by)}" width="${bw*u}" height="${bh*u}" rx="${3*u}" fill="${PC.card}" stroke="${PC.frame}" stroke-width="${0.4*u}"/>`;
   const title=(c.leader==='mark'&&c.mark?c.mark+'　':'')+c.title;
   const tk=c.tfs||1,thH=Math.max(fs*1.9,fs*1.6*tk+fs*0.3);const tf=fitTxt(title,fs*1.2*tk,bw-pad*2,fs*1.6*tk,false);
-  h+=`<text x="${X(bx+pad)}" y="${Y(by+pad+tf.size*0.9)}" font-size="${tf.size*u}" font-weight="800" fill="#8e2a1e">${esc(title)}</text>`;
+  h+=`<text x="${X(bx+pad)}" y="${Y(by+pad+tf.size*0.9)}" font-size="${tf.size*u}" font-weight="800" fill="${PC.mineText}">${esc(title)}</text>`;
   const gtxt=String(c.guide||'');const hasG=gtxt.trim().length>0;const horiz=bw/bh>1.6;const gsz=fs*(c.gfs||1);const align=c.galign==='middle'?'middle':'start';
   let gW=0,gH=0,GL=null;
   if(hasG&&horiz){gW=Math.max(20,bw*(c.gw||0.42));GL=fitWrap(gtxt,gsz,gW-3,bh-pad*2-thH)}
@@ -2402,9 +2421,9 @@ function calloutSVG(c,P){coShopRect=null;
     // left shop column (exit elevator, turn left)
     let lx=px,lpw=pw;const E=c.emph!==false;
     if(c.lOn!==false&&String(c.lName||'').trim()){const lW=Math.max(pw*0.14,Math.min(pw*0.24,Math.max(...String(c.lName).split('\n').map(l=>txtW(l,fs*0.85)))+3));
-      h+=E?R(px,py,lW,ph,'#f1f0ee','#c9c6c1',0.4):R(px,py,lW,ph,'#efe6f5','#8e6bb0',0.5);const nmH=c.lNote?ph*0.7:ph-2;
-      h+=mtxtSVG(X,Y,u,px+lW/2,py+(c.lNote?ph*0.42:ph/2),c.lName,fs*0.85,E?'#8d8984':'#6b4590',E?700:800,lW-1.6,nmH,true);
-      if(c.lNote)h+=txtSVG(X,Y,u,px+lW/2,py+ph*0.86,c.lNote,fs*0.62,E?'#a19d97':'#8e6bb0',600,lW-1.4,ph*0.2,true);
+      h+=E?R(px,py,lW,ph,PC.fpDimFill,PC.fpDimLine,0.4):R(px,py,lW,ph,PC.fpLeftFill,PC.fpLeftLine,0.5);const nmH=c.lNote?ph*0.7:ph-2;
+      h+=mtxtSVG(X,Y,u,px+lW/2,py+(c.lNote?ph*0.42:ph/2),c.lName,fs*0.85,E?PC.fpDimText:PC.fpLeftText,E?700:800,lW-1.6,nmH,true);
+      if(c.lNote)h+=txtSVG(X,Y,u,px+lW/2,py+ph*0.86,c.lNote,fs*0.62,E?PC.fpDimNote:PC.fpLeftLine,600,lW-1.4,ph*0.2,true);
       lx=px+lW+gap;lpw=pw-lW-gap}
     const elevNeed=Math.min(txtW(c.elev,fs*0.8)+2.4,lpw*0.3);const eV=[...String(c.elev||'')].length>1&&txtW(c.elev,fs*0.8)+2.4>lpw*0.2;
     const eW=Math.max(lpw*0.13,Math.min(lpw*0.3,eV?fs*0.8+2.6:elevNeed));
@@ -2413,36 +2432,36 @@ function calloutSVG(c,P){coShopRect=null;
     const mainNeed=Math.max(ml(c.shop)*fs+3,txtW(c.here!=null?c.here:'我們在這裡',fs*0.7)+3,ml(c.rest)*fs*0.95+3,txtW(c.restNote||'',fs*0.7)+3);
     const mW=Math.max(lpw*0.34,Math.min(lpw-eW-gap-nW,mainNeed));const mx=lx+eW+gap;
     const plqOn=c.plq!==false&&ILLU.plaque;const topH=ph*(plqOn?0.46:0.36),corY=py+ph*(plqOn?0.49:0.40),corH=ph*(plqOn?0.15:0.18),botY=py+ph*(plqOn?0.66:0.62),botH=ph*(plqOn?0.34:0.38);
-    h+=E?R(lx,corY,lpw,corH,'#f3f1ed','#dcd7cf'):R(lx,corY,lpw,corH,'#efe6d6','#cbbba3');
-    const corLabelX=mx+mW+(lpw-(mx-lx)-mW)/2;if(lpw-(mx-lx)-mW>txtW(coVal(c,'cor','走廊'),fs*0.8)+1)h+=txtSVG(X,Y,u,Math.min(corLabelX,lx+lpw-txtW(coVal(c,'cor','走廊'),fs*0.8)/2-1),corY+corH/2,coVal(c,'cor','走廊'),fs*0.8,E?'#aaa49a':'#9a8a74',500,lpw,corH,false);
-    if(c.shadow)h+=`<rect x="${X(mx+0.9)}" y="${Y(py+0.9)}" width="${mW*u}" height="${topH*u}" rx="${1.2*u}" fill="#000" opacity="0.2"/>`;
-    h+=E?R(mx,py,mW,topH,'#a8301f','#7a1f14',0.6):R(mx,py,mW,topH,'#fbe3df','#c0392b',0.6);
+    h+=E?R(lx,corY,lpw,corH,PC.fpDimCorFill,PC.fpDimCorLine):R(lx,corY,lpw,corH,PC.fpCorFill,PC.fpCorLine);
+    const corLabelX=mx+mW+(lpw-(mx-lx)-mW)/2;if(lpw-(mx-lx)-mW>txtW(coVal(c,'cor','走廊'),fs*0.8)+1)h+=txtSVG(X,Y,u,Math.min(corLabelX,lx+lpw-txtW(coVal(c,'cor','走廊'),fs*0.8)/2-1),corY+corH/2,coVal(c,'cor','走廊'),fs*0.8,E?PC.fpDimCorText:PC.fpCorText,500,lpw,corH,false);
+    if(c.shadow)h+=`<rect x="${X(mx+0.9)}" y="${Y(py+0.9)}" width="${mW*u}" height="${topH*u}" rx="${1.2*u}" fill="${PC.shadow}" opacity="0.2"/>`;
+    h+=E?R(mx,py,mW,topH,PC.fpShopEFill,PC.fpShopELine,0.6):R(mx,py,mW,topH,PC.fpShopFill,PC.fpShopLine,0.6);
     coShopRect={x:mx,y:py,w:mW,h:topH};let t0=py,tH=topH;
     if(plqOn){let pH=Math.max(2,Math.min(topH*0.36*(c.plqS||1),topH*0.6,topH-fs*1.25-2.4));let pW=pH*100/40;if(pW>mW-2){pW=mW-2;pH=pW*0.40}const sc=pW/100;
-      if(E&&c.plqBg!=='red')h+=`<rect x="${X(mx+0.35)}" y="${Y(py+0.35)}" width="${(mW-0.7)*u}" height="${(pH+1.2)*u}" rx="${0.9*u}" fill="#fbf1df"/>`;
+      if(E&&c.plqBg!=='red')h+=`<rect x="${X(mx+0.35)}" y="${Y(py+0.35)}" width="${(mW-0.7)*u}" height="${(pH+1.2)*u}" rx="${0.9*u}" fill="${PC.fpPlaque}"/>`;
       h+=`<g transform="translate(${X(mx+mW/2-pW/2)} ${Y(py+0.8)}) scale(${(sc*u).toFixed(4)}) translate(0 -30)" stroke-linejoin="round">${ILLU.plaque.replace(/<ellipse[^>]*\/>/,'')}</g>`;
       t0=py+pH+(E&&c.plqBg!=='red'?2:1);tH=py+topH-t0}
     const hereT=c.here!=null?c.here:'我們在這裡';const hasHere=String(hereT).trim().length>0;
-    h+=mtxtSVG(X,Y,u,mx+mW/2,t0+tH*(hasHere?0.4:0.5),c.shop,fs,E?'#fff':'#a8301f',800,mW-1.5,tH*(hasHere?0.6:0.85),false);
-    if(hasHere)h+=txtSVG(X,Y,u,mx+mW/2,t0+tH*0.82,hereT,fs*0.7,E?'#ffd9cf':'#c0392b',600,mW-1.5,tH*0.3,false);
-    h+=E?R(lx,botY,eW,botH*0.8,'#eeeeec','#bdbab4'):R(lx,botY,eW,botH*0.8,'#dff0ee','#3b9a8e');h+=txtSVG(X,Y,u,lx+eW/2,botY+botH*0.4,c.elev,fs*0.8,E?'#7d7a74':'#2a7a70',700,eW-1.2,botH*0.8-1.2,true);
-    h+=R(mx,botY,mW,botH,'#f8e9cc','#d08a1e');
-    h+=mtxtSVG(X,Y,u,mx+mW/2,botY+botH*(c.restNote?0.38:0.5),c.rest,fs*0.95,'#8a5410',800,mW-1.5,botH*(c.restNote?0.55:0.8),false);
-    if(c.restNote)h+=txtSVG(X,Y,u,mx+mW/2,botY+botH*0.8,c.restNote,fs*0.7,'#b0701c',600,mW-1.5,botH*0.3,false);
-    const ax=lx+eW/2,ay0=botY,ay1=corY+corH/2,ax1=mx+mW*0.35;const hs=E?2.2:1.6,ac=E?'#a8301f':'#c0392b';
+    h+=mtxtSVG(X,Y,u,mx+mW/2,t0+tH*(hasHere?0.4:0.5),c.shop,fs,E?PC.fpShopEText:PC.fpShopText,800,mW-1.5,tH*(hasHere?0.6:0.85),false);
+    if(hasHere)h+=txtSVG(X,Y,u,mx+mW/2,t0+tH*0.82,hereT,fs*0.7,E?PC.fpHereEText:PC.fpHereText,600,mW-1.5,tH*0.3,false);
+    h+=E?R(lx,botY,eW,botH*0.8,PC.fpDimElevFill,PC.fpDimElevLine):R(lx,botY,eW,botH*0.8,PC.fpElevFill,PC.fpElevLine);h+=txtSVG(X,Y,u,lx+eW/2,botY+botH*0.4,c.elev,fs*0.8,E?PC.fpDimElevText:PC.fpElevText,700,eW-1.2,botH*0.8-1.2,true);
+    h+=R(mx,botY,mW,botH,PC.fpRestFill,PC.fpRestLine);
+    h+=mtxtSVG(X,Y,u,mx+mW/2,botY+botH*(c.restNote?0.38:0.5),c.rest,fs*0.95,PC.fpRestText,800,mW-1.5,botH*(c.restNote?0.55:0.8),false);
+    if(c.restNote)h+=txtSVG(X,Y,u,mx+mW/2,botY+botH*0.8,c.restNote,fs*0.7,PC.fpRestNote,600,mW-1.5,botH*0.3,false);
+    const ax=lx+eW/2,ay0=botY,ay1=corY+corH/2,ax1=mx+mW*0.35;const hs=E?2.2:1.6,ac=E?PC.fpArrowE:PC.fpArrow;
     h+=`<path d="M${X(ax)} ${Y(ay0)}V${Y(ay1)}H${X(ax1-(E?hs*0.6:0))}" fill="none" stroke="${ac}" stroke-width="${(E?0.85:0.5)*u}" stroke-linejoin="round"/><path d="M${X(ax1)} ${Y(ay1)}l${-hs*u} ${-hs*0.7*u}v${hs*1.4*u}z" fill="${ac}"/>`;
   }
   if(GL){const L=GL.lines,gs=GL.size,lh=gs*1.35;
     if(horiz){const gx0=bx+bw-pad-gW+2,gwid=gW-3,gy0=py+Math.max(0,(ph-L.length*lh)/2);const tx=align==='middle'?gx0+gwid/2:gx0;
-      L.forEach((line,i)=>{h+=`<text x="${X(tx)}" y="${Y(gy0+(i+0.8)*lh)}" text-anchor="${align}" font-size="${gs*u}" font-weight="600" fill="#4a3424">${esc(line)}</text>`})}
-    else{const tx=align==='middle'?bx+bw/2:bx+pad;L.forEach((line,i)=>{h+=`<text x="${X(tx)}" y="${Y(by+bh-pad-gH+2+(i+0.8)*lh)}" text-anchor="${align}" font-size="${gs*u}" font-weight="600" fill="#4a3424">${esc(line)}</text>`})}}
+      L.forEach((line,i)=>{h+=`<text x="${X(tx)}" y="${Y(gy0+(i+0.8)*lh)}" text-anchor="${align}" font-size="${gs*u}" font-weight="600" fill="${PC.ink}">${esc(line)}</text>`})}
+    else{const tx=align==='middle'?bx+bw/2:bx+pad;L.forEach((line,i)=>{h+=`<text x="${X(tx)}" y="${Y(by+bh-pad-gH+2+(i+0.8)*lh)}" text-anchor="${align}" font-size="${gs*u}" font-weight="600" fill="${PC.ink}">${esc(line)}</text>`})}}
   return h;
 }
 function leaderSVG(c,P,g){
   if(c.leader==='none'||!g||!g.pois)return '';
   const it=g.pois.find(x=>c.anchor?x.p.id===c.anchor:x.p.mine);if(!it)return '';
-  const u=P.u,p=it.pos;const r=S.poiStyle.icon/2*1.6*u;const col=c.lColor||'#c0392b',lw=(c.lw||0.9)*u;
-  if(c.leader==='mark'){const mx=p[0]+r*1.1,my=p[1]+r*1.1;return `<circle cx="${mx}" cy="${my}" r="${2.6*u}" fill="#8e2a1e" stroke="#fff" stroke-width="${0.4*u}"/><text x="${mx}" y="${my+1.1*u}" text-anchor="middle" font-size="${3.2*u}" font-weight="900" fill="#fff">${esc(c.mark||'A')}</text>`}
+  const u=P.u,p=it.pos;const r=S.poiStyle.icon/2*1.6*u;const col=c.lColor||PC.mine,lw=(c.lw||0.9)*u;
+  if(c.leader==='mark'){const mx=p[0]+r*1.1,my=p[1]+r*1.1;return `<circle cx="${mx}" cy="${my}" r="${2.6*u}" fill="${PC.mineText}" stroke="${PC.iconRim}" stroke-width="${0.4*u}"/><text x="${mx}" y="${my+1.1*u}" text-anchor="middle" font-size="${3.2*u}" font-weight="900" fill="${PC.onIcon}">${esc(c.mark||'A')}</text>`}
   const T=(c.toShop!==false&&coShopRect)?coShopRect:c;const bx=P.X(T.x),by=P.Y(T.y),bw=T.w*u,bh=T.h*u;
   let ex,ey;if(p[0]<bx||p[0]>bx+bw){ex=p[0]<bx?bx:bx+bw;ey=Math.max(by+bh*0.15,Math.min(by+bh*0.85,p[1]))}else{ex=Math.max(bx,Math.min(bx+bw,p[0]));ey=p[1]<by?by:by+bh}
   const dx=ex-p[0],dy=ey-p[1];const d=Math.hypot(dx,dy)||1;const sx=p[0]+dx/d*r*1.05,sy=p[1]+dy/d*r*1.05;
@@ -2450,16 +2469,16 @@ function leaderSVG(c,P,g){
   if(c.leader==='curve'){const bend=(c.bend!=null?c.bend:0.35);const mx=(sx+ex)/2,my=(sy+ey)/2;const L=Math.hypot(ex-sx,ey-sy);const cx=mx+(-(ey-sy)/L)*bend*L,cy=my+((ex-sx)/L)*bend*L;
     const ah=c.arrow!==false?lw*2.2:0;const tl=Math.hypot(ex-cx,ey-cy)||1;const ux=(ex-cx)/tl,uy=(ey-cy)/tl;const ex2=ex-ux*ah,ey2=ey-uy*ah;
     path=`M${f1(sx)} ${f1(sy)}Q${f1(cx)} ${f1(cy)} ${f1(ex2)} ${f1(ey2)}`;tx=ux;ty=uy;
-    let hh=`<path d="${path}" fill="none" stroke="#fff" stroke-width="${lw+0.9*u}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-dasharray="${lw*0.01} ${lw*2.1}" stroke-linecap="round"/>`;
-    if(ah){const bxp=ex-ux*ah*1.6,byp=ey-uy*ah*1.6,nx=-uy,ny=ux;hh+=`<path d="M${f1(ex)} ${f1(ey)}L${f1(bxp+nx*ah)} ${f1(byp+ny*ah)}L${f1(bxp-nx*ah)} ${f1(byp-ny*ah)}Z" fill="${col}" stroke="#fff" stroke-width="${0.3*u}" stroke-linejoin="round"/>`}
-    return hh+`<circle cx="${f1(sx)}" cy="${f1(sy)}" r="${lw*1.1}" fill="${col}" stroke="#fff" stroke-width="${0.3*u}"/>`;
+    let hh=`<path d="${path}" fill="none" stroke="${PC.halo}" stroke-width="${lw+0.9*u}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-dasharray="${lw*0.01} ${lw*2.1}" stroke-linecap="round"/>`;
+    if(ah){const bxp=ex-ux*ah*1.6,byp=ey-uy*ah*1.6,nx=-uy,ny=ux;hh+=`<path d="M${f1(ex)} ${f1(ey)}L${f1(bxp+nx*ah)} ${f1(byp+ny*ah)}L${f1(bxp-nx*ah)} ${f1(byp-ny*ah)}Z" fill="${col}" stroke="${PC.halo}" stroke-width="${0.3*u}" stroke-linejoin="round"/>`}
+    return hh+`<circle cx="${f1(sx)}" cy="${f1(sy)}" r="${lw*1.1}" fill="${col}" stroke="${PC.halo}" stroke-width="${0.3*u}"/>`;
   }
   path=c.leader==='elbow'?`M${sx} ${sy}V${ey}H${ex}`:`M${sx} ${sy}L${ex} ${ey}`;
-  return `<path d="${path}" fill="none" stroke="#fff" stroke-width="${lw+0.9*u}" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-dasharray="${lw*1.8} ${lw*1.3}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${sx}" cy="${sy}" r="${lw*1.1}" fill="${col}"/>`;
+  return `<path d="${path}" fill="none" stroke="${PC.halo}" stroke-width="${lw+0.9*u}" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="${col}" stroke-width="${lw}" stroke-dasharray="${lw*1.8} ${lw*1.3}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${sx}" cy="${sy}" r="${lw*1.1}" fill="${col}"/>`;
 }
 function layoutSVG(g,interactive){
   const P=pgMM();if(!P)return '';const l=L();const lite=interactive||mode==='poi'||mode==='arrow';let h=`<g class="layout" font-family="${POI_FONT}"${interactive?'':' pointer-events="none"'}>`;
-  const pr=panelRect();if(pr){h+=`<rect x="${P.X(pr.x)}" y="${P.Y(pr.y)}" width="${pr.w*P.u}" height="${pr.h*P.u}" fill="${l.panel.color}"/>`;if(l.panel.side==='bottom'){h+=`<path d="M${P.X(0)} ${P.Y(pr.y)}H${P.X(PAGE.bw)}" stroke="#a8916f" stroke-width="${0.5*P.u}"/>`}else{const ex=l.panel.side==='right'?P.X(pr.x):P.X(pr.x+pr.w);h+=`<path d="M${ex} ${P.Y(0)}V${P.Y(PAGE.bh)}" stroke="#a8916f" stroke-width="${0.5*P.u}"/>`}}
+  const pr=panelRect();if(pr){h+=`<rect x="${P.X(pr.x)}" y="${P.Y(pr.y)}" width="${pr.w*P.u}" height="${pr.h*P.u}" fill="${l.panel.color}"/>`;if(l.panel.side==='bottom'){h+=`<path d="M${P.X(0)} ${P.Y(pr.y)}H${P.X(PAGE.bw)}" stroke="${PC.divider}" stroke-width="${0.5*P.u}"/>`}else{const ex=l.panel.side==='right'?P.X(pr.x):P.X(pr.x+pr.w);h+=`<path d="M${ex} ${P.Y(0)}V${P.Y(PAGE.bh)}" stroke="${PC.divider}" stroke-width="${0.5*P.u}"/>`}}
   h+=compassSVG(P,lite);
   h+=titleSVG(P,lite)+creditSVG(P,lite);
   h+=guidesSVG(g,P,lite);
