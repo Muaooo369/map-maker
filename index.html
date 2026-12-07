@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.20</title>
+<title>地圖製作 v2.21</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -89,7 +89,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.20</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.21</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -274,7 +274,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     <div class="row"><button id="bZoneAuto" class="pri" style="flex:1">依路名自動產生</button><button id="bZoneManual" style="flex:1">手動點路口</button></div>
     <div class="row" id="zEditRow" style="display:none"><span class="stat" id="zEditTxt" style="flex:1"></span><button id="bZoneUndoPt">退一點</button><button id="bZoneDone" class="pri">完成</button><button id="bZoneCancel">取消</button></div>
     <div class="stat" id="zStat"></div>
-    <div class="row"><label>線條</label><select id="zDash"><option value="dash">長虛線</option><option value="dot">點線</option><option value="dashdot">點虛線</option><option value="solid">實線</option></select><label>粗 mm</label><input type="range" id="zLw" min="0.3" max="1.5" step="0.05"><span class="val" id="zLwV"></span></div>
+    <div class="row"><label>線條</label><select id="zDash"><option value="dash">長虛線</option><option value="dot">點線</option><option value="dashdot">點虛線</option><option value="solid">實線</option><option value="road">道路上色（步行範圍）</option></select><label>粗 mm</label><input type="range" id="zLw" min="0.3" max="1.5" step="0.05"><span class="val" id="zLwV"></span></div>
     <div class="row"><label>內縮 mm</label><input type="range" id="zInset" min="0" max="4" step="0.1"><span class="val" id="zInsetV"></span></div>
     <div class="row"><label><input type="checkbox" id="zFill"> 淡色底色</label><input type="range" id="zFillOp" min="0.03" max="0.35" step="0.01"><span class="val" id="zFillOpV"></span></div>
     <div class="row"><label><input type="checkbox" id="zLbl"> 名稱標籤</label><label>字 mm</label><input type="range" id="zLfs" min="2" max="6" step="0.1"><span class="val" id="zLfsV"></span></div>
@@ -378,7 +378,12 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 
 <details open id="dTheme"><summary>7. 風格</summary><div class="sec">
   <div class="row"><label>配色風格</label><select id="thPal" style="flex:1"></select></div>
-  <div class="hint">只改外觀，不動任何內容和位置；隨時可以切回「原本」。風格跟著專案存檔，中英日共用。<br>「黑白線稿」會把所有顏色（包含你自訂的顏色、插圖和貼紙）轉成黑灰，適合黑白列印；其他風格會保留你自訂的顏色，景點分類色會調得比較收斂。</div>
+  <div class="hint" style="margin-top:0">換配色時會帶入它建議的字型、圖示、圓潤度與外框；之後可以在下面自己改。</div>
+  <div class="row"><label>字型</label><select id="thFont" style="flex:1"><option value="sans">黑體（清楚醒目）</option><option value="kai">楷體（霞鶩文楷，手寫感）</option></select></div>
+  <div class="row"><label>圖示形狀</label><select id="thPoi" style="flex:1"><option value="circle">圓形</option><option value="square">方形（印章感）</option><option value="ring">空心圈（適合黑白）</option></select></div>
+  <div class="row"><label>色塊邊緣圓潤</label><input type="range" id="thRound" min="0" max="3" step="0.1"><span class="val" id="thRoundV"></span></div>
+  <div class="row"><label>頁面外框</label><select id="thFrame" style="flex:1"><option value="none">無</option><option value="single">單線</option><option value="double">雙線</option></select></div>
+  <div class="hint">只改外觀，不動任何內容和位置；隨時可以切回「原本」。風格跟著專案存檔，中英日共用。<br>「黑白線稿」會把所有顏色（包含你自訂的顏色、插圖和貼紙）轉成黑灰，適合黑白列印；「極簡單色」只留店和老街陶館的紅色；其他風格會保留你自訂的顏色，景點分類色和插圖會跟著調成同一色調。<br>色塊邊緣圓潤：公園、河川的尖角修成弧形（0＝原本的銳利邊緣）。</div>
 </div></details>
 
 <details open id="d13"><summary>8. 外語版本</summary><div class="sec">
@@ -438,7 +443,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.20',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.21',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -463,28 +468,50 @@ let PC=PAL0;
 // 風格自訂的顏色一律寫大寫，畫完後的「整體調色」只動小寫顏色（景點分類色、你自訂的顏色、插圖），不會重複處理。
 const THEMES={
   orig:{n:'原本（暖米色）'},
-  kraft:{n:'牛皮紙復古',
-    st:{bg:'#F1E4C9',road:'#FFFBF2',casing:'#7A5A3C',park:'#C6CB9C',water:'#A8C6C8',rail:'#5A4330',metro:'#4F86A3',roadL:'#F7E4B8'},
-    pc:{halo:'#F6ECD8',card:'#FFFAEF',cardSoft:'#FBF3E2',white:'#FFFAEF',frame:'#A07E58',divider:'#A07E58',line:'#6B4F35',ink:'#4A2E18',inkSoft:'#7A5E42',inkBody:'#4E3522',text:'#45291A',credit:'#6E5840',muted:'#A88F70',poiLeader:'#7A5E42',railLight:'#F6ECD8',bridge:'#6B4F35',south1:'#E3D2B0',south2:'#C2AA84',pageFrame:'#7A5A3C'},
-    tone:{sat:0.75,mix:'#7A5A3C',k:0.1},sx:{titleFont:'kai',frame:'single',cardR:0.6}},
   bw:{n:'黑白線稿',
     st:{bg:'#FFFFFF',road:'#FFFFFF',casing:'#262626',park:'#E4E4E4',water:'#C8C8C8',rail:'#333333',metro:'#8C8C8C'},
     pc:{halo:'#FFFFFF',card:'#FFFFFF',cardSoft:'#FFFFFF',frame:'#555555',divider:'#777777',line:'#333333',ink:'#111111',inkSoft:'#555555',inkBody:'#222222',text:'#111111',mineText:'#000000',credit:'#555555',muted:'#8A8A8A',poiLeader:'#555555',bridge:'#333333',mine:'#111111',tag:'#111111',star:'#333333',north1:'#111111',north2:'#555555',south1:'#E0E0E0',south2:'#B0B0B0',glow1:'#E6E6E6',glow2:'#F2F2F2',ringFill:'#FFFFFF',pageFrame:'#111111'},
-    tone:{gray:true},sx:{poi:'ring',glow:false,shadow:false,frame:'single',cardR:0.4}},
+    tone:{gray:true},sx:{poi:'ring',font:'sans',round:0,frame:'single',glow:false,shadow:false,cardR:0.4}},
   wa:{n:'和風淡墨',
     st:{bg:'#FAF7EF',road:'#FFFFFF',casing:'#4A4540',park:'#DDE4CF',water:'#C9DAE0',rail:'#3B3634',metro:'#5D8197'},
     pc:{halo:'#FAF7EF',card:'#FFFDF8',cardSoft:'#FCFAF4',white:'#FFFFFF',frame:'#6E6760',divider:'#8C8278',line:'#3E3935',ink:'#26211D',inkSoft:'#5E5650',inkBody:'#2E2823',text:'#26211D',credit:'#5E5650',muted:'#9A928A',poiLeader:'#6A625B',railLight:'#FAF7EF',bridge:'#3E3935',
       mine:'#C0392B',mineText:'#A8301F',tag:'#C0392B',north1:'#C0392B',north2:'#8E2A1E',south1:'#E2DCD0',south2:'#BDB4A6',star:'#C9962F',pageFrame:'#3E3935',
       fpShopEFill:'#C0392B',fpShopELine:'#8E2A1E',fpShopFill:'#FBE6E0',fpShopLine:'#C0392B',fpShopText:'#A8301F',fpHereText:'#C0392B',fpArrow:'#C0392B',fpArrowE:'#C0392B'},
-    tone:{sat:0.55,mix:'#3A3532',k:0.06},sx:{font:'kai',titleFont:'kai',poi:'square',glow:false,shadow:false,frame:'double',cardR:0.15}},
+    tone:{sat:0.55,mix:'#3A3532',k:0.06},sx:{font:'kai',poi:'square',round:0,frame:'double',glow:false,shadow:false,cardR:0.15}},
   wc:{n:'淡彩水彩',wash:true,
     st:{bg:'#FBF7EF',road:'#FFFFFF',casing:'#A0958A',park:'#CFE3B5',water:'#B9DBEA',rail:'#857A70',metro:'#6FA8CF',roadL:'#FFF0C4'},
-    pc:{halo:'#FBF7EF',card:'#FFFDF8',cardSoft:'#FFFBF3',white:'#FFFFFF',frame:'#C6B8A4',divider:'#C6B8A4',line:'#857A70',ink:'#4A4038',inkSoft:'#7A6E62',text:'#463C34',credit:'#7A6E62',poiLeader:'#9A8E82',railLight:'#FFFFFF',bridge:'#857A70'},
-    tone:{sat:0.8,mix:'#FFFFFF',k:0.2},sx:{cardR:1.8,cardW:0.7,shadow:false}},
+    pc:{halo:'#FBF7EF',card:'#FFFDF8',cardSoft:'#FFFBF3',white:'#FFFFFF',frame:'#C6B8A4',divider:'#C6B8A4',line:'#857A70',ink:'#4A4038',inkSoft:'#7A6E62',text:'#463C34',credit:'#7A6E62',poiLeader:'#9A8E82',railLight:'#FFFFFF',bridge:'#857A70',pageFrame:'#A0958A'},
+    tone:{sat:0.8,mix:'#FFFFFF',k:0.2},sx:{font:'sans',poi:'circle',round:1.5,frame:'none',cardR:1.8,cardW:0.7,shadow:false}},
+  qh:{n:'青花瓷',
+    st:{bg:'#FBFCFE',road:'#FFFFFF',casing:'#2D4F8E',park:'#DDE7F4',water:'#B3CBE8',rail:'#1F3C78',metro:'#5B84C4'},
+    pc:{halo:'#FBFCFE',card:'#FFFFFF',cardSoft:'#F7FAFE',white:'#FFFFFF',frame:'#2D4F8E',divider:'#5C7DB5',line:'#1F3C78',ink:'#1A2F5E',inkSoft:'#4A639A',inkBody:'#1F3466',text:'#1A2F5E',credit:'#4A639A',muted:'#8EA3C8',poiLeader:'#4A639A',railLight:'#FFFFFF',bridge:'#1F3C78',
+      north1:'#1F3C78',north2:'#14295A',south1:'#DCE4F0',south2:'#AFC0DA',glow1:'#DCE8F8',glow2:'#EEF4FC',star:'#3A64A8',pageFrame:'#1F3C78'},
+    tone:{hue:0.6,sat:0.6,mix:'#FFFFFF',k:0,keep:['#c0392b','#a8301f','#8e2a1e','#7a1f14','#a8452c','#fbe3df','#ffd9cf']},sx:{font:'sans',poi:'circle',round:1,frame:'double',glow:false,cardR:1}},
+  mono:{n:'極簡單色（只有店是彩色）',
+    st:{bg:'#FAFAF8',road:'#FFFFFF',casing:'#9A9A9A',park:'#E7E9E4',water:'#DADFE3',rail:'#5A5A5A',metro:'#A5A5A5'},
+    pc:{halo:'#FAFAF8',card:'#FFFFFF',cardSoft:'#FFFFFF',white:'#FFFFFF',frame:'#B5B5B5',divider:'#B5B5B5',line:'#6A6A6A',ink:'#2A2A2A',inkSoft:'#6A6A6A',inkBody:'#333333',text:'#2E2E2E',credit:'#7A7A7A',muted:'#A0A0A0',poiLeader:'#8A8A8A',railLight:'#FFFFFF',bridge:'#6A6A6A',north1:'#555555',north2:'#333333',south1:'#E5E5E5',south2:'#C2C2C2',star:'#8A8A8A',glow1:'#F6D7CF',glow2:'#FBEAE5',pageFrame:'#6A6A6A'},
+    tone:{gray:true,lift:true,keep:['#c0392b','#a8301f','#8e2a1e','#7a1f14','#a8452c','#fbe3df','#ffd9cf']},sx:{font:'sans',poi:'circle',round:0,frame:'none',shadow:false}},
+  spring:{n:'四季・春櫻',
+    st:{bg:'#FFF8F8',road:'#FFFFFF',casing:'#B58A92',park:'#D9EBC8',water:'#BFE0EC',rail:'#7E6168',metro:'#7FA9D6',roadL:'#FBE1E6'},
+    pc:{halo:'#FFF8F8',card:'#FFFDFD',cardSoft:'#FFF6F7',white:'#FFFFFF',frame:'#E3B5BF',divider:'#E3B5BF',line:'#8A6A72',ink:'#5A3A42',inkSoft:'#8A6A72',inkBody:'#5A3A42',text:'#4E3138',credit:'#8A6A72',muted:'#C2A3AA',poiLeader:'#A8858D',railLight:'#FFFFFF',bridge:'#8A6A72',glow1:'#FBD3DC',glow2:'#FDE9EE',pageFrame:'#D98C9C'},
+    tone:{sat:0.85,mix:'#F4A7B9',k:0.14},sx:{font:'sans',poi:'circle',round:1.2,frame:'single',cardR:1.4,shadow:false}},
+  summer:{n:'四季・夏翠',
+    st:{bg:'#F7FBF4',road:'#FFFFFF',casing:'#7E9A86',park:'#BFE3B0',water:'#A6DCEB',rail:'#4F6656',metro:'#4FA3CF',roadL:'#FFF3B8'},
+    pc:{halo:'#F7FBF4',card:'#FFFFFF',cardSoft:'#FAFDF8',white:'#FFFFFF',frame:'#A9C9B0',divider:'#A9C9B0',line:'#4F6656',ink:'#2F4A38',inkSoft:'#5E7A66',inkBody:'#2F4A38',text:'#2B4434',credit:'#5E7A66',muted:'#9DB5A4',poiLeader:'#7E9A86',railLight:'#FFFFFF',bridge:'#4F6656',glow1:'#FFF0A8',glow2:'#FFF8D6',pageFrame:'#6FA67F'},
+    tone:{sat:0.95,mix:'#5FAF7A',k:0.08},sx:{font:'sans',poi:'circle',round:1.2,frame:'single',cardR:1.4,shadow:false}},
+  autumn:{n:'四季・秋楓',
+    st:{bg:'#FDF6EC',road:'#FFFFFF',casing:'#A6806A',park:'#E3D6A4',water:'#BCD3D9',rail:'#6B4C3C',metro:'#5E8FB0',roadL:'#F8D9B0'},
+    pc:{halo:'#FDF6EC',card:'#FFFCF7',cardSoft:'#FEF8EF',white:'#FFFFFF',frame:'#D9AE88',divider:'#D9AE88',line:'#6B4C3C',ink:'#5A3420',inkSoft:'#8A6248',inkBody:'#5A3420',text:'#4F2E1C',credit:'#8A6248',muted:'#C4A285',poiLeader:'#A6806A',railLight:'#FFFFFF',bridge:'#6B4C3C',glow1:'#F9D49A',glow2:'#FCE8C8',pageFrame:'#C46F3C'},
+    tone:{sat:0.85,mix:'#D97B3F',k:0.12},sx:{font:'sans',poi:'circle',round:1.2,frame:'single',cardR:1.4,shadow:false}},
+  winter:{n:'四季・冬霧',
+    st:{bg:'#F6F8FA',road:'#FFFFFF',casing:'#8A96A3',park:'#DDE6E2',water:'#C3D6E3',rail:'#56616E',metro:'#6E95B8',roadL:'#E7EEF5'},
+    pc:{halo:'#F6F8FA',card:'#FFFFFF',cardSoft:'#FAFBFC',white:'#FFFFFF',frame:'#B8C4D0',divider:'#B8C4D0',line:'#56616E',ink:'#2F3B48',inkSoft:'#5E6B78',inkBody:'#2F3B48',text:'#2B3642',credit:'#5E6B78',muted:'#A3AFBB',poiLeader:'#8A96A3',railLight:'#FFFFFF',bridge:'#56616E',glow1:'#DDE8F2',glow2:'#EEF3F8',pageFrame:'#7C8EA3'},
+    tone:{sat:0.6,mix:'#8CA3BA',k:0.2},sx:{font:'sans',poi:'circle',round:1.2,frame:'single',cardR:1.4,shadow:false}},
 };
 
 const KAI_FONT="'MMKai','LXGW WenKai TC','Kaiti TC',serif";
-function SX(k,d){const v=(curTheme().sx||{})[k];return v===undefined?d:v}
+const TH_OPT=['font','poi','round','frame'];
+function SX(k,d){const t=S.theme||{};if(TH_OPT.includes(k)&&t[k]!=null)return t[k];const v=(curTheme().sx||{})[k];return v===undefined?d:v}
 function curTheme(){const t=S.theme||{};return THEMES[t.pal]||THEMES.orig}
 function syncTheme(){const t=curTheme();PC=t.pc?Object.assign({},PAL0,t.pc):PAL0}
 function themeStyle(){const t=curTheme();return t.st?Object.assign({},S.style,t.st):S.style}
@@ -495,27 +522,29 @@ function toneHex(h,tn){const key=h+JSON.stringify(tn);if(toneCache.has(key))retu
   let r=parseInt(x.slice(0,2),16)/255,g=parseInt(x.slice(2,4),16)/255,b=parseInt(x.slice(4,6),16)/255;let out=h;
   const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
   if(!(mx===mn&&(mx===1||mx===0))){
-    if(tn.gray){const lum=0.299*r+0.587*g+0.114*b;const v=(mx-mn)>0.2&&lum<0.85?0.12+lum*0.6:lum;r=g=b=v}
+    if(tn.gray){const lum=0.299*r+0.587*g+0.114*b;const v=(mx-mn)>0.2&&lum<0.85?(tn.lift?0.42+lum*0.4:0.12+lum*0.6):lum;r=g=b=v}
     else{const l=(mx+mn)/2;let hh=0,ss=0;const d=mx-mn;if(d){ss=l>0.5?d/(2-mx-mn):d/(mx+mn);hh=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);hh/=6}
-      ss*=tn.sat;const q=l<0.5?l*(1+ss):l+ss-l*ss,pp=2*l-q;const f=t=>{t=(t+1)%1;return t<1/6?pp+(q-pp)*6*t:t<1/2?q:t<2/3?pp+(q-pp)*(2/3-t)*6:pp};
+      if(tn.hue!=null)hh=tn.hue;ss*=tn.sat;const q=l<0.5?l*(1+ss):l+ss-l*ss,pp=2*l-q;const f=t=>{t=(t+1)%1;return t<1/6?pp+(q-pp)*6*t:t<1/2?q:t<2/3?pp+(q-pp)*(2/3-t)*6:pp};
       r=f(hh+1/3);g=f(hh);b=f(hh-1/3);const m=tn.mix.slice(1);const mr=parseInt(m.slice(0,2),16)/255,mg=parseInt(m.slice(2,4),16)/255,mb=parseInt(m.slice(4,6),16)/255;
       r=r+(mr-r)*tn.k;g=g+(mg-g)*tn.k;b=b+(mb-b)*tn.k}
     out='#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('').toUpperCase()}
   toneCache.set(key,out);return out}
-function themeStr(str){const t=curTheme();if(!t.tone||!str)return str;
+function themeStr(str){const t=curTheme();if(!str)return str;
   if(SX('font')==='kai')str=str.split(POI_FONT).join(KAI_FONT);
-  return str.replace(/(?<=["':\s,])#([0-9a-f]{6}|[0-9a-f]{3})(?=["';\s),])/g,m=>UI_COLORS.has(m)?m:toneHex(m,t.tone))}
-// 水彩色塊的不規則邊緣：在每段直線中間加上輕微、固定的抖動；轉折點不動
-function wob(d,amp,step){if(!d||!(amp>0)||/[^MLZ0-9.\- ]/.test(d))return d;
-  const tok=d.match(/[MLZ]|-?\d*\.?\d+/g);let out='',px=0,py=0,i=0;
-  while(i<tok.length){const c=tok[i++];if(c==='Z'){out+='Z';continue}
-    if(c!=='M'&&c!=='L')return d;const x=+tok[i++],y=+tok[i++];
-    if(c==='L'){const dx=x-px,dy=y-py,Ln=Math.hypot(dx,dy),n=Math.floor(Ln/step);
-      if(n>=1){const nx=-dy/Ln,ny=dx/Ln;let hs=Math.sin(px*12.9898+py*78.233+x*37.719+y*4.581)*43758.5453;hs-=Math.floor(hs);
-        const ph=hs*6.283,waves=Math.max(1,Math.round(Ln/(step*9))),a=amp*(0.55+0.9*hs);
-        for(let k=1;k<=n;k++){const t=k/(n+1),o=a*Math.sin(Math.PI*t)*(0.65*Math.sin(ph+t*Math.PI*2*waves)+0.35*Math.sin(ph*2.3+t*Math.PI*5*waves));
-          out+='L'+f1(px+dx*t+nx*o)+' '+f1(py+dy*t+ny*o)}}}
-    out+=c+f1(x)+' '+f1(y);px=x;py=y}
+  if(!t.tone)return str;const keep=new Set(t.tone.keep||[]);
+  return str.replace(/(?<=["':\s,])#([0-9a-f]{6}|[0-9a-f]{3})(?=["';\s),])/g,m=>UI_COLORS.has(m)||keep.has(m)?m:toneHex(m,t.tone))}
+// 色塊邊緣修圓：先把太密的點合併，再把每個轉角換成半徑約 r 的弧（二次曲線），形狀不會變胖
+function roundD(d,r,closedOnly){if(!d||!(r>0)||/[^MLZ0-9.\- ]/.test(d))return d;
+  const tok=d.match(/[MLZ]|-?\d*\.?\d+/g);const subs=[];let cur=null,i=0;
+  while(i<tok.length){const c=tok[i++];if(c==='Z'){if(cur)cur.closed=true;continue}const x=+tok[i++],y=+tok[i++];if(c==='M'){cur={pts:[[x,y]],closed:false};subs.push(cur)}else if(cur)cur.pts.push([x,y])}
+  let out='';const P=q=>f1(q[0])+' '+f1(q[1]);
+  for(const sp of subs){let pts=sp.pts;if(sp.closed&&pts.length>1){const a=pts[0],z=pts[pts.length-1];if(Math.hypot(a[0]-z[0],a[1]-z[1])<1e-6)pts=pts.slice(0,-1)}
+    const keep=[pts[0]];for(let k=1;k<pts.length;k++){const q=keep[keep.length-1];if(Math.hypot(pts[k][0]-q[0],pts[k][1]-q[1])>=r*0.8||(!sp.closed&&k===pts.length-1))keep.push(pts[k])}
+    pts=keep;const n=pts.length;if(n<3||(closedOnly&&!sp.closed)){out+='M'+pts.map(P).join('L')+(sp.closed?'Z':'');continue}
+    const cut=(a,b,dd)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [a[0]+(b[0]-a[0])*dd/L,a[1]+(b[1]-a[1])*dd/L]};
+    const seg=(k)=>{const a=pts[k],b=pts[(k+1)%n];return Math.hypot(b[0]-a[0],b[1]-a[1])};
+    if(sp.closed){let s2='';for(let k=0;k<n;k++){const pv=pts[(k-1+n)%n],v=pts[k],nx=pts[(k+1)%n];const dd=Math.min(r,seg((k-1+n)%n)*0.5,seg(k)*0.5);const a=cut(v,pv,dd),b=cut(v,nx,dd);s2+=(k?'L':'M')+P(a)+'Q'+P(v)+' '+P(b)}out+=s2+'Z'}
+    else{let s2='M'+P(pts[0]);for(let k=1;k<n-1;k++){const pv=pts[k-1],v=pts[k],nx=pts[k+1];const dd=Math.min(r,seg(k-1)*0.5,seg(k)*0.5);const a=cut(v,pv,dd),b=cut(v,nx,dd);s2+='L'+P(a)+'Q'+P(v)+' '+P(b)}out+=s2+'L'+P(pts[n-1])}}
   return out}
 // 你自訂過的顏色（和預設不同的）在「黑白」以外的風格保持原色：畫圖時暫時改成大寫，整體調色就會略過它
 const UC_DEF={lbl:'#4a3424',lblEn:'#6e5a46',title:'#4a3424',panel:'#e8d9bf',lColor:'#c0392b',arrow:'#c0392b'};
@@ -891,15 +920,16 @@ function stationInfo(s){
   return {metro,label,ref:metro?s.ref:''};
 }
 function mapSVG(g,opt){
-  const st=themeStyle(),u=upm(),th=curTheme(),wa=th.wash;
-  const WR=d=>d,WA=d=>wa?wob(d,0.55*u,1.1*u):d;
+  const st=themeStyle(),u=upm(),th=curTheme(),wa=th.wash,rd=+SX('round',0)||0;
+  const WR=d=>d,WA=d=>rd>0?roundD(d,rd*u):d;
   const W={L:st.wL*u,M:st.wM*u,S:st.wS*u},C=st.wC*u;
   let h='';
   const b=bboxLocal();
   if(opt.bgRect)h+=`<rect x="${opt.bgRect.x}" y="${opt.bgRect.y}" width="${opt.bgRect.w}" height="${opt.bgRect.h}" fill="${st.bg}"/>`;
   for(const tp of ['water','park']){const col=st[tp];
     for(const a of g.areas)if(a.type===tp){const d=WA(a.d);
-      if(wa)h+=`<path d="${d}" fill="${col}" fill-opacity=".45" stroke="${col}" stroke-opacity=".35" stroke-width="${1.4*u}" stroke-linejoin="round" fill-rule="evenodd" transform="translate(${f1(0.35*u)} ${f1(0.3*u)})"/>`;
+      if(wa)h+=`<path d="${d}" fill="${col}" fill-opacity=".45" stroke="none" fill-rule="evenodd" transform="translate(${f1(0.35*u)} ${f1(0.3*u)})"/>`;
+      if(rd>0)h+=`<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".3" stroke-width="${f1((0.4+rd*0.45)*u)}" stroke-linejoin="round"/>`;
       h+=`<path d="${d}" fill="${col}"${wa?' fill-opacity=".85"':''} fill-rule="evenodd"/>`}}
   for(const w of g.wl)h+=`<path d="${WA(w.d)}" fill="none" stroke="${st.water}" stroke-width="${(w.kind==='river'||w.kind==='canal'?2.2:0.9)*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const order=['S','M','L'];
@@ -1385,9 +1415,11 @@ $('bDir').onclick=pickDir;
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 // ---- 風格 UI ----
 function TH(){if(!S.theme)S.theme={pal:'orig',hand:false,paper:false};return S.theme}
-function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';}
+function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thFont').value=SX('font','sans');$('thPoi').value=SX('poi','circle');$('thFrame').value=SX('frame','none');$('thRound')._sync()}
 $('thPal').innerHTML=Object.entries(THEMES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
-$('thPal').onchange=()=>{TH().pal=$('thPal').value;commit();refresh();msg('風格：'+curTheme().n)};
+$('thPal').onchange=()=>{const t=TH();t.pal=$('thPal').value;const sx=curTheme().sx||{};t.font=sx.font||'sans';t.poi=sx.poi||'circle';t.round=sx.round||0;t.frame=sx.frame||'none';syncThemeUI();commit();refresh();msg('配色：'+curTheme().n+'（已帶入建議的字型、圖示、圓潤度與外框）')};
+for(const [id,k] of [['thFont','font'],['thPoi','poi'],['thFrame','frame']])$(id).onchange=()=>{TH()[k]=$(id).value;commit();refresh()};
+bindRange('thRound',()=>SX('round',0),x=>{TH().round=x},x=>x?x.toFixed(1)+' mm':'銳利');
 // ---- 檔案選單 ----
 function closeFileMenu(){$('fileMenu').classList.remove('open')}
 $('bFile').onclick=e=>{e.stopPropagation();const g=$('fileMenu');const o=!g.classList.contains('open');closeFileMenu();if(o){$('fmName').textContent=S.projName?'目前名稱：'+S.projName:'尚未命名（儲存時用日期自動命名）';g.classList.add('open')}};
@@ -2222,9 +2254,11 @@ function zoneSVG(g,interactive){
     if(!z.anchors&&z.roads&&z.roads.length&&!zt(z).tried){zt(z).tried=true;const err=buildZoneAuto(z,g);zt(z).err=err;if(!err){scheduleSave();setTimeout(renderZoneList,0)}}
     const sh=zoneShape(g,z);if(!sh)continue;const d=polyD(sh.ring,true);
     if(z.fill)fills+=`<path d="${d}" fill="${z.color}" fill-opacity="${z.fillOp}" stroke="none"/>`;
-    const da=ZDASH[z.dash||'dash'];const lw=(z.lw||0.6)*u;
+    if(z.dash==='road'){const rw=Math.max(S.style.wM*u,(z.lw||0.6)*u*2.4);const rdd=polyD(sh.raw,true);
+      lines+=`<path d="${rdd}" fill="none" stroke="${z.color}" stroke-opacity=".78" stroke-width="${f1(rw)}" stroke-linejoin="round" stroke-linecap="round"/>`}
+    else{const da=ZDASH[z.dash||'dash'];const lw=(z.lw||0.6)*u;
     lines+=`<path d="${d}" fill="none" stroke="${PC.halo}" stroke-opacity=".8" stroke-width="${lw*2.2}" stroke-linejoin="round"/>`;
-    lines+=`<path d="${d}" fill="none" stroke="${z.color}" stroke-width="${lw}" stroke-linejoin="round" stroke-linecap="round"${da?` stroke-dasharray="${da.map(x=>f1(x*u*Math.max(1,(z.lw||0.6)/0.6))).join(' ')}"`:''}/>`;
+    lines+=`<path d="${d}" fill="none" stroke="${z.color}" stroke-width="${lw}" stroke-linejoin="round" stroke-linecap="round"${da?` stroke-dasharray="${da.map(x=>f1(x*u*Math.max(1,(z.lw||0.6)/0.6))).join(' ')}"`:''}/>`;}
     if(z.lbl!==false&&z.name){let my=Infinity;for(const p of sh.ring)my=Math.min(my,p[1]);const tol=4*u;let x0=Infinity,x1=-Infinity;for(const p of sh.ring)if(p[1]<=my+tol){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])}const top=[(x0+x1)/2,my];
       const fs=(z.lfs||3)*u;const w=txtW(z.name,fs)+fs*1.1,h=fs*1.55;const cx=top[0]+(z.ldx||0)*u,cy=top[1]+h/2+0.8*u+(z.ldy||0)*u;lastZoneTagBoxes.push([cx-w/2,cy-h/2,cx+w/2,cy+h/2]);
       tags+=`<g${interactive?` data-zl="${z.id}" style="cursor:move"`:''}><rect x="${f1(cx-w/2)}" y="${f1(cy-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h/2)}" fill="${z.color}" stroke="${PC.iconRim}" stroke-width="${0.35*u}"/><text x="${f1(cx)}" y="${f1(cy+fs*0.36)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="700" fill="${PC.onIcon}" font-family="${POI_FONT}">${esc(z.name)}</text>${interactive&&zoneSel===z.id?`<rect x="${f1(cx-w/2-1.2*u)}" y="${f1(cy-h/2-1.2*u)}" width="${f1(w+2.4*u)}" height="${f1(h+2.4*u)}" rx="${f1(h/2+u)}" fill="none" stroke="#ffd166" stroke-width="${2/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}"/>`:''}</g>`}
@@ -2470,7 +2504,7 @@ function creditMetrics(){const c=L().credit;const fs=c.fs||2;const ls=creditLine
 function creditPos(){const c=L().credit;if(c.x!=null)return {x:c.x,y:c.y};const A=mapAreaMM(),m=creditMetrics();const M=PAGE.bleed+5.5;return {x:Math.min(A.x1,PAGE.bw-M)-m.w,y:Math.min(A.y1,PAGE.bh-M)-m.h}}
 function titleSVG(P,interactive){
   const t=L().title;lastTextBoxes=[];if(!t||!t.on||!t.text)return '';const m=titleMetrics(),q=titlePos(),u=P.u;const X=P.X(q.x),Y=P.Y(q.y);lastTextBoxes.push([X,Y,X+m.w*u,Y+m.h*u]);
-  let h=`<g${interactive?' data-ttl="1" pointer-events="visiblePainted" style="cursor:move"':''} font-family="${SX('titleFont')==='kai'?KAI_FONT:POI_FONT}">`;
+  let h=`<g${interactive?' data-ttl="1" pointer-events="visiblePainted" style="cursor:move"':''} font-family="${POI_FONT}">`;
   if(t.bg!==false)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(m.w*u)}" height="${f1(m.h*u)}" rx="${f1(m.fs*0.3*u*SX('cardR',1))}" fill="${PC.cardSoft}" fill-opacity=".9" stroke="${PC.frame}" stroke-width="${f1(0.35*u)}"/>`;
   else if(interactive)h+=`<rect x="${f1(X)}" y="${f1(Y)}" width="${f1(m.w*u)}" height="${f1(m.h*u)}" fill="transparent"/>`;
   const halo=t.bg===false?` paint-order="stroke" stroke="${PC.halo}" stroke-width="${f1(m.fs*0.22*u)}" stroke-linejoin="round"`:'';
