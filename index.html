@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.28</title>
+<title>地圖製作 v2.29</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -93,7 +93,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.28</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.29</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -412,6 +412,13 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>大小 mm</label><input type="range" id="moSize" min="2" max="9" step="0.1"><span class="val" id="moSizeV"></span></div>
   <div class="row"><label>深淺</label><input type="range" id="moOp" min="0.1" max="1" step="0.05"><span class="val" id="moOpV"></span></div>
   <div class="hint">自動放在空白處，避開道路、文字、景點、貼紙和資訊區；「當季」在非四季配色時用櫻花瓣。空地不夠時實際數量會比設定少。<br>浮水印模式：圖案畫在道路底下，只避開文字、景點、貼紙和資訊區，適合調大、調淡。深淺是直接把顏色調淡（不是半透明），印出來不會看到重疊。<br>手動調整：按「✋ 手動調整位置」後在地圖上拖曳；移動過的圖案位置會固定，按「重新散布」或「恢復自動排列」回到自動。</div>
+  <div class="subh">停在路上的玄鳳</div>
+  <div class="row"><label><input type="checkbox" id="peOn"> 顯示</label><select id="peColor" style="flex:1"></select></div>
+  <div class="row"><label>數量</label><input type="range" id="peN" min="1" max="12" step="1"><span class="val" id="peNV"></span></div>
+  <div class="row"><label>大小 mm</label><input type="range" id="peSize" min="5" max="16" step="0.5"><span class="val" id="peSizeV"></span></div>
+  <div class="row"><label>倒掛比例</label><select id="peHang"><option value="0">都不倒掛</option><option value="0.25">每四隻一隻</option><option value="0.34">每三隻一隻</option><option value="0.5">每兩隻一隻</option></select></div>
+  <div class="row"><button id="peDrag">✋ 手動調整位置</button><button id="peShuffle">🎲 重新安排</button><button id="peAuto">恢復自動</button></div>
+  <div class="hint">自動停在接近水平的道路上（主幹道優先），避開路名、景點和其他圖案。手動調整時拖曳虛線圈：放在路的上方就站著、下方就倒掛，雙擊也可以切換。</div>
   <div class="hint">只改外觀，不動任何內容和位置；隨時可以切回「原本」。風格跟著專案存檔，中英日共用。<br>「黑白線稿」會把所有顏色（包含你自訂的顏色、插圖和貼紙）轉成黑灰，適合黑白列印；其他風格會保留你自訂的顏色，景點分類色和插圖會跟著調成同一色調。<br>色塊邊緣圓潤：公園、河川的尖角修成弧形（0＝原本的銳利邊緣）。外擴：把修圓後的色塊用同色往外補，貼著道路的空隙會被填滿。路口轉角圓潤：兩條路交會的尖角補成圓弧（0＝原本）。</div>
 </div></details>
 
@@ -473,7 +480,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.28',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.29',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -624,7 +631,7 @@ function defaultState(){
     style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#2b7fc4',railOp:0.7,railW:1.5,metroW:1.4,metroStyle:'dash',wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
-    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],theme:{pal:'orig'},fills:[],motifs:null,
+    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],theme:{pal:'orig'},fills:[],motifs:null,perch:null,
     layout:{panel:{on:true,side:'left',w:78,color:'#e8d9bf'},callout:{on:true,x:null,y:null,w:null,h:null,fs:3.2,title:'老街陶館 2F',shop:'仙道木雕坊',rest:'甕仔麵',restNote:'推薦・周二公休',elev:'電梯',guide:'出電梯右轉，左手邊就是我們，\n對面是甕仔麵。',lOn:true,lName:'肉桂捲',lNote:'',gfs:1,gw:0.42,galign:'start',leader:'curve',mark:'A',anchor:null,lColor:'#c0392b',lw:0.9,bend:0.35,arrow:true},compass:{on:true,size:14,x:null,y:null},title:{on:true,text:'鶯歌散步地圖',sub:'',fs:9,color:'#4a3424',bg:true,x:null,y:null},credit:{on:true,text:'地圖資料 © OpenStreetMap contributors\nopenstreetmap.org/copyright｜{日期}更新',fs:2,fmt:'ym',date:'',x:null,y:null}},
     zones:defaultZones(),
     stationCfg:{},stationStyle:{size:1.25,zhan:true,en:false,ref:true},
@@ -667,7 +674,7 @@ async function pickDir(){if(!window.showDirectoryPicker){alert('這個瀏覽器�
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 
 // ---------- undo ----------
-const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers','theme','fills','motifs'];
+const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers','theme','fills','motifs','perch'];
 let undoStack=[],redoStack=[];
 function snap(){const o={};UNDO_KEYS.forEach(k=>o[k]=S[k]);return JSON.stringify(o)}
 let lastSnap=null;
@@ -1085,6 +1092,39 @@ function motifRender(acc,interactive){const m=MOT();const P=pgMM();if(!P||!acc.l
   h+='</g>';
   if(interactive)acc.forEach((a,i)=>{const r=sz*a.sc*(a.k.startsWith('p:')?2:1)*0.55;h+=`<circle data-mo="${i}" cx="${f1(a.p[0])}" cy="${f1(a.p[1])}" r="${f1(r)}" fill="rgba(255,209,102,.12)" stroke="#ffd166" stroke-width="${1.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}" style="cursor:move" pointer-events="all"/>`});
   return h}
+// ---- 停在路上的玄鳳（v2.29）：把接近水平的道路當樹枝，歪頭玄鳳踩在上緣，部分倒掛在下緣 ----
+function PER(){if(!S.perch)S.perch={on:false,n:4,size:10,hang:0.25,color:'random',seed:1};return S.perch}
+let lastPerch=[];
+function perchSegs(g){const st=S.style,u=upm(),WW={L:st.wL*u,M:st.wM*u,S:st.wS*u},rank={L:0,M:1,S:2};const out=[];
+  for(const r of g.roads){if(r.r&&r.r.tunnel||!r.pts)continue;for(let i=1;i<r.pts.length;i++){let a=r.pts[i-1],b=r.pts[i];if(b[0]<a[0])[a,b]=[b,a];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1e-6)continue;
+    out.push({a,b,L,ang:Math.atan2(b[1]-a[1],b[0]-a[0]),hw:(WW[r.cat]||WW.S)/2,rank:rank[r.cat]??2})}}return out}
+function perchSnap(segs,w){let best=null,bd=1e18;for(const sg of segs){const dx=sg.b[0]-sg.a[0],dy=sg.b[1]-sg.a[1];let t=((w[0]-sg.a[0])*dx+(w[1]-sg.a[1])*dy)/(sg.L*sg.L);t=Math.max(0,Math.min(1,t));const q=[sg.a[0]+dx*t,sg.a[1]+dy*t];const d=Math.hypot(w[0]-q[0],w[1]-q[1]);if(d<bd){bd=d;best={q,sg,d}}}
+  if(!best)return null;const n=[Math.sin(best.sg.ang),-Math.cos(best.sg.ang)];const side=(w[0]-best.q[0])*n[0]+(w[1]-best.q[1])*n[1];return {q:best.q,ang:best.sg.ang,hw:best.sg.hw,hang:side<0}}
+function perchPlace(g){const m=PER();const P=pgMM();const f=frameRect();if(!P||!f)return [];const u=P.u;
+  if(Array.isArray(m.fixed))return m.fixed.map(a=>Object.assign({},a,{q:[P.X(a.x),P.Y(a.y)],hw:a.hw*u}));
+  let sd=(m.seed||1)*104729+7;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const H=(m.size||9)*u,Wd=H*0.62;const boxes=[];const pr=panelRect();if(pr)boxes.push([P.X(pr.x),P.Y(pr.y),P.X(pr.x+pr.w),P.Y(pr.y+pr.h)]);
+  for(const b of [...(lastStickerBoxes||[]),...(lastTextBoxes||[]),...(lastZoneTagBoxes||[]),...(lastArrowBoxes||[]),...(lastGuideBoxes||[])])boxes.push(b);
+  for(const l of g.labels||[])for(const ch of l.chars)boxes.push([ch.x-l.zs*0.7,ch.y-l.zs*0.7,ch.x+l.zs*0.7,ch.y+l.zs*0.7]);
+  for(const it of g.pois||[]){try{const gg=poiGeom(it.p,it.pos);boxes.push([it.pos[0]-gg.r*1.3,it.pos[1]-gg.r*1.3,it.pos[0]+gg.r*1.3,it.pos[1]+gg.r*1.3]);if(gg.box)boxes.push(gg.box)}catch(e){}}
+  const ins=(PAGE.bleed+6)*u,X0=f.x+ins,Y0=f.y+ins,X1=f.x+f.w-ins,Y1=f.y+f.h-ins;
+  const hit=(bx)=>boxes.some(b=>bx[0]<b[2]&&bx[2]>b[0]&&bx[1]<b[3]&&bx[3]>b[1]);
+  const cand=[];for(const sg of perchSegs(g)){if(Math.abs(sg.ang)>0.42||sg.L<Wd*1.6)continue;const k=Math.max(1,Math.floor(sg.L/(Wd*2.5)));for(let i=0;i<k;i++){const t=(i+0.5)/k*0.6+0.2;cand.push({sg,t,r:sg.rank+rnd()*0.9})}}
+  cand.sort((a,b)=>a.r-b.r);const acc=[];const N=Math.max(1,Math.round(m.n||4));const PCS=Object.keys(PARROT_PAL);
+  for(const c of cand){if(acc.length>=N)break;const sg=c.sg;const q=[sg.a[0]+(sg.b[0]-sg.a[0])*c.t,sg.a[1]+(sg.b[1]-sg.a[1])*c.t];if(q[0]<X0||q[0]>X1||q[1]<Y0+H||q[1]>Y1-H)continue;
+    const hang=acc.length%Math.max(1,Math.round(1/(m.hang||0.25)))===Math.max(1,Math.round(1/(m.hang||0.25)))-1&&m.hang>0;
+    const n=[Math.sin(sg.ang),-Math.cos(sg.ang)];const dir=hang?-1:1;const cx=q[0]+n[0]*dir*(sg.hw+H*0.45),cy=q[1]+n[1]*dir*(sg.hw+H*0.45);
+    const bx=[cx-Wd*0.55,cy-H*0.5,cx+Wd*0.55,cy+H*0.5];if(hit(bx))continue;if(acc.some(a=>Math.hypot(a.q[0]-q[0],a.q[1]-q[1])<H*2.6))continue;
+    acc.push({q,ang:sg.ang,hw:sg.hw,hang,pc:m.color==='random'?PCS[Math.floor(rnd()*PCS.length)]:m.color,fl:rnd()<0.5})}
+  return acc}
+function perchSVG(g,interactive){const m=PER();if(!m.on||!g){lastPerch=[];return ''}const P=pgMM();if(!P)return '';const acc=perchPlace(g);lastPerch=acc;const u=P.u,H=(m.size||9)*u,s=H/92;let h='<g class="perch" pointer-events="none">';
+  for(const a of acc){const n=[Math.sin(a.ang),-Math.cos(a.ang)];const dir=a.hang?-1:1;const off=a.hang?a.hw*0.15:a.hw*0.55;const fx=a.q[0]+n[0]*dir*off,fy=a.q[1]+n[1]*dir*off;
+    h+=`<g transform="translate(${f1(fx)} ${f1(fy)}) rotate(${(a.ang*180/Math.PI).toFixed(1)}) scale(${a.fl?-s:s} ${a.hang?-s:s}) translate(-50 -90)" stroke-linejoin="round">${parrotSVG('tilt_ns',a.pc||'grey')}</g>`}
+  h+='</g>';
+  if(interactive)acc.forEach((a,i)=>{const n=[Math.sin(a.ang),-Math.cos(a.ang)];const dir=a.hang?-1:1;const cx=a.q[0]+n[0]*dir*(a.hw+H*0.45),cy=a.q[1]+n[1]*dir*(a.hw+H*0.45);
+    h+=`<circle data-pe="${i}" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(H*0.42)}" fill="rgba(255,209,102,.12)" stroke="#ffd166" stroke-width="${1.5/view.s}" stroke-dasharray="${4/view.s} ${3/view.s}" style="cursor:move" pointer-events="all"/>`});
+  return h}
+function perchFix(){const m=PER();if(Array.isArray(m.fixed))return;const P=pgMM();if(!P)return;m.fixed=lastPerch.map(a=>({x:+((a.q[0]-P.X(0))/P.u).toFixed(2),y:+((a.q[1]-P.Y(0))/P.u).toFixed(2),ang:+a.ang.toFixed(4),hw:+(a.hw/P.u).toFixed(3),hang:!!a.hang,pc:a.pc,fl:!!a.fl}))}
 let lastMotifs=[];
 function motifsSVG(g,interactive){const m=MOT();if(!m.on||!g){lastMotifs=[];return ''}const acc=motifPlace(g);lastMotifs=acc;return motifRender(acc,interactive)}
 function motifFix(){const m=MOT();if(Array.isArray(m.fixed))return;const P=pgMM();if(!P)return;m.fixed=lastMotifs.map(a=>({x:+((a.p[0]-P.X(0))/P.u).toFixed(2),y:+((a.p[1]-P.Y(0))/P.u).toFixed(2),k:a.k,sc:+a.sc.toFixed(3),rot:+(+a.rot).toFixed(1),fl:a.fl,pc:a.pc}))}
@@ -1154,7 +1194,7 @@ function renderMap0(){syncTheme();
     h+='</g>';
   }
   {const zs=zoneSVG(g,mode==='zone'),sk=stickersSVG(mode==='sticker'||mode==='layout'),lb=labelSVG(g.labels,mode==='label'),po=poiSVG(g.pois,mode==='poi'),ly=layoutSVG(g,mode==='layout');
-  const mo=motifsSVG(g,mode==='motif');if(MOT().wm&&mode!=='motif'){h=h.replace('<!--WM-->',mo);h+=zs+sk+lb+po+ly}else{h=h.replace('<!--WM-->','');h+=zs+mo+sk+lb+po+ly}}
+  const mo=motifsSVG(g,mode==='motif');const pe=perchSVG(g,mode==='perch');if(MOT().wm&&mode!=='motif'){h=h.replace('<!--WM-->',mo);h+=zs+pe+sk+lb+po+ly}else{h=h.replace('<!--WM-->','');h+=zs+mo+pe+sk+lb+po+ly}}
   gMap.innerHTML=themeStr(h);
 }
 function groupD(key){if(!lastGeom||!key)return '';return lastGeom.roads.filter(x=>x.r.key===key).map(x=>x.d).concat(lastGeom.hidden.filter(x=>x.r.key===key).map(x=>x.d)).join('')}
@@ -1281,6 +1321,7 @@ function setMode(m){
     select:'調整道路：點一條路選取，左側可調整寬度、狀態與這條路的路名',
     label:'移動路名：拖曳路名沿著道路移動；雙擊路名還原到中間',
     core:'核心放大區：拖出一個橢圓作為核心區（編輯時顯示原始比例，離開此模式後套用放大）',
+    perch:'停在路上的玄鳳：拖曳虛線圈，會自動吸附到最近的道路——拖到路的上方就站著、下方就倒掛；雙擊可以切換站立／倒掛',
     motif:'散落圖案：拖曳虛線圈移動位置（移動過後位置就固定，不再自動排列）；右鍵拖曳平移畫面；按「恢復自動排列」可以還原',
     fill:'填色塊：點一下被道路圍起來的空地，填上草地或水域（顏色在左側選）；點已填色的地方可以取消',
     layout:'資訊區與平面圖：拖曳標題、平面圖、店家資訊框、指北針移動，拖曳右下角圓點縮放'});
@@ -1289,12 +1330,14 @@ function setMode(m){
   refresh();
 }
 svg.addEventListener('contextmenu',e=>e.preventDefault());
+svg.addEventListener('dblclick',e=>{if(mode!=='perch')return;const pe=e.target.closest&&e.target.closest('[data-pe]');if(!pe)return;perchFix();const it=PER().fixed[+pe.dataset.pe];if(!it)return;it.hang=!it.hang;commit();refresh()});
 svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;const k=Math.exp(-e.deltaY*0.0015);const ns=Math.max(0.02,Math.min(40,view.s*k));const kk=ns/view.s;view.tx=mx-(mx-view.tx)*kk;view.ty=my-(my-view.ty)*kk;view.s=ns;applyView();refresh();renderTiles()},{passive:false});
 svg.addEventListener('pointerdown',e=>{
   const w=toWorld(e);svg.setPointerCapture(e.pointerId);
   const startPan=()=>{drag={type:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty,moved:false,target:e.target,alt:e.altKey}};
   if(e.button===2||e.button===1||spaceDown){startPan();return}
   if(mode==='fill'){fillClick(w);return}
+  if(mode==='perch'){const pe=e.target.closest&&e.target.closest('[data-pe]');if(pe){perchFix();const i=+pe.dataset.pe;if(PER().fixed[i]){drag={type:'peMove',i};return}}startPan();return}
   if(mode==='motif'){const mo=e.target.closest&&e.target.closest('[data-mo]');if(mo){motifFix();const i=+mo.dataset.mo;const it=MOT().fixed[i];if(it){drag={type:'moMove',i,w0:w,o0:[it.x,it.y]};return}}startPan();return}
   if(mode==='sticker'||mode==='layout'){const cl=sel=>e.target.closest&&e.target.closest(sel);
     const sh=cl('[data-sth]');if(sh){const k=stickerById(sh.dataset.sth);selectSticker(k.id);drag={type:'stkHandle',k};return}
@@ -1339,6 +1382,7 @@ svg.addEventListener('pointermove',e=>{
   if(drag.type==='arrowMove'||drag.type==='arrowTxt'){const u=upm();const dx=(w[0]-drag.w0[0])/u,dy=(w[1]-drag.w0[1])/u;if(drag.type==='arrowMove'){drag.a.x=drag.o0[0]+dx;drag.a.y=drag.o0[1]+dy}else{drag.a.tdx=drag.o0[0]+dx;drag.a.tdy=drag.o0[1]+dy}drag.moved=true;refresh();return}
   if(drag.type==='arrowHead'){const P=pgMM();const mx=(w[0]-P.f.x)/P.u,my=(w[1]-P.f.y)/P.u;const a=drag.a;a.len=Math.max(4,Math.round(Math.hypot(mx-a.x,my-a.y)*2)/2);a.ang=Math.round(Math.atan2(my-a.y,mx-a.x)*180/Math.PI);if(a.ang<0)a.ang+=360;drag.moved=true;syncArrowPanel();refresh();return}
   if(drag.type==='arrowNew'||drag.type==='stkNew')return;
+  if(drag.type==='peMove'){const P=pgMM();const it=PER().fixed[drag.i];const g=lastGeom;if(P&&it&&g){const sn=perchSnap(perchSegs(g),w);if(sn){it.x=+((sn.q[0]-P.X(0))/P.u).toFixed(2);it.y=+((sn.q[1]-P.Y(0))/P.u).toFixed(2);let an=sn.ang;if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;it.ang=+an.toFixed(4);it.hw=+(sn.hw/P.u).toFixed(3);it.hang=sn.hang;drag.moved=true;refresh()}}return}
   if(drag.type==='moMove'){const P=pgMM();const it=MOT().fixed[drag.i];if(P&&it){it.x=+(drag.o0[0]+(w[0]-drag.w0[0])/P.u).toFixed(2);it.y=+(drag.o0[1]+(w[1]-drag.w0[1])/P.u).toFixed(2);drag.moved=true;refresh()}return}
   if(drag.type==='stkMove'){const u=upm();drag.k.x=drag.o0[0]+(w[0]-drag.w0[0])/u;drag.k.y=drag.o0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
   if(drag.type==='stkHandle'){const P=pgMM();const mx=(w[0]-P.f.x)/P.u,my=(w[1]-P.f.y)/P.u;const k=drag.k;const d=Math.hypot(mx-k.x,my-k.y);k.size=Math.max(5,Math.min(80,Math.round(d*1.4142*2)/2));k.rot=Math.round(Math.atan2(my-k.y,mx-k.x)*180/Math.PI-45);drag.moved=true;syncStickerPanel();refresh();return}
@@ -1364,6 +1408,7 @@ svg.addEventListener('pointerup',e=>{
   if(d.type==='infMove'||d.type==='infResize'){if(d.moved)commit();else reveal('infOn');refresh();return}
   if(d.type==='coMove'||d.type==='coResize'){if(d.moved)commit();else reveal('coOn');refresh();return}
   if(d.type==='arrowMove'||d.type==='arrowTxt'||d.type==='arrowHead'){if(d.moved)commit();reveal('arrowPanel');refresh();return}
+  if(d.type==='peMove'){if(d.moved)commit();refresh();return}
   if(d.type==='moMove'){if(d.moved)commit();refresh();return}
   if(d.type==='stkMove'||d.type==='stkHandle'){if(d.moved)commit();reveal('stkPanel');refresh();return}
   if(d.type==='stkNew'){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5)addStickerAt(toWorld(e));return}
@@ -1592,7 +1637,7 @@ $('bDir').onclick=pickDir;
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 // ---- 風格 UI ----
 function TH(){if(!S.theme)S.theme={pal:'orig',hand:false,paper:false};return S.theme}
-function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thFont').value=SX('font','sans');$('thPoi').value=SX('poi','circle');$('thRound')._sync();['thPGrow','thWGrow','thJRound','moN','moSize','moOp'].forEach(id=>$(id)._sync());const m=MOT();$('moOn').checked=!!m.on;$('moWm').checked=!!m.wm;$('moSet').value=m.set;$('moColor').value=m.color;updFillStat()}
+function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thFont').value=SX('font','sans');$('thPoi').value=SX('poi','circle');$('thRound')._sync();['thPGrow','thWGrow','thJRound','moN','moSize','moOp'].forEach(id=>$(id)._sync());const m=MOT();$('moOn').checked=!!m.on;$('moWm').checked=!!m.wm;{fillPeColor();const q=PER();$('peOn').checked=!!q.on;$('peColor').value=q.color||'random';$('peHang').value=String(q.hang==null?0.25:q.hang);$('peN')._sync();$('peSize')._sync()}$('moSet').value=m.set;$('moColor').value=m.color;updFillStat()}
 $('thPal').innerHTML=Object.entries(THEMES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
 $('thPal').onchange=()=>{const t=TH();t.pal=$('thPal').value;const sx=curTheme().sx||{};t.font=sx.font||'sans';t.poi=sx.poi||'circle';t.round=sx.round||0;t.parkGrow=sx.parkGrow||0;t.waterGrow=sx.waterGrow||0;syncThemeUI();commit();refresh();msg('配色：'+curTheme().n+'（已帶入建議的字型、圖示與圓潤度）')};
 for(const [id,k] of [['thFont','font'],['thPoi','poi']])$(id).onchange=()=>{TH()[k]=$(id).value;commit();refresh()};
@@ -1602,6 +1647,14 @@ bindRange('thWGrow',()=>SX('waterGrow',0),x=>{TH().waterGrow=x},x=>x?x.toFixed(1
 bindRange('thJRound',()=>SX('jRound',0),x=>{TH().jRound=x},x=>x?x.toFixed(1)+' mm':'原本');
 bindRange('moN',()=>MOT().n,x=>{MOT().n=x;delete MOT().fixed},x=>String(x));bindRange('moSize',()=>MOT().size,x=>{MOT().size=x},x=>x.toFixed(1));bindRange('moOp',()=>MOT().op,x=>{MOT().op=x},x=>Math.round(x*100)+'%');
 $('moOn').onchange=()=>{MOT().on=$('moOn').checked;commit();refresh()};$('moSet').onchange=()=>{MOT().set=$('moSet').value;delete MOT().fixed;commit();refresh()};$('moColor').onchange=()=>{MOT().color=$('moColor').value;commit();refresh()};
+function fillPeColor(){const el=$('peColor');if(el.options.length)return;el.innerHTML='<option value="random">顏色隨機</option>'+Object.entries(PARROT_PAL).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}setTimeout(()=>{fillPeColor();try{syncThemeUI()}catch(e){}},0);
+$('peOn').onchange=()=>{PER().on=$('peOn').checked;commit();refresh()};
+$('peColor').onchange=()=>{const m=PER();m.color=$('peColor').value;if(Array.isArray(m.fixed)&&m.color!=='random')m.fixed.forEach(a=>a.pc=m.color);commit();refresh()};
+$('peHang').onchange=()=>{const m=PER();m.hang=+$('peHang').value;delete m.fixed;commit();refresh()};
+bindRange('peN',()=>PER().n,x=>{PER().n=x;delete PER().fixed},x=>String(x));bindRange('peSize',()=>PER().size,x=>{PER().size=x},x=>x.toFixed(1));
+$('peDrag').onclick=()=>{const m=PER();if(!m.on){m.on=true;$('peOn').checked=true}refresh();if(mode==='perch'){setMode('view');return}setMode('perch');msg('拖曳虛線圈：放在路的上方站著、下方倒掛；雙擊切換；再按一次按鈕結束')};
+$('peShuffle').onclick=()=>{const m=PER();delete m.fixed;m.seed=(m.seed||1)+1;m.on=true;$('peOn').checked=true;commit();refresh()};
+$('peAuto').onclick=()=>{if(!Array.isArray(PER().fixed))return;delete PER().fixed;commit();refresh();msg('已恢復自動安排')};
 $('moWm').onchange=()=>{MOT().wm=$('moWm').checked;commit();refresh()};
 $('moDrag').onclick=()=>{const m=MOT();if(!m.on){m.on=true;$('moOn').checked=true}refresh();if(mode==='motif'){setMode('view');return}setMode('motif');msg('拖曳地圖上的虛線圈移動圖案；再按一次按鈕結束')};
 $('moAuto').onclick=()=>{if(!Array.isArray(MOT().fixed))return;delete MOT().fixed;commit();refresh();msg('已恢復自動排列')};
@@ -1685,6 +1738,7 @@ const PARROT_PAL={"grey": {"n": "原始灰", "body": "#9b9ca1", "dark": "#66676d
 const PARROT_POSES={perch:'站枝',tilt:'歪頭',fly_up:'飛・翅膀上揚',fly_down:'飛・翅膀下拍',fly_glide:'飛・滑翔',fly_land:'飛・降落'};
 function parrotSVG(pose,pc,mono){let pal=PARROT_PAL[pc]||PARROT_PAL.grey;if(mono){pal={};for(const k in PARROT_PAL.grey)pal[k]=mono;pal.patch=PC.halo;pal.eye=PC.halo}return (PARROT_T[pose]||'').replace(/%(\w+)%/g,(m,k)=>pal[k]||m)}
 for(const k in PARROT_POSES){ILLU['ck_'+k]=parrotSVG(k,'grey');ILLU_NAMES['ck_'+k]='玄鳳・'+PARROT_POSES[k]}
+Object.assign(ILLU,{"yg_cream": "<g transform=\"translate(4.84 14.52) scale(0.8065)\"><path d=\"M70 70L109 99L105 103L64 79Z\" fill=\"#e6cd8e\" stroke=\"#8a6a4a\" stroke-width=\"1.8\"/><path d=\"M74 68L112 92L110 96L70 76Z\" fill=\"#d2b56c\" stroke=\"#8a6a4a\" stroke-width=\"1.8\"/><path d=\"M26 14C24 4 28 -6 37 -13C33 -6 31 2 31 12Z\" fill=\"#f6d23f\" stroke=\"#8a6a4a\" stroke-width=\"1.4\"/><path d=\"M31 12C31 2 36 -6 45 -11C40 -4 37 3 36 12Z\" fill=\"#f6d23f\" stroke=\"#8a6a4a\" stroke-width=\"1.4\"/><path d=\"M36 12C38 4 43 -2 51 -5C46 0 43 6 41 14Z\" fill=\"#f6d23f\" stroke=\"#8a6a4a\" stroke-width=\"1.4\"/><path d=\"M41 14C44 8 49 5 56 4C51 8 48 12 46 17Z\" fill=\"#f6d23f\" stroke=\"#8a6a4a\" stroke-width=\"1.4\"/><path d=\"M22 42C16 54 20 70 32 77C44 84 62 82 76 75L80 72C74 58 62 42 48 30Z\" fill=\"#f8e9b8\" stroke=\"#8a6a4a\" stroke-width=\"2.2\"/><path d=\"M24 52C22 62 26 72 36 76C42 78 46 76 44 70C40 62 32 56 24 52Z\" fill=\"#fff7e0\"/><path d=\"M36 40C52 38 70 52 83 69C87 75 85 80 79 78C63 74 46 66 37 55C34 50 34 44 36 40Z\" fill=\"#efd896\" stroke=\"#8a6a4a\" stroke-width=\"1.8\"/><path d=\"M36 47C44 59 58 68 74 74C64 75 50 70 41 62C37 58 35 52 36 47Z\" fill=\"#fffdf4\"/><path d=\"M50 46C58 52 66 60 72 68M58 50C65 56 71 63 76 70\" fill=\"none\" stroke=\"#d2b56c\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><circle cx=\"33\" cy=\"29\" r=\"19\" fill=\"#f8e9b8\" stroke=\"#8a6a4a\" stroke-width=\"2.2\"/><path d=\"M17 20C21 11 33 9 40 14C45 19 45 31 41 39C37 46 28 48 22 44C17 40 15 29 17 20Z\" fill=\"#f9dc55\"/><path d=\"M22 13C28 9 38 9 44 13\" fill=\"none\" stroke=\"#f9dc55\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"30\" cy=\"38\" rx=\"6.4\" ry=\"5.4\" fill=\"#f39046\"/><circle cx=\"27\" cy=\"26\" r=\"7.4\" fill=\"#ffffff\" stroke=\"#8a6a4a\" stroke-width=\"1.6\"/><circle cx=\"26.2\" cy=\"26.6\" r=\"3.6\" fill=\"#2b2422\"/><path d=\"M17 25C11 25 7.5 31 9.5 38C10.5 39.5 12 39.5 12.5 38C13 35.5 15 34.5 18 34.5Z\" fill=\"#ecd5b8\" stroke=\"#8a6a4a\" stroke-width=\"1.6\"/><g fill=\"#eab7a6\" stroke=\"#8a6a4a\" stroke-width=\"1.3\"><path d=\"M33 80C31 83 27 84.5 25 86.5C28 87 31 86.5 34 85Z\"/><path d=\"M43 81C41 84 37 85.5 35 87.5C38 88 41 87.5 44 86Z\"/></g></g>", "yg_grey": "<g transform=\"translate(4.84 14.52) scale(0.8065)\"><path d=\"M70 70L109 99L105 103L64 79Z\" fill=\"#8c8d93\" stroke=\"#5f6068\" stroke-width=\"1.8\"/><path d=\"M74 68L112 92L110 96L70 76Z\" fill=\"#7e7f86\" stroke=\"#5f6068\" stroke-width=\"1.8\"/><path d=\"M26 14C24 4 28 -6 37 -13C33 -6 31 2 31 12Z\" fill=\"#f4d443\" stroke=\"#5f6068\" stroke-width=\"1.4\"/><path d=\"M31 12C31 2 36 -6 45 -11C40 -4 37 3 36 12Z\" fill=\"#f4d443\" stroke=\"#5f6068\" stroke-width=\"1.4\"/><path d=\"M36 12C38 4 43 -2 51 -5C46 0 43 6 41 14Z\" fill=\"#f4d443\" stroke=\"#5f6068\" stroke-width=\"1.4\"/><path d=\"M41 14C44 8 49 5 56 4C51 8 48 12 46 17Z\" fill=\"#f4d443\" stroke=\"#5f6068\" stroke-width=\"1.4\"/><path d=\"M22 42C16 54 20 70 32 77C44 84 62 82 76 75L80 72C74 58 62 42 48 30Z\" fill=\"#b7b8bd\" stroke=\"#5f6068\" stroke-width=\"2.2\"/><path d=\"M24 52C22 62 26 72 36 76C42 78 46 76 44 70C40 62 32 56 24 52Z\" fill=\"#cfd0d3\"/><path d=\"M36 40C52 38 70 52 83 69C87 75 85 80 79 78C63 74 46 66 37 55C34 50 34 44 36 40Z\" fill=\"#a0a1a7\" stroke=\"#5f6068\" stroke-width=\"1.8\"/><path d=\"M36 47C44 59 58 68 74 74C64 75 50 70 41 62C37 58 35 52 36 47Z\" fill=\"#fbfbf6\"/><path d=\"M50 46C58 52 66 60 72 68M58 50C65 56 71 63 76 70\" fill=\"none\" stroke=\"#7e7f86\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><circle cx=\"33\" cy=\"29\" r=\"19\" fill=\"#b7b8bd\" stroke=\"#5f6068\" stroke-width=\"2.2\"/><path d=\"M17 20C21 11 33 9 40 14C45 19 45 31 41 39C37 46 28 48 22 44C17 40 15 29 17 20Z\" fill=\"#f8dc5a\"/><path d=\"M22 13C28 9 38 9 44 13\" fill=\"none\" stroke=\"#f8dc5a\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"30\" cy=\"38\" rx=\"6.4\" ry=\"5.4\" fill=\"#f2873a\"/><circle cx=\"27\" cy=\"26\" r=\"7.4\" fill=\"#ffffff\" stroke=\"#5f6068\" stroke-width=\"1.6\"/><circle cx=\"26.2\" cy=\"26.6\" r=\"3.6\" fill=\"#2b2422\"/><path d=\"M17 25C11 25 7.5 31 9.5 38C10.5 39.5 12 39.5 12.5 38C13 35.5 15 34.5 18 34.5Z\" fill=\"#d9c6bd\" stroke=\"#5f6068\" stroke-width=\"1.6\"/><g fill=\"#e4b2ad\" stroke=\"#5f6068\" stroke-width=\"1.3\"><path d=\"M33 80C31 83 27 84.5 25 86.5C28 87 31 86.5 34 85Z\"/><path d=\"M43 81C41 84 37 85.5 35 87.5C38 88 41 87.5 44 86Z\"/></g></g>"});ILLU_NAMES.yg_cream='鸚哥石玄鳳（米黃）';ILLU_NAMES.yg_grey='鸚哥石玄鳳（灰）';
 const LANDMARKS=["taoguan","guangdian","art","museum","park","bellpark"];
 function poiShell(k,r,col,sw){
   if(k==='square'){const a=+r;return `<rect x="${f1(-a)}" y="${f1(-a)}" width="${f1(2*a)}" height="${f1(2*a)}" rx="${f1(a*0.22)}" fill="${col}" stroke="${PC.iconRim}" stroke-width="${sw}"/>`}
@@ -2041,7 +2095,7 @@ function exportPreviewString(){return withLang(()=>withUC(exportPreviewString0))
 function exportPreviewString0(){syncTheme();
   const f=frameRect();if(!f||!S.osm)return null;
   const g=computeGeom({forceFish:true,noHidden:true});
-  const body=themeStr((()=>{let ms=mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}});const zs=zoneSVG(g,false),sk=stickersSVG(false),lb=labelSVG(g.labels,false),po=poiSVG(g.pois,false),ly=layoutSVG(g,false);const mo=motifsSVG(g,false);const wm=MOT().wm;ms=ms.replace('<!--WM-->',wm?mo:'');return ms+zs+(wm?'':mo)+sk+lb+po+ly})());
+  const body=themeStr((()=>{let ms=mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}});const zs=zoneSVG(g,false),sk=stickersSVG(false),lb=labelSVG(g.labels,false),po=poiSVG(g.pois,false),ly=layoutSVG(g,false);const mo=motifsSVG(g,false);const pe=perchSVG(g,false);const wm=MOT().wm;ms=ms.replace('<!--WM-->',wm?mo:'');return ms+zs+(wm?'':mo)+pe+sk+lb+po+ly})());
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" width="${PAGE.pxW}" height="${PAGE.pxH}">${body}</svg>`;
 }
 function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
