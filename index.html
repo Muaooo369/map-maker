@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.21</title>
+<title>地圖製作 v2.22</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -89,7 +89,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.21</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.22</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -107,7 +107,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <aside>
 <details id="dBase"><summary>1. 底圖設定</summary><div class="sec">
   <div class="hint">一開始建立底圖時才需要：資料範圍、道路取捨、造型、核心放大、頁面。底圖做好後通常不用再打開。</div>
-<details open id="d1"><summary>範圍與資料</summary><div class="sec">
+<details id="d1"><summary>範圍與資料</summary><div class="sec">
   <div class="row"><input type="text" id="qSearch" placeholder="搜尋地名，例：鶯歌老街" style="flex:1"><button id="bSearch">搜尋</button></div>
   <div class="row"><button id="bPreset">使用預設範圍：鶯歌老街周邊</button></div>
   <div class="hint">或按上方工具列「框選範圍」，在地圖上拖出一個方框。範圍建議 2 公里以內。</div>
@@ -122,7 +122,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint" id="tileHint" style="display:none">本機開啟時 OpenStreetMap 底圖會被擋，已自動改用 CARTO 淺色。</div>
   <div class="row"><label>底圖透明度</label><input type="range" id="tileOp" min="0" max="1" step="0.05"><span class="val" id="tileOpV"></span></div>
 </div></details>
-<details open id="d2"><summary>道路挑選</summary><div class="sec">
+<details id="d2"><summary>道路挑選</summary><div class="sec">
   <div class="row"><label>顯示到</label><input type="range" id="maxLevel" min="1" max="6" step="1"><span class="val" id="maxLevelV" style="min-width:90px"></span></div>
   <div class="hint">先用滑桿決定大概要顯示到哪一級，再用工具列的「點選道路」逐條保留或刪除。<br>點一下＝整條同名道路；按住 <kbd>Alt</kbd> 點＝只切換那一小段。</div>
   <div class="row"><input type="text" id="qRoad" placeholder="篩選路名" style="flex:1"><button id="bRoadReset" title="清除所有手動挑選">全部重設</button></div>
@@ -144,7 +144,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     </div>
   </div>
 </div></details>
-<details open id="d3"><summary>簡化與造型</summary><div class="sec">
+<details id="d3"><summary>簡化與造型</summary><div class="sec">
   <div class="row"><label>簡化模式</label>
     <select id="simMode"><option value="raw">原始</option><option value="light">輕度（平順自然）</option><option value="strong">強烈（橫直斜 45°）</option></select></div>
   <div class="row"><label>輕度簡化量</label><input type="range" id="tolLight" min="1" max="15" step="0.5"><span class="val" id="tolLightV"></span></div>
@@ -152,19 +152,19 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">工具列「拖曳節點」可以拉動轉折點和路口。每個簡化模式的拖曳結果分開保存，建議先選定模式再細修。</div>
   <div class="row"><button id="bResetOff">清除本模式的拖曳修改</button></div>
 </div></details>
-<details open id="d4"><summary>焦點放大（核心區）</summary><div class="sec">
+<details id="d4"><summary>焦點放大（核心區）</summary><div class="sec">
   <div class="hint">按工具列「核心區」，在地圖上拖出一個橢圓範圍（例如老街環形）。核心區會放大、外圍會壓縮，整張圖的邊界不變。</div>
   <div class="row"><label><input type="checkbox" id="coreOn"> 啟用放大</label><label><input type="checkbox" id="corePrev"> 預覽放大效果</label></div>
   <div class="row"><label>放大倍率</label><input type="range" id="coreMag" min="1" max="3" step="0.05"><span class="val" id="coreMagV"></span></div>
   <div class="row"><label>過渡寬度</label><input type="range" id="coreBand" min="0.05" max="0.8" step="0.05"><span class="val" id="coreBandV"></span></div>
   <div class="hint">預覽放大時，參考底圖不會跟著變形，看起來會對不上，這是正常的。</div>
 </div></details>
-<details open id="d5"><summary>頁面（A4 橫式）</summary><div class="sec">
+<details id="d5"><summary>頁面（A4 橫式）</summary><div class="sec">
   <div class="hint">按工具列「頁面框」，拖曳框內移動、拖曳右下角圓點縮放。<br>紅虛線＝出血線（裁切線外 3mm，背景要延伸到這裡）；黑實線＝裁切線（成品 297×210mm）；藍虛線＝安全區（裁切線內 5mm，文字要放在裡面）。這三條線不會印出來。</div>
   <div class="row"><button id="bFrameFit">頁面框對齊資料範圍</button></div>
   <div class="stat" id="scaleTxt"></div>
 </div></details>
-<details open id="d6"><summary>輸出底圖</summary><div class="sec">
+<details id="d6"><summary>輸出底圖</summary><div class="sec">
   <div class="colors">
     <div><input type="color" id="cBg">底色</div>
     <div><input type="color" id="cRoad">道路</div>
@@ -191,7 +191,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 </div></details>
 </div></details>
 
-<details open id="d7"><summary>2. 景點與商家</summary><div class="sec">
+<details id="d7"><summary>2. 景點、商家與區域</summary><div class="sec">
   <div class="row"><button id="bPoiFetch" class="pri" style="flex:1">下載景點資料</button></div>
   <div class="stat" id="poiPoolTxt">尚未下載景點資料</div>
   <div id="poiImport" style="display:none">
@@ -251,20 +251,8 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label><input type="checkbox" id="poiNotes"> 顯示備註（公休等）</label></div>
   <div class="row"><button id="bPreviewPng" style="flex:1">輸出成品預覽 PNG</button></div>
   <div class="hint">成品預覽包含道路、鐵道、車站與景點，用來檢查排版；正式印刷檔之後由 PDF 輸出。</div>
-</div></details>
 
-<details open id="d8"><summary>3. 路名樣式</summary><div class="sec">
-  <div class="hint">中文路名逐字直立、沿著道路排列；英文路名沿道路走、放在道路旁邊。工具列「移動路名」可以拖曳路名位置；要改某條路的中英文、大小，用「調整道路」點那條路，或在下方清單點路名。</div>
-  <div class="row"><label><input type="checkbox" id="lblEn"> 顯示英文路名</label></div>
-  <div class="row"><label>中文大小 mm</label><input type="range" id="lblZh" min="2" max="7" step="0.1"><span class="val" id="lblZhV"></span></div>
-  <div class="row"><label>英文大小 mm</label><input type="range" id="lblEnS" min="1.2" max="4.5" step="0.1"><span class="val" id="lblEnSV"></span></div>
-  <div class="colors"><div><input type="color" id="lblColor">中文顏色</div><div><input type="color" id="lblEnColor">英文顏色</div></div>
-  <div class="row"><button id="bLblAuto" style="flex:1">依道路等級自動</button><button id="bLblNone" style="flex:1">全部不顯示</button></div>
-  <div class="hint">預設只顯示主要與次要道路的路名，勾選清單可以個別開關。</div>
-  <div id="lblList" style="max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
-</div></details>
-
-<details open id="d10"><summary>4. 區域虛線</summary><div class="sec">
+  <div class="subh" id="zoneSub" style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">區域虛線（步行範圍）</div>
   <div class="hint">沿著道路圍出一區，用彩色虛線和淡色底色標示（例如老街商圈、美食區）。虛線畫在道路內側，跟著道路簡化、拖曳和核心區放大一起變形，本身不會放大。</div>
   <div id="zoneList" style="border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
   <div class="row"><button id="bZoneAdd" style="flex:1">新增區域</button></div>
@@ -283,7 +271,20 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   </div>
 </div></details>
 
-<details open id="d11"><summary>5. 箭頭與貼紙</summary><div class="sec">
+<details id="d8"><summary>3. 路名樣式</summary><div class="sec">
+  <div class="hint">中文路名逐字直立、沿著道路排列；英文路名沿道路走、放在道路旁邊。工具列「移動路名」可以拖曳路名位置；要改某條路的中英文、大小，用「調整道路」點那條路，或在下方清單點路名。</div>
+  <div class="row"><label><input type="checkbox" id="lblEn"> 顯示英文路名</label></div>
+  <div class="row"><label>中文大小 mm</label><input type="range" id="lblZh" min="2" max="7" step="0.1"><span class="val" id="lblZhV"></span></div>
+  <div class="row"><label>英文大小 mm</label><input type="range" id="lblEnS" min="1.2" max="4.5" step="0.1"><span class="val" id="lblEnSV"></span></div>
+  <div class="colors"><div><input type="color" id="lblColor">中文顏色</div><div><input type="color" id="lblEnColor">英文顏色</div></div>
+  <div class="row"><button id="bLblAuto" style="flex:1">依道路等級自動</button><button id="bLblNone" style="flex:1">全部不顯示</button></div>
+  <div class="hint">預設只顯示主要與次要道路的路名，勾選清單可以個別開關。</div>
+  <div id="lblList" style="max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
+</div></details>
+
+
+
+<details id="d11"><summary>4. 箭頭與貼紙</summary><div class="sec">
   <div class="hint">工具列「➜ 箭頭」：點空白處新增，拖曳移動，拖曳尖端圓點轉方向、改長度，文字牌可單獨拖曳（雙擊放回）。「📍 景點」和「🗂 版面」模式也可以拖曳箭頭。</div>
   <div id="arrowList" style="border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
   <div class="row"><button id="bArrowAdd" style="flex:1">新增箭頭（放在地圖中央）</button></div>
@@ -309,7 +310,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   </div>
 </div></details>
 
-<details open id="d9"><summary>6. 版面與平面圖</summary><div class="sec">
+<details id="d9"><summary>5. 版面與平面圖</summary><div class="sec">
   <div class="row"><label><input type="checkbox" id="lpOn"> 顯示資訊區</label><select id="lpSide"><option value="left">左側</option><option value="right">右側</option><option value="bottom">下方</option></select><input type="color" id="lpColor" title="資訊區底色"></div>
   <div class="row"><label id="lpWLabel">資訊區寬 mm</label><input type="range" id="lpW" min="30" max="120" step="1"><span class="val" id="lpWV"></span></div>
   <div class="hint">資訊區底色會延伸到出血邊。工具列「🗂 版面」可以拖曳平面圖說明框、拖曳右下角圓點縮放。</div>
@@ -376,17 +377,17 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">列印測試會開新視窗：選 A4、橫向、邊界「無」、比例 100%。也能選「另存為 PDF」。</div>
 </div></details>
 
-<details open id="dTheme"><summary>7. 風格</summary><div class="sec">
+<details open id="dTheme"><summary>6. 風格</summary><div class="sec">
   <div class="row"><label>配色風格</label><select id="thPal" style="flex:1"></select></div>
-  <div class="hint" style="margin-top:0">換配色時會帶入它建議的字型、圖示、圓潤度與外框；之後可以在下面自己改。</div>
+  <div class="hint" style="margin-top:0">換配色時會帶入它建議的字型、圖示與圓潤度；之後可以在下面自己改。</div>
   <div class="row"><label>字型</label><select id="thFont" style="flex:1"><option value="sans">黑體（清楚醒目）</option><option value="kai">楷體（霞鶩文楷，手寫感）</option></select></div>
   <div class="row"><label>圖示形狀</label><select id="thPoi" style="flex:1"><option value="circle">圓形</option><option value="square">方形（印章感）</option><option value="ring">空心圈（適合黑白）</option></select></div>
-  <div class="row"><label>色塊邊緣圓潤</label><input type="range" id="thRound" min="0" max="3" step="0.1"><span class="val" id="thRoundV"></span></div>
-  <div class="row"><label>頁面外框</label><select id="thFrame" style="flex:1"><option value="none">無</option><option value="single">單線</option><option value="double">雙線</option></select></div>
-  <div class="hint">只改外觀，不動任何內容和位置；隨時可以切回「原本」。風格跟著專案存檔，中英日共用。<br>「黑白線稿」會把所有顏色（包含你自訂的顏色、插圖和貼紙）轉成黑灰，適合黑白列印；「極簡單色」只留店和老街陶館的紅色；其他風格會保留你自訂的顏色，景點分類色和插圖會跟著調成同一色調。<br>色塊邊緣圓潤：公園、河川的尖角修成弧形（0＝原本的銳利邊緣）。</div>
+  <div class="row"><label>色塊邊緣圓潤</label><input type="range" id="thRound" min="0" max="8" step="0.1"><span class="val" id="thRoundV"></span></div>
+  <div class="row"><label>道路轉彎圓潤</label><input type="range" id="thRRound" min="0" max="6" step="0.1"><span class="val" id="thRRoundV"></span></div>
+  <div class="hint">只改外觀，不動任何內容和位置；隨時可以切回「原本」。風格跟著專案存檔，中英日共用。<br>「黑白線稿」會把所有顏色（包含你自訂的顏色、插圖和貼紙）轉成黑灰，適合黑白列印；其他風格會保留你自訂的顏色，景點分類色和插圖會跟著調成同一色調。<br>色塊邊緣圓潤：公園、河川的尖角修成弧形（0＝原本的銳利邊緣）。道路轉彎圓潤：道路的轉折處改成弧線，路口位置不動（0＝原本）。</div>
 </div></details>
 
-<details open id="d13"><summary>8. 外語版本</summary><div class="sec">
+<details id="d13"><summary>7. 外語版本</summary><div class="sec">
   <div class="row"><label>顯示語言</label><select id="lgSel" style="flex:1"></select><button id="lgAdd">＋ 新增語言</button></div>
   <div class="row"><label>未翻譯的</label><select id="lgFb"><option value="show">顯示中文</option><option value="hide">不顯示</option></select><span class="stat" id="lgStat"></span></div>
   <div class="row"><label>地名自動換行</label><input type="number" id="lgWrap" min="0" max="40" style="width:60px"><span class="stat">個字元以上（0＝不換行；只用在外文的景點、車站名稱，路名不換行）</span></div>
@@ -421,7 +422,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
     </div></div>
     <button id="bFit">⤢ 全圖</button>
     <div class="tgrp tright" data-grp="out"><button class="tmain pri"></button><button class="tcaret pri" title="其他輸出">▾</button><div class="tmenu">
-      <button data-out="pdf">📄 輸出正式 PDF<small>送印用，向量、含出血；依左側第 6 區的「加裁切線」設定</small></button>
+      <button data-out="pdf">📄 輸出正式 PDF<small>送印用，向量、含出血；依左側第 5 區的「加裁切線」設定</small></button>
       <button data-out="png">🖼 成品預覽 PNG<small>快速看排版用的圖片</small></button>
       <button data-out="print">🖨 列印測試（A4）<small>用家裡的印表機試印一張</small></button>
     </div></div>
@@ -443,7 +444,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.21',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.22',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -471,46 +472,37 @@ const THEMES={
   bw:{n:'黑白線稿',
     st:{bg:'#FFFFFF',road:'#FFFFFF',casing:'#262626',park:'#E4E4E4',water:'#C8C8C8',rail:'#333333',metro:'#8C8C8C'},
     pc:{halo:'#FFFFFF',card:'#FFFFFF',cardSoft:'#FFFFFF',frame:'#555555',divider:'#777777',line:'#333333',ink:'#111111',inkSoft:'#555555',inkBody:'#222222',text:'#111111',mineText:'#000000',credit:'#555555',muted:'#8A8A8A',poiLeader:'#555555',bridge:'#333333',mine:'#111111',tag:'#111111',star:'#333333',north1:'#111111',north2:'#555555',south1:'#E0E0E0',south2:'#B0B0B0',glow1:'#E6E6E6',glow2:'#F2F2F2',ringFill:'#FFFFFF',pageFrame:'#111111'},
-    tone:{gray:true},sx:{poi:'ring',font:'sans',round:0,frame:'single',glow:false,shadow:false,cardR:0.4}},
+    tone:{gray:true},sx:{poi:'ring',font:'sans',round:0,glow:false,shadow:false,cardR:0.4}},
   wa:{n:'和風淡墨',
     st:{bg:'#FAF7EF',road:'#FFFFFF',casing:'#4A4540',park:'#DDE4CF',water:'#C9DAE0',rail:'#3B3634',metro:'#5D8197'},
     pc:{halo:'#FAF7EF',card:'#FFFDF8',cardSoft:'#FCFAF4',white:'#FFFFFF',frame:'#6E6760',divider:'#8C8278',line:'#3E3935',ink:'#26211D',inkSoft:'#5E5650',inkBody:'#2E2823',text:'#26211D',credit:'#5E5650',muted:'#9A928A',poiLeader:'#6A625B',railLight:'#FAF7EF',bridge:'#3E3935',
       mine:'#C0392B',mineText:'#A8301F',tag:'#C0392B',north1:'#C0392B',north2:'#8E2A1E',south1:'#E2DCD0',south2:'#BDB4A6',star:'#C9962F',pageFrame:'#3E3935',
       fpShopEFill:'#C0392B',fpShopELine:'#8E2A1E',fpShopFill:'#FBE6E0',fpShopLine:'#C0392B',fpShopText:'#A8301F',fpHereText:'#C0392B',fpArrow:'#C0392B',fpArrowE:'#C0392B'},
-    tone:{sat:0.55,mix:'#3A3532',k:0.06},sx:{font:'kai',poi:'square',round:0,frame:'double',glow:false,shadow:false,cardR:0.15}},
+    tone:{sat:0.55,mix:'#3A3532',k:0.06},sx:{font:'kai',poi:'square',round:0,glow:false,shadow:false,cardR:0.15}},
   wc:{n:'淡彩水彩',wash:true,
-    st:{bg:'#FBF7EF',road:'#FFFFFF',casing:'#A0958A',park:'#CFE3B5',water:'#B9DBEA',rail:'#857A70',metro:'#6FA8CF',roadL:'#FFF0C4'},
+    st:{bg:'#FBF7EF',road:'#FFFFFF',casing:'#A0958A',park:'#CFE3B5',water:'#B9DBEA',rail:'#857A70',metro:'#6FA8CF'},
     pc:{halo:'#FBF7EF',card:'#FFFDF8',cardSoft:'#FFFBF3',white:'#FFFFFF',frame:'#C6B8A4',divider:'#C6B8A4',line:'#857A70',ink:'#4A4038',inkSoft:'#7A6E62',text:'#463C34',credit:'#7A6E62',poiLeader:'#9A8E82',railLight:'#FFFFFF',bridge:'#857A70',pageFrame:'#A0958A'},
-    tone:{sat:0.8,mix:'#FFFFFF',k:0.2},sx:{font:'sans',poi:'circle',round:1.5,frame:'none',cardR:1.8,cardW:0.7,shadow:false}},
-  qh:{n:'青花瓷',
-    st:{bg:'#FBFCFE',road:'#FFFFFF',casing:'#2D4F8E',park:'#DDE7F4',water:'#B3CBE8',rail:'#1F3C78',metro:'#5B84C4'},
-    pc:{halo:'#FBFCFE',card:'#FFFFFF',cardSoft:'#F7FAFE',white:'#FFFFFF',frame:'#2D4F8E',divider:'#5C7DB5',line:'#1F3C78',ink:'#1A2F5E',inkSoft:'#4A639A',inkBody:'#1F3466',text:'#1A2F5E',credit:'#4A639A',muted:'#8EA3C8',poiLeader:'#4A639A',railLight:'#FFFFFF',bridge:'#1F3C78',
-      north1:'#1F3C78',north2:'#14295A',south1:'#DCE4F0',south2:'#AFC0DA',glow1:'#DCE8F8',glow2:'#EEF4FC',star:'#3A64A8',pageFrame:'#1F3C78'},
-    tone:{hue:0.6,sat:0.6,mix:'#FFFFFF',k:0,keep:['#c0392b','#a8301f','#8e2a1e','#7a1f14','#a8452c','#fbe3df','#ffd9cf']},sx:{font:'sans',poi:'circle',round:1,frame:'double',glow:false,cardR:1}},
-  mono:{n:'極簡單色（只有店是彩色）',
-    st:{bg:'#FAFAF8',road:'#FFFFFF',casing:'#9A9A9A',park:'#E7E9E4',water:'#DADFE3',rail:'#5A5A5A',metro:'#A5A5A5'},
-    pc:{halo:'#FAFAF8',card:'#FFFFFF',cardSoft:'#FFFFFF',white:'#FFFFFF',frame:'#B5B5B5',divider:'#B5B5B5',line:'#6A6A6A',ink:'#2A2A2A',inkSoft:'#6A6A6A',inkBody:'#333333',text:'#2E2E2E',credit:'#7A7A7A',muted:'#A0A0A0',poiLeader:'#8A8A8A',railLight:'#FFFFFF',bridge:'#6A6A6A',north1:'#555555',north2:'#333333',south1:'#E5E5E5',south2:'#C2C2C2',star:'#8A8A8A',glow1:'#F6D7CF',glow2:'#FBEAE5',pageFrame:'#6A6A6A'},
-    tone:{gray:true,lift:true,keep:['#c0392b','#a8301f','#8e2a1e','#7a1f14','#a8452c','#fbe3df','#ffd9cf']},sx:{font:'sans',poi:'circle',round:0,frame:'none',shadow:false}},
+    tone:{sat:0.8,mix:'#FFFFFF',k:0.2},sx:{font:'sans',poi:'circle',round:1.5,cardR:1.8,cardW:0.7,shadow:false}},
   spring:{n:'四季・春櫻',
-    st:{bg:'#FFF8F8',road:'#FFFFFF',casing:'#B58A92',park:'#D9EBC8',water:'#BFE0EC',rail:'#7E6168',metro:'#7FA9D6',roadL:'#FBE1E6'},
+    st:{bg:'#FFF8F8',road:'#FFFFFF',casing:'#B58A92',park:'#D9EBC8',water:'#BFE0EC',rail:'#7E6168',metro:'#7FA9D6'},
     pc:{halo:'#FFF8F8',card:'#FFFDFD',cardSoft:'#FFF6F7',white:'#FFFFFF',frame:'#E3B5BF',divider:'#E3B5BF',line:'#8A6A72',ink:'#5A3A42',inkSoft:'#8A6A72',inkBody:'#5A3A42',text:'#4E3138',credit:'#8A6A72',muted:'#C2A3AA',poiLeader:'#A8858D',railLight:'#FFFFFF',bridge:'#8A6A72',glow1:'#FBD3DC',glow2:'#FDE9EE',pageFrame:'#D98C9C'},
-    tone:{sat:0.85,mix:'#F4A7B9',k:0.14},sx:{font:'sans',poi:'circle',round:1.2,frame:'single',cardR:1.4,shadow:false}},
+    tone:{sat:0.85,mix:'#F4A7B9',k:0.14},sx:{font:'sans',poi:'circle',round:1.2,cardR:1.4,shadow:false}},
   summer:{n:'四季・夏翠',
-    st:{bg:'#F7FBF4',road:'#FFFFFF',casing:'#7E9A86',park:'#BFE3B0',water:'#A6DCEB',rail:'#4F6656',metro:'#4FA3CF',roadL:'#FFF3B8'},
+    st:{bg:'#F7FBF4',road:'#FFFFFF',casing:'#7E9A86',park:'#BFE3B0',water:'#A6DCEB',rail:'#4F6656',metro:'#4FA3CF'},
     pc:{halo:'#F7FBF4',card:'#FFFFFF',cardSoft:'#FAFDF8',white:'#FFFFFF',frame:'#A9C9B0',divider:'#A9C9B0',line:'#4F6656',ink:'#2F4A38',inkSoft:'#5E7A66',inkBody:'#2F4A38',text:'#2B4434',credit:'#5E7A66',muted:'#9DB5A4',poiLeader:'#7E9A86',railLight:'#FFFFFF',bridge:'#4F6656',glow1:'#FFF0A8',glow2:'#FFF8D6',pageFrame:'#6FA67F'},
-    tone:{sat:0.95,mix:'#5FAF7A',k:0.08},sx:{font:'sans',poi:'circle',round:1.2,frame:'single',cardR:1.4,shadow:false}},
+    tone:{sat:0.95,mix:'#5FAF7A',k:0.08},sx:{font:'sans',poi:'circle',round:1.2,cardR:1.4,shadow:false}},
   autumn:{n:'四季・秋楓',
-    st:{bg:'#FDF6EC',road:'#FFFFFF',casing:'#A6806A',park:'#E3D6A4',water:'#BCD3D9',rail:'#6B4C3C',metro:'#5E8FB0',roadL:'#F8D9B0'},
+    st:{bg:'#FDF6EC',road:'#FFFFFF',casing:'#A6806A',park:'#E3D6A4',water:'#BCD3D9',rail:'#6B4C3C',metro:'#5E8FB0'},
     pc:{halo:'#FDF6EC',card:'#FFFCF7',cardSoft:'#FEF8EF',white:'#FFFFFF',frame:'#D9AE88',divider:'#D9AE88',line:'#6B4C3C',ink:'#5A3420',inkSoft:'#8A6248',inkBody:'#5A3420',text:'#4F2E1C',credit:'#8A6248',muted:'#C4A285',poiLeader:'#A6806A',railLight:'#FFFFFF',bridge:'#6B4C3C',glow1:'#F9D49A',glow2:'#FCE8C8',pageFrame:'#C46F3C'},
-    tone:{sat:0.85,mix:'#D97B3F',k:0.12},sx:{font:'sans',poi:'circle',round:1.2,frame:'single',cardR:1.4,shadow:false}},
+    tone:{sat:0.85,mix:'#D97B3F',k:0.12},sx:{font:'sans',poi:'circle',round:1.2,cardR:1.4,shadow:false}},
   winter:{n:'四季・冬霧',
-    st:{bg:'#F6F8FA',road:'#FFFFFF',casing:'#8A96A3',park:'#DDE6E2',water:'#C3D6E3',rail:'#56616E',metro:'#6E95B8',roadL:'#E7EEF5'},
+    st:{bg:'#F6F8FA',road:'#FFFFFF',casing:'#8A96A3',park:'#DDE6E2',water:'#C3D6E3',rail:'#56616E',metro:'#6E95B8'},
     pc:{halo:'#F6F8FA',card:'#FFFFFF',cardSoft:'#FAFBFC',white:'#FFFFFF',frame:'#B8C4D0',divider:'#B8C4D0',line:'#56616E',ink:'#2F3B48',inkSoft:'#5E6B78',inkBody:'#2F3B48',text:'#2B3642',credit:'#5E6B78',muted:'#A3AFBB',poiLeader:'#8A96A3',railLight:'#FFFFFF',bridge:'#56616E',glow1:'#DDE8F2',glow2:'#EEF3F8',pageFrame:'#7C8EA3'},
-    tone:{sat:0.6,mix:'#8CA3BA',k:0.2},sx:{font:'sans',poi:'circle',round:1.2,frame:'single',cardR:1.4,shadow:false}},
+    tone:{sat:0.6,mix:'#8CA3BA',k:0.2},sx:{font:'sans',poi:'circle',round:1.2,cardR:1.4,shadow:false}},
 };
 
 const KAI_FONT="'MMKai','LXGW WenKai TC','Kaiti TC',serif";
-const TH_OPT=['font','poi','round','frame'];
+const TH_OPT=['font','poi','round','roadRound'];
 function SX(k,d){const t=S.theme||{};if(TH_OPT.includes(k)&&t[k]!=null)return t[k];const v=(curTheme().sx||{})[k];return v===undefined?d:v}
 function curTheme(){const t=S.theme||{};return THEMES[t.pal]||THEMES.orig}
 function syncTheme(){const t=curTheme();PC=t.pc?Object.assign({},PAL0,t.pc):PAL0}
@@ -534,12 +526,12 @@ function themeStr(str){const t=curTheme();if(!str)return str;
   if(!t.tone)return str;const keep=new Set(t.tone.keep||[]);
   return str.replace(/(?<=["':\s,])#([0-9a-f]{6}|[0-9a-f]{3})(?=["';\s),])/g,m=>UI_COLORS.has(m)||keep.has(m)?m:toneHex(m,t.tone))}
 // 色塊邊緣修圓：先把太密的點合併，再把每個轉角換成半徑約 r 的弧（二次曲線），形狀不會變胖
-function roundD(d,r,closedOnly){if(!d||!(r>0)||/[^MLZ0-9.\- ]/.test(d))return d;
+function roundD(d,r,closedOnly,keepAll){if(!d||!(r>0)||/[^MLZ0-9.\- ]/.test(d))return d;
   const tok=d.match(/[MLZ]|-?\d*\.?\d+/g);const subs=[];let cur=null,i=0;
   while(i<tok.length){const c=tok[i++];if(c==='Z'){if(cur)cur.closed=true;continue}const x=+tok[i++],y=+tok[i++];if(c==='M'){cur={pts:[[x,y]],closed:false};subs.push(cur)}else if(cur)cur.pts.push([x,y])}
   let out='';const P=q=>f1(q[0])+' '+f1(q[1]);
   for(const sp of subs){let pts=sp.pts;if(sp.closed&&pts.length>1){const a=pts[0],z=pts[pts.length-1];if(Math.hypot(a[0]-z[0],a[1]-z[1])<1e-6)pts=pts.slice(0,-1)}
-    const keep=[pts[0]];for(let k=1;k<pts.length;k++){const q=keep[keep.length-1];if(Math.hypot(pts[k][0]-q[0],pts[k][1]-q[1])>=r*0.8||(!sp.closed&&k===pts.length-1))keep.push(pts[k])}
+    const keep=[pts[0]];for(let k=1;k<pts.length;k++){if(keepAll){keep.push(pts[k]);continue}const q=keep[keep.length-1];if(Math.hypot(pts[k][0]-q[0],pts[k][1]-q[1])>=r*0.8||(!sp.closed&&k===pts.length-1))keep.push(pts[k])}
     pts=keep;const n=pts.length;if(n<3||(closedOnly&&!sp.closed)){out+='M'+pts.map(P).join('L')+(sp.closed?'Z':'');continue}
     const cut=(a,b,dd)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [a[0]+(b[0]-a[0])*dd/L,a[1]+(b[1]-a[1])*dd/L]};
     const seg=(k)=>{const a=pts[k],b=pts[(k+1)%n];return Math.hypot(b[0]-a[0],b[1]-a[1])};
@@ -921,7 +913,7 @@ function stationInfo(s){
 }
 function mapSVG(g,opt){
   const st=themeStyle(),u=upm(),th=curTheme(),wa=th.wash,rd=+SX('round',0)||0;
-  const WR=d=>d,WA=d=>rd>0?roundD(d,rd*u):d;
+  const rr=+SX('roadRound',0)||0;const WR=d=>rr>0?roundD(d,rr*u,false,true):d,WA=d=>rd>0?roundD(d,rd*u):d;
   const W={L:st.wL*u,M:st.wM*u,S:st.wS*u},C=st.wC*u;
   let h='';
   const b=bboxLocal();
@@ -938,7 +930,7 @@ function mapSVG(g,opt){
   if(C>0)for(const c of order){const ds=WR(nor.filter(x=>x.cat===c).map(x=>x.d).join(''));if(ds)h+=`<path d="${ds}" fill="none" stroke="${st.casing}" stroke-width="${W[c]+2*C}" stroke-linecap="round" stroke-linejoin="round"/>`}
   for(const c of order){const ds=WR(nor.filter(x=>x.cat===c).map(x=>x.d).join(''));if(ds)h+=`<path d="${ds}" fill="none" stroke="${c==='L'&&st.roadL?st.roadL:st.road}" stroke-width="${W[c]}" stroke-linecap="round" stroke-linejoin="round"/>`}
   if(opt.rails){
-    const rr=WR(g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join('')),mm=WR(g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join(''));
+    const rr=g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join(''),mm=g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join('');
     h+=`<g opacity="${st.railOp}">`;
     const rw=(st.railW||1.1)*u,mw=(st.metroW||1.0)*u,ms=st.metroStyle||'solid';
     if(mm){h+=`<path d="${mm}" fill="none" stroke="${PC.railLight}" stroke-width="${mw+0.7*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -983,7 +975,7 @@ function renderMap0(){syncTheme();
   h+=stickersSVG(mode==='sticker'||mode==='layout');
   h+=labelSVG(g.labels,mode==='label');
   h+=poiSVG(g.pois,mode==='poi');
-  h+=layoutSVG(g,mode==='layout')+pageFrameSVG();
+  h+=layoutSVG(g,mode==='layout');
   gMap.innerHTML=themeStr(h);
 }
 function groupD(key){if(!lastGeom||!key)return '';return lastGeom.roads.filter(x=>x.r.key===key).map(x=>x.d).concat(lastGeom.hidden.filter(x=>x.r.key===key).map(x=>x.d)).join('')}
@@ -1096,13 +1088,13 @@ function setBboxLocal(r){const a=unproj(r.x,r.y),b=unproj(r.x+r.w,r.y+r.h);S.bbo
   if(!S.osm)S.frame=null;commit();updStats();msg(S.osm?'範圍已更新。按「下載地圖資料」重新下載；頁面框可用「頁面框對齊資料範圍」對齊':'範圍已設定，請按左側「下載地圖資料」')}
 function toWorld(ev){const r=svg.getBoundingClientRect();return [(ev.clientX-r.left-view.tx)/view.s,(ev.clientY-r.top-view.ty)/view.s]}
 // v2.16: picking a tool in the toolbar opens and scrolls to its sidebar section
-const MODE_SEC={select:'d2',toggle:'d2',node:'d3',bbox:'d1',frame:'d5',core:'d4',poi:'d7',label:'d8',zone:'d10',arrow:'d11',sticker:'d11',layout:'d9'};
+const MODE_SEC={select:'d2',toggle:'d2',node:'d3',bbox:'d1',frame:'d5',core:'d4',poi:'d7',label:'d8',zone:'zoneSub',arrow:'d11',sticker:'d11',layout:'d9'};
 function revealSec(m){const el=$(MODE_SEC[m]);if(!el)return;let d=el;while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}
   requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 function setMode(m){
   mode=m;document.querySelectorAll('#tools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));try{tgrpSync(m)}catch(e){}
   svg.className.baseVal=(m==='bbox'||m==='core')?'cross':'pan';
-  const hints={view:'拖曳平移、滾輪縮放',bbox:'拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放；按住 Shift 拖曳一定畫新框',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',layout:'拖曳說明框移動、拖曳右下角圓點縮放；資訊區設定在左側第 6 區',sticker:'左側先選一張貼紙，再點地圖空白處放上；拖曳移動，拖曳右下角圓點縮放、轉角度',arrow:'點空白處新增箭頭；拖曳箭頭移動、拖曳箭頭尖端的圓點轉向和改長度、拖曳文字牌微調位置（雙擊放回）',zone:'拖曳區域名稱標籤移動；按左側「手動點路口」後依序點路口，點回第一個路口完成',label:'拖曳路名沿著道路移動；點路名在左側編輯；雙擊路名還原到中間',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
+  const hints={view:'拖曳平移、滾輪縮放',bbox:'拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放；按住 Shift 拖曳一定畫新框',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',layout:'拖曳說明框移動、拖曳右下角圓點縮放；資訊區設定在左側第 5 區',sticker:'左側先選一張貼紙，再點地圖空白處放上；拖曳移動，拖曳右下角圓點縮放、轉角度',arrow:'點空白處新增箭頭；拖曳箭頭移動、拖曳箭頭尖端的圓點轉向和改長度、拖曳文字牌微調位置（雙擊放回）',zone:'拖曳區域名稱標籤移動；按左側「手動點路口」後依序點路口，點回第一個路口完成',label:'拖曳路名沿著道路移動；點路名在左側編輯；雙擊路名還原到中間',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
   Object.assign(hints,{
     bbox:'資料範圍：決定從開放地圖下載哪一塊區域的道路（通常只在一開始設定一次，要比印刷範圍大）。拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放',
     frame:'印刷範圍（A4）：決定地圖上哪一部分會印在紙上。拖曳框移動，拖曳右下角圓點縮放',
@@ -1415,11 +1407,12 @@ $('bDir').onclick=pickDir;
 $('bUndo').onclick=undo;$('bRedo').onclick=redo;
 // ---- 風格 UI ----
 function TH(){if(!S.theme)S.theme={pal:'orig',hand:false,paper:false};return S.theme}
-function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thFont').value=SX('font','sans');$('thPoi').value=SX('poi','circle');$('thFrame').value=SX('frame','none');$('thRound')._sync()}
+function syncThemeUI(){const t=TH();$('thPal').value=THEMES[t.pal]?t.pal:'orig';$('thFont').value=SX('font','sans');$('thPoi').value=SX('poi','circle');$('thRound')._sync();$('thRRound')._sync()}
 $('thPal').innerHTML=Object.entries(THEMES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
-$('thPal').onchange=()=>{const t=TH();t.pal=$('thPal').value;const sx=curTheme().sx||{};t.font=sx.font||'sans';t.poi=sx.poi||'circle';t.round=sx.round||0;t.frame=sx.frame||'none';syncThemeUI();commit();refresh();msg('配色：'+curTheme().n+'（已帶入建議的字型、圖示、圓潤度與外框）')};
-for(const [id,k] of [['thFont','font'],['thPoi','poi'],['thFrame','frame']])$(id).onchange=()=>{TH()[k]=$(id).value;commit();refresh()};
+$('thPal').onchange=()=>{const t=TH();t.pal=$('thPal').value;const sx=curTheme().sx||{};t.font=sx.font||'sans';t.poi=sx.poi||'circle';t.round=sx.round||0;syncThemeUI();commit();refresh();msg('配色：'+curTheme().n+'（已帶入建議的字型、圖示與圓潤度）')};
+for(const [id,k] of [['thFont','font'],['thPoi','poi']])$(id).onchange=()=>{TH()[k]=$(id).value;commit();refresh()};
 bindRange('thRound',()=>SX('round',0),x=>{TH().round=x},x=>x?x.toFixed(1)+' mm':'銳利');
+bindRange('thRRound',()=>SX('roadRound',0),x=>{TH().roadRound=x},x=>x?x.toFixed(1)+' mm':'原本');
 // ---- 檔案選單 ----
 function closeFileMenu(){$('fileMenu').classList.remove('open')}
 $('bFile').onclick=e=>{e.stopPropagation();const g=$('fileMenu');const o=!g.classList.contains('open');closeFileMenu();if(o){$('fmName').textContent=S.projName?'目前名稱：'+S.projName:'尚未命名（儲存時用日期自動命名）';g.classList.add('open')}};
@@ -1497,10 +1490,6 @@ function poiShell(k,r,col,sw){
   if(k==='square'){const a=+r;return `<rect x="${f1(-a)}" y="${f1(-a)}" width="${f1(2*a)}" height="${f1(2*a)}" rx="${f1(a*0.22)}" fill="${col}" stroke="${PC.iconRim}" stroke-width="${sw}"/>`}
   if(k==='ring')return `<circle r="${r}" fill="${PC.ringFill}" stroke="${col}" stroke-width="${f1(r*0.17)}"/>`;
   return `<circle r="${r}" fill="${col}" stroke="${PC.iconRim}" stroke-width="${sw}"/>`}
-// 頁面外框（依風格：無、單線、雙線）
-function pageFrameSVG(){const fr=SX('frame');if(!fr)return '';const P=pgMM();if(!P)return '';const u=P.u,m=PAGE.bleed+1.8,x0=m,y0=m,w=PAGE.bw-2*m,h=PAGE.bh-2*m;
-  const R=(o,sw)=>`<rect x="${f1(P.X(x0+o))}" y="${f1(P.Y(y0+o))}" width="${f1((w-2*o)*u)}" height="${f1((h-2*o)*u)}" fill="none" stroke="${PC.pageFrame}" stroke-width="${f1(sw*u)}" pointer-events="none"/>`;
-  return fr==='double'?R(0,0.7)+R(1.3,0.25):R(0,0.45)}
 const POI_FONT="'MMSans','Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei','PingFang TC',sans-serif";
 const WISH_DEFAULT=['老街陶館','鶯歌陶瓷博物館','新北市美術館','阿婆壽司','八條壽司','晶業越南料理','章記包子','日利素食','厚道飲食店','喝茶天','甕仔麵','星巴克','7-ELEVEN','全家','光點','古鐘樓公園','鶯歌國小','鶯歌郵局'].join('\n');
 const DRAFT_POIS=[{"name": "老街陶館", "cat": "taoguan", "lat": 24.9522004, "lon": 121.3480395, "note": "仙道木雕坊在2樓", "mine": true, "wc": true}, {"name": "甕仔麵", "cat": "food", "lat": 24.9522004, "lon": 121.3480395, "note": "老街陶館2樓・周二公休", "rec": true, "hidden": true}, {"name": "鶯歌陶瓷博物館", "cat": "museum", "lat": 24.9492281, "lon": 121.3520952, "note": ""}, {"name": "新北市美術館", "cat": "art", "lat": 24.9525351, "lon": 121.3574905, "note": ""}, {"name": "阿婆壽司", "cat": "sushi", "lat": 24.954429, "lon": 121.35222, "note": "24小時營業"}, {"name": "鶯歌郵局", "cat": "post", "lat": 24.9537949, "lon": 121.3522682, "note": ""}, {"name": "星巴克", "cat": "cafe", "lat": 24.9521743, "lon": 121.3473163, "note": ""}, {"name": "鶯歌光點美學館", "cat": "sight", "lat": 24.9517707, "lon": 121.3486522, "note": "", "wc": true}, {"name": "三號公園", "cat": "park", "lat": 24.9526286, "lon": 121.3493209, "note": ""}, {"name": "古鐘樓公園", "cat": "park", "lat": 24.9518261, "lon": 121.3534415, "note": "很高的溜滑梯"}, {"name": "鶯歌國小", "cat": "school", "lat": 24.9516302, "lon": 121.3458361, "note": ""}, {"name": "八條壽司", "cat": "sushi", "lat": 24.9552, "lon": 121.3465, "note": "周一公休", "verify": true}, {"name": "晶業越南料理", "cat": "food", "lat": 24.9552, "lon": 121.3475, "note": "", "verify": true}, {"name": "章記包子", "cat": "food", "lat": 24.9547, "lon": 121.3531, "note": "", "verify": true}, {"name": "喝茶天", "cat": "food", "lat": 24.95195, "lon": 121.34905, "note": "", "verify": true}, {"name": "厚道飲食店", "cat": "food", "lat": 24.951, "lon": 121.3476, "note": "", "verify": true}, {"name": "日利素食", "cat": "food", "lat": 24.9503, "lon": 121.3447, "note": "周一公休", "verify": true}, {"name": "7-ELEVEN", "cat": "conv", "lat": 24.95125, "lon": 121.34745, "note": "", "verify": true}, {"name": "全家", "cat": "conv", "lat": 24.9539, "lon": 121.3461, "note": "", "verify": true}, {"name": "穿越隧道", "cat": "tunnel", "lat": 24.9523, "lon": 121.3516, "note": "有行人專用道", "verify": true}, {"name": "鐵橋（拍火車／夕陽）", "cat": "sight", "lat": 24.9502, "lon": 121.3478, "note": "", "verify": true}];
@@ -1852,7 +1841,7 @@ function exportPreviewString(){return withLang(()=>withUC(exportPreviewString0))
 function exportPreviewString0(){syncTheme();
   const f=frameRect();if(!f||!S.osm)return null;
   const g=computeGeom({forceFish:true,noHidden:true});
-  const body=themeStr(mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+zoneSVG(g,false)+stickersSVG(false)+labelSVG(g.labels,false)+poiSVG(g.pois,false)+layoutSVG(g,false)+pageFrameSVG());
+  const body=themeStr(mapSVG(g,{rails:true,bgRect:{x:f.x-f.w,y:f.y-f.h,w:f.w*3,h:f.h*3}})+zoneSVG(g,false)+stickersSVG(false)+labelSVG(g.labels,false)+poiSVG(g.pois,false)+layoutSVG(g,false));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" width="${PAGE.pxW}" height="${PAGE.pxH}">${body}</svg>`;
 }
 function svgToPng(s,name,doneMsg){busy(true,'產生 PNG 中…');const img=new Image();const url=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
