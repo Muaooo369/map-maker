@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.32</title>
+<title>地圖製作 v2.33</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -97,7 +97,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.32</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.33</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -494,7 +494,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.32',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.33',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -2123,7 +2123,9 @@ function initPoiUI(){
   $('bClearLbl').onclick=()=>{if(!confirm('清除所有景點手動拖曳過的文字位置？'))return;(S.pois||[]).forEach(p=>{p.lx=p.ly=null});commit();refresh()};
   $('bPreviewPng').onclick=()=>{const s=exportPreviewString();if(!s){msg('請先載入資料',true);return}svgToPng(s,outName(curLang()==='zh'?'preview':'preview_'+curLang(),'png'),'成品預覽 PNG 已輸出')};
 }
-function exportPreviewString(){return withLang(()=>withUC(exportPreviewString0))}
+// v2.33：輸出（PDF、PNG、列印）時不畫「請在左側填寫」這類提示
+let EXPORTING=false;
+function exportPreviewString(){EXPORTING=true;try{return withLang(()=>withUC(exportPreviewString0))}finally{EXPORTING=false}}
 function exportPreviewString0(){syncTheme();
   const f=frameRect();if(!f||!S.osm)return null;
   const g=computeGeom({forceFish:true,noHidden:true});
@@ -2150,6 +2152,7 @@ function defaultInfoBox(){const pr=panelRect(),c=L().callout,side=L().panel.side
 function qrMatrix(text){if(typeof qrcode!=='function')return null;try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'M');q.addData(text,'Byte');q.make();const n=q.getModuleCount(),m=[];for(let r=0;r<n;r++){const row=[];for(let c=0;c<n;c++)row.push(q.isDark(r,c));m.push(row)}return m}catch(e){return null}}
 function qrSVG(X,Y,u,x,y,size,url){
   const m=url?qrMatrix(url):null;
+  if(!m&&EXPORTING&&!url)return '';
   if(!m)return `<rect x="${X(x)}" y="${Y(y)}" width="${size*u}" height="${size*u}" fill="${PC.white}" stroke="${PC.frame}" stroke-width="${0.3*u}" stroke-dasharray="${1.2*u} ${0.8*u}"/><text x="${X(x+size/2)}" y="${Y(y+size/2)+1*u}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">${url?'網址太長':'請填網址'}</text>`;
   const n=m.length,q=2,cell=size/(n+q*2);let d='';
   for(let r=0;r<n;r++){let c=0;while(c<n){if(!m[r][c]){c++;continue}let e=c;while(e<n&&m[r][e])e++;d+=`M${X(x+(q+c)*cell).toFixed(2)} ${Y(y+(q+r)*cell).toFixed(2)}h${((e-c)*cell*u).toFixed(3)}v${(cell*u).toFixed(3)}h${(-(e-c)*cell*u).toFixed(3)}z`;c=e}}
@@ -2943,9 +2946,9 @@ function shopTextSVG(P,I,bx,by,bw,bh){const X=P.X,Y=P.Y,u=P.u,fs=I.fs||3.6,pad=3
 function freeTextSVG(P,c,r){const X=P.X,Y=P.Y,u=P.u,fs=c.fs||INF().fs||3.6,pad=3;let h='';const tw=r.w-pad*2-1,tx=r.x+pad+1;let ty=r.y+pad;
   if(String(c.title||'').trim()){const nf=fitTxt(c.title,fs*1.4,tw,fs*2,false);ty+=nf.size*1.05;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${nf.size*u}" font-weight="800" fill="${PC.mineText}">${esc(c.title)}</text>`;ty+=nf.size*0.4}
   if(String(c.body||'').trim()){const room=r.y+r.h-pad-ty;const W=fitWrap(c.body,fs,tw,Math.max(fs,room));W.lines.forEach(l=>{ty+=W.size*1.35;h+=`<text x="${X(tx)}" y="${Y(ty)}" font-size="${W.size*u}" font-weight="500" fill="${PC.inkBody}">${esc(l)}</text>`})}
-  if(!String(c.title||'').trim()&&!String(c.body||'').trim())h+=`<text x="${X(r.x+r.w/2)}" y="${Y(r.y+r.h/2)}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">（文字格：在左側填寫）</text>`;
+  if(!EXPORTING&&!String(c.title||'').trim()&&!String(c.body||'').trim())h+=`<text x="${X(r.x+r.w/2)}" y="${Y(r.y+r.h/2)}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">（文字格：在左側填寫）</text>`;
   return h}
-function qrCellSVG(P,c,r){const X=P.X,Y=P.Y,u=P.u,fs=INF().fs||3.6,pad=3,capFs=fs*0.72,qg=4;let h='';const qrs=(c.qr||[]).filter(q=>q&&(q.url||q.cap));if(!qrs.length)return `<text x="${X(r.x+r.w/2)}" y="${Y(r.y+r.h/2)}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">（QR 碼格：在左側填網址）</text>`;
+function qrCellSVG(P,c,r){const X=P.X,Y=P.Y,u=P.u,fs=INF().fs||3.6,pad=3,capFs=fs*0.72,qg=4;let h='';const qrs=(c.qr||[]).filter(q=>q&&(q.url||q.cap));if(!qrs.length)return EXPORTING?'': `<text x="${X(r.x+r.w/2)}" y="${Y(r.y+r.h/2)}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">（QR 碼格：在左側填網址）</text>`;
   const capLines=Math.max(1,...qrs.map(q=>String(q.cap||'').split('\n').length));
   const qs=Math.max(8,Math.min(c.qs||22,r.h-pad*2-capLines*capFs*1.3-1,(r.w-pad*2-(qrs.length-1)*qg)/qrs.length));
   const colW=qrs.map(q=>Math.max(qs,...String(q.cap||'').split('\n').map((l,k)=>txtW(l,capFs)*(k===0?1.06:1)+1)));const tot=colW.reduce((a,b)=>a+b,0)+(qrs.length-1)*qg;
@@ -2969,7 +2972,7 @@ function photoData(c,wmm,hmm){const im=photoImg(c);if(!im)return null;const gray
 function photoCellSVG(P,c,r){const X=P.X,Y=P.Y,u=P.u,pad=2;const capFs=(INF().fs||3.6)*0.8;const capH=String(c.cap||'').trim()?capFs*1.6:0;
   const iw=r.w-pad*2,ih=r.h-pad*2-capH;let h='';const url=photoData(c,iw,ih);
   if(url)h+=`<image x="${X(r.x+pad)}" y="${Y(r.y+pad)}" width="${iw*u}" height="${ih*u}" href="${url}" preserveAspectRatio="none"/>`;
-  else h+=`<rect x="${X(r.x+pad)}" y="${Y(r.y+pad)}" width="${iw*u}" height="${ih*u}" fill="none" stroke="${PC.frame}" stroke-width="${0.3*u}" stroke-dasharray="${1.5*u} ${1*u}"/><text x="${X(r.x+r.w/2)}" y="${Y(r.y+pad+ih/2)}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">${c.img?'載入照片中…':'（照片格：在左側選照片）'}</text>`;
+  else if(!EXPORTING)h+=`<rect x="${X(r.x+pad)}" y="${Y(r.y+pad)}" width="${iw*u}" height="${ih*u}" fill="none" stroke="${PC.frame}" stroke-width="${0.3*u}" stroke-dasharray="${1.5*u} ${1*u}"/><text x="${X(r.x+r.w/2)}" y="${Y(r.y+pad+ih/2)}" text-anchor="middle" font-size="${2.6*u}" fill="${PC.muted}">${c.img?'載入照片中…':'（照片格：在左側選照片）'}</text>`;
   if(capH)h+=`<text x="${X(r.x+r.w/2)}" y="${Y(r.y+r.h-pad-capFs*0.45)}" text-anchor="middle" font-size="${capFs*u}" font-weight="600" fill="${PC.inkSoft}">${esc(c.cap)}</text>`;
   return h}
 function cellsSVG(P,g,interactive){const l=L();const rs=cellRects();if(!rs.length)return '';const c=l.callout;let h='',ld='';let tgt=null;c.on=rs.some(r=>r.cell.type==='plan');
