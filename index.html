@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.31</title>
+<title>地圖製作 v2.32</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -12,6 +12,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
 header h1{font-size:18px;margin:0 12px 0 0;font-weight:700;color:var(--acc)}
 .hgrp{position:relative}
+body.lite aside>details:not(#dLite){display:none}
+body.lite #tools .tgrp[data-grp=road],body.lite #tools .tgrp[data-grp=mark],body.lite #tools .tgrp[data-grp=page]{display:none}
+body.lite #fileMenu button[data-f=new],body.lite #fileMenu button[data-f=savelite]{display:none}
+body.lite #cellBox{border-color:var(--line)}
 .hgrp .hmenu{display:none;position:absolute;top:100%;left:0;margin-top:4px;background:#1f2228;border:1px solid #4a4f58;border-radius:8px;padding:4px;min-width:260px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .hgrp.open .hmenu{display:block}
 .hgrp .hmenu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:7px 10px;color:var(--text);font-size:14px;cursor:pointer}
@@ -93,11 +97,12 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.31</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.32</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
     <button data-f="saveas">📝 另存專案（命名）<small>自己取名字存一份；之後「儲存專案」都存到這個名字</small></button>
+    <button data-f="savelite">🔒 另存給朋友（精簡版）<small>對方打開後只能編輯資訊區的文字、照片和 QR 碼</small></button>
     <div class="fmName" id="fmName"></div></div></div>
   <button id="bNew" hidden>開新專案</button>
   <button id="bSave" class="pri">儲存專案</button>
@@ -109,6 +114,12 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 </header>
 
 <aside>
+<details open id="dLite" style="display:none"><summary>資訊區內容</summary><div class="sec">
+  <div class="hint" style="margin-top:0">這份地圖由製作者設定好了，你只需要填下方資訊區的內容：文字、照片和 QR 碼。改完後按右上角「輸出」產生 PDF，或按「儲存專案」存檔。</div>
+  <div id="liteCells"></div>
+  <div class="subh" id="liteShopH">店家資料</div><div id="liteShop"></div>
+  <div class="row" style="margin-top:10px"><button id="bLitePdf" class="pri" style="flex:1">📄 送印 PDF</button><button id="bLiteSelf" style="flex:1">🖨 自印 PDF</button><button id="bLitePng" style="flex:1">PNG</button></div>
+</div></details>
 <details id="dBase"><summary>1. 底圖設定</summary><div class="sec">
   <div class="hint">一開始建立底圖時才需要：資料範圍、道路取捨、造型、核心放大、頁面。底圖做好後通常不用再打開。</div>
 <details id="d1"><summary>範圍與資料</summary><div class="sec">
@@ -325,7 +336,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">資訊區底色會延伸到出血邊。</div>
   <div id="cellBox" style="border:1px solid var(--acc);border-radius:8px;padding:8px;margin:6px 0">
     <div style="font-weight:700;margin-bottom:4px">資訊區的格子（1～4 格）</div>
-    <div class="hint" style="margin-top:0">由左到右排列（資訊區在左右兩側時由上到下）。每格的寬度直接填 mm，或在工具列「🗂 版面」模式拖曳每格右邊的黃色把手（只改那一格）；格子靠左排，右側沒用到的地方就留白，按「排滿」讓最後一格補滿。同一種內容可以放好幾格。</div>
+    <div class="hint" id="cellHint" style="margin-top:0">由左到右排列（資訊區在左右兩側時由上到下）。每格的寬度直接填 mm，或在工具列「🗂 版面」模式拖曳每格右邊的黃色把手（只改那一格）；格子靠左排，右側沒用到的地方就留白，按「排滿」讓最後一格補滿。同一種內容可以放好幾格。</div>
     <div id="cellList"></div>
     <div class="row"><button data-add="plan">＋平面圖</button><button data-add="text">＋文字</button><button data-add="photo">＋照片</button><button data-add="qr">＋QR 碼</button><button id="bCellEven">平均分配</button><button id="bCellFill">排滿</button><span class="stat" id="cellLeft"></span></div>
     <input type="file" id="cellPhotoFile" accept="image/*" hidden>
@@ -338,6 +349,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div id="crBox" style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0">
     <div class="row"><label><input type="checkbox" id="crOn"> 資料來源與更新日期</label></div>
     <div class="row"><textarea id="crText" style="flex:1;min-height:44px"></textarea></div>
+    <div class="row"><label>製作者</label><input type="text" id="crMaker" style="flex:1" placeholder="空白＝不顯示"></div>
     <div class="row"><label>日期</label><select id="crFmt"><option value="ym">2026 年 12 月</option><option value="ymd">2026.12.04</option></select><input type="text" id="crDate" placeholder="空白＝今天" style="width:110px"></div>
     <div class="row"><label>字 mm</label><input type="range" id="crFs" min="1.4" max="3.5" step="0.1"><span class="val" id="crFsV"></span><button id="bCrReset">放回右下角</button></div>
     <div class="hint">文字裡的 {日期} 會換成更新日期。OSM 規定印刷品要標示來源與 openstreetmap.org/copyright，請不要刪掉這兩項。標題與來源在「🗂 版面」「📍 景點」模式可拖曳，雙擊放回。</div>
@@ -482,7 +494,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.31',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.32',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -1312,7 +1324,7 @@ function toWorld(ev){const r=svg.getBoundingClientRect();return [(ev.clientX-r.l
 const MODE_SEC={select:'d2',toggle:'d2',node:'d3',bbox:'d1',frame:'d5',core:'d4',poi:'d7',label:'d8',zone:'zoneSub',fill:'fillSub',arrow:'d11',sticker:'d11',layout:'d9'};
 function revealSec(m){const el=$(MODE_SEC[m]);if(!el)return;let d=el;while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}
   requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
-function setMode(m){
+function setMode(m){if(typeof isLite==='function'&&isLite()&&m!=='view')m='view';
   mode=m;document.querySelectorAll('#tools [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));try{tgrpSync(m)}catch(e){}
   svg.className.baseVal=(m==='bbox'||m==='core')?'cross':'pan';
   const hints={view:'拖曳平移、滾輪縮放',bbox:'拖曳空白處畫新範圍、拖曳框內移動、拖曳右下角圓點縮放；按住 Shift 拖曳一定畫新框',toggle:'點道路＝整條同名道路切換顯示／刪除；Alt＋點＝只切換一小段（紅虛線＝已刪除）',select:'點道路選取，左側可調整寬度與狀態',node:'拖曳圓點調整道路形狀（橘＝路口、白＝轉折點、綠＝已修改）；雙擊圓點還原',core:'拖出一個橢圓作為核心區（顯示原始比例，離開此模式後套用放大）',frame:'拖曳頁面框移動，拖曳右下角圓點縮放',layout:'拖曳說明框移動、拖曳右下角圓點縮放；資訊區設定在左側第 5 區',sticker:'左側先選一張貼紙，再點地圖空白處放上；拖曳移動，拖曳右下角圓點縮放、轉角度',arrow:'點空白處新增箭頭；拖曳箭頭移動、拖曳箭頭尖端的圓點轉向和改長度、拖曳文字牌微調位置（雙擊放回）',zone:'拖曳區域名稱標籤移動；按左側「手動點路口」後依序點路口，點回第一個路口完成',label:'拖曳路名沿著道路移動；點路名在左側編輯；雙擊路名還原到中間',poi:'點空白處新增景點；點圖示編輯；拖曳圖示或文字微調位置；雙擊圖示還原'};
@@ -1548,6 +1560,7 @@ $('bFrameFit').onclick=()=>{fitFrame();commit();refresh();updStats();fitTo(frame
 $('aiPrompt').oninput=()=>{S.prompt=$('aiPrompt').value;scheduleSave()};
 $('bCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);msg('提示詞已複製')}catch(e){$('aiPrompt').select();document.execCommand('copy');msg('提示詞已複製')}};
 function syncUI(){
+  try{if(typeof applyLiteUI==='function')applyLiteUI()}catch(e){}
   try{syncLangUI()}catch(e){}
   try{syncThemeUI()}catch(e){}
   ['maxLevel','tolLight','tolStrong','coreMag','coreBand','tileOp','railOp','wL','wM','wS','wC','railW','metroW','poiIcon','poiFont','lblZh','lblEnS','stSize','poiWc'].forEach(id=>$(id)._sync());renderArrowList();
@@ -1672,8 +1685,20 @@ function closeFileMenu(){$('fileMenu').classList.remove('open')}
 $('bFile').onclick=e=>{e.stopPropagation();const g=$('fileMenu');const o=!g.classList.contains('open');closeFileMenu();if(o){$('fmName').textContent=S.projName?'目前名稱：'+S.projName:'尚未命名（儲存時用日期自動命名）';g.classList.add('open')}};
 document.addEventListener('click',e=>{if(!e.target.closest('#fileMenu'))closeFileMenu()});
 $('fileMenu').querySelector('.hmenu').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;closeFileMenu();const f=b.dataset.f;
-  if(f==='new')$('bNew').onclick();else if(f==='open')$('fProject').click();else if(f==='saveas')saveProjectAs()};
+  if(f==='new')$('bNew').onclick();else if(f==='open')$('fProject').click();else if(f==='saveas')saveProjectAs();else if(f==='savelite')saveProjectLite()};
 function cleanName(n){return String(n||'').replace(/\.json$/i,'').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').trim().slice(0,60)}
+// ---- 精簡模式（v2.32）：給朋友用，只能編輯資訊區內容；用網址 ?lite=1 或「另存給朋友」的存檔開啟，?full=1 可解除 ----
+function saveProjectLite(){const def=(S.projName||'鶯歌地圖')+'_給朋友';const n=cleanName(prompt('給朋友的檔案名稱（對方打開後只能編輯資訊區的文字、照片、QR 碼）',def));if(!n){msg('已取消');return}
+  const o=Object.assign({},S,{lite:true,projName:n,savedAt:new Date().toISOString()});saveOut(new Blob([JSON.stringify(o)],{type:'application/json'}),n+'.json','已另存給朋友的精簡版檔案：'+n+'.json')}
+const URLQ=new URLSearchParams(location.search);
+function isLite(){if(URLQ.get('full')==='1')return false;return URLQ.get('lite')==='1'||S.lite===true}
+let liteMoved=null;
+function applyLiteUI(){const on=isLite();document.body.classList.toggle('lite',on);$('dLite').style.display=on?'':'none';
+  if(on&&!liteMoved){liteMoved=[];const mv=(el,host)=>{if(!el)return;liteMoved.push([el,el.parentNode,el.nextSibling]);host.appendChild(el)};
+    mv($('cellBox'),$('liteCells'));for(const id of ['infName','infAddr','infPhone','infHours','infIntro','infFs'])mv($(id).closest('.row'),$('liteShop'))}
+  else if(!on&&liteMoved){for(const [el,par,nx] of liteMoved.reverse())par.insertBefore(el,nx);liteMoved=null}
+  if(on&&mode!=='view')setMode('view');try{renderCellsUI()}catch(e){}
+  const hasShop=(L().cells||[]).some(c=>c.type==='text'&&c.shop);$('liteShopH').style.display=$('liteShop').style.display=hasShop?'':'none'}
 function saveProjectAs(){const def=S.projName||('鶯歌地圖_'+ymd());const n=cleanName(prompt('專案名稱（存成「名稱.json」；之後按「儲存專案」都會存到這個名稱）',def));if(!n){msg('已取消另存');return}
   S.projName=n;saveProject()}
 
@@ -1682,8 +1707,8 @@ function initView(){const R=svg.getBoundingClientRect();view.s=0.6;view.tx=R.wid
 async function init(){
   initPoiUI();initLblUI();initLayoutUI();initCellsUI();initInfoUI();initLangUI();syncUI();setMode('view');initView();lastSnap=snap();updUndo();
   try{const raw=await idbGet('autosave');if(raw){const o=JSON.parse(raw);if(o&&o.app==='mapmaker'&&(o.osm||o.bbox)){loadProject(o);const t=o.savedAt?new Date(o.savedAt).toLocaleString('zh-TW'):'';const bn=$('banner');bn.innerHTML=`已自動載入上次的進度（${t}）　<button id="bnOk">好</button>`;bn.style.display='block';$('bnOk').onclick=()=>bn.style.display='none';setTimeout(()=>bn.style.display='none',8000)}}}catch(e){console.warn(e)}
-  updStats();
-  if(!S.osm)msg('第一步：按「使用預設範圍」或「框選範圍」，再按「下載地圖資料」');
+  updStats();applyLiteUI();
+  if(!S.osm&&!isLite())msg('第一步：按「使用預設範圍」或「框選範圍」，再按「下載地圖資料」');
 }
 // ---------- POI layer ----------
 const CATS={
@@ -2758,7 +2783,9 @@ let lastTextBoxes=[];
 function titleMetrics(){const t=L().title;const fs=t.fs||9,ss=fs*0.42;const w=Math.max(txtW(t.text||'',fs),t.sub?txtW(t.sub,ss):0)+fs*0.9;const h=fs*1.3+(t.sub?ss*1.4:0)+fs*0.35;return {fs,ss,w,h}}
 function titlePos(){const t=L().title;if(t.x!=null){const m=titleMetrics(),M=PAGE.bleed+5;return {x:Math.max(M,Math.min(PAGE.bw-M-m.w,t.x)),y:Math.max(M,Math.min(PAGE.bh-M-m.h,t.y))}}const A=mapAreaMM();return {x:Math.max(A.x0+6,PAGE.bleed+8),y:PAGE.bleed+7}}
 function creditLines(){const c=L().credit;let d;if(c.date&&c.date.trim())d=c.date.trim();else d=creditDate(new Date(),c.fmt);
-  return String(c.text||'').replace(/\{日期\}/g,d+' ').replace(/ 更新/,' 更新').split('\n')}
+  const ls=String(c.text||'').replace(/\{日期\}/g,d+' ').replace(/ 更新/,' 更新').split('\n');
+  const mk=c.maker!=null?c.maker:'地圖製作：仙道木雕坊';if(String(mk).trim()){let i=ls.findIndex(l=>l.includes(d));if(i<0)i=ls.length-1;ls[i]=ls[i].replace(/\s+$/,'')+'｜'+mk.trim()}
+  return ls}
 function creditMetrics(){const c=L().credit;const fs=c.fs||2;const ls=creditLines();const w=Math.max(...ls.map(l=>txtW(l,fs)))+fs*0.6;const h=ls.length*fs*1.3+fs*0.3;return {fs,ls,w,h}}
 function creditPos(){const c=L().credit;if(c.x!=null)return {x:c.x,y:c.y};const A=mapAreaMM(),m=creditMetrics();const M=PAGE.bleed+5.5;return {x:Math.min(A.x1,PAGE.bw-M)-m.w,y:Math.min(A.y1,PAGE.bh-M)-m.h}}
 function titleSVG(P,interactive){
@@ -2978,16 +3005,16 @@ function layoutSVG(g,interactive){
   return h+'</g>';
 }
 function syncLayoutUI(){const l=L();syncInfoUI();try{renderCellsUI()}catch(e){}$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
-  {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
+  {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crMaker').value=c2.maker!=null?c2.maker:'地圖製作：仙道木雕坊';$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
   const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coPlqText').value=c.plqText!=null?c.plqText:'居中福';$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coToShop').checked=c.toShop!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 // ---- 資訊區格子 UI ----
-function renderCellsUI(){const el=$('cellList');if(!el)return;const cells=ensureCells();
+function renderCellsUI(){const el=$('cellList');if(!el)return;const cells=ensureCells();const lite=typeof isLite==='function'&&isLite();document.querySelectorAll('#cellBox [data-add],#bCellEven,#bCellFill').forEach(b=>b.style.display=lite?'none':'');$('cellHint').style.display=lite?'none':'';
   el.innerHTML=cells.map((c,i)=>{let b=`<div class="cellItem" data-id="${c.id}" style="border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:6px 0;background:#14161a">
-    <div class="row" style="margin:2px 0"><b style="flex:1">${i+1}. ${CELL_NAMES[c.type]}</b><button data-act="up" ${i?'':'disabled'}>▲</button><button data-act="down" ${i<cells.length-1?'':'disabled'}>▼</button><button data-act="del" ${cells.length>1?'':'disabled'} style="color:var(--danger)">✕</button></div>
+    <div class="row" style="margin:2px 0"><b style="flex:1">${i+1}. ${CELL_NAMES[c.type]}</b>${lite?'':`<button data-act="up" ${i?'':'disabled'}>▲</button><button data-act="down" ${i<cells.length-1?'':'disabled'}>▼</button><button data-act="del" ${cells.length>1?'':'disabled'} style="color:var(--danger)">✕</button>`}</div>
     <div class="row"><label>${L().panel.side==='bottom'?'寬度':'高度'} mm</label><input type="number" data-k="mm" min="12" step="1" style="width:70px" value="${Math.round(c.mm||0)}"></div>`;
-    if(c.type==='plan')b+=`<div class="hint">平面圖的內容在下方「平面圖格的內容」設定。</div>`;
-    if(c.type==='text'){b+=`<div class="row"><label><input type="checkbox" data-k="shop" ${c.shop?'checked':''}> 使用店家資料（店名、地址、電話、營業時間、介紹）</label></div>`;
+    if(c.type==='plan')b+=`<div class="hint">${lite?'平面圖由地圖製作者設定。':'平面圖的內容在下方「平面圖格的內容」設定。'}</div>`;
+    if(c.type==='text'){b+=lite?(c.shop?`<div class="hint">這格顯示下方「店家資料」的內容。</div>`:''):`<div class="row"><label><input type="checkbox" data-k="shop" ${c.shop?'checked':''}> 使用店家資料（店名、地址、電話、營業時間、介紹）</label></div>`;
       if(!c.shop)b+=`<div class="row"><label>標題</label><input type="text" data-k="title" style="flex:1" value="${esc(c.title||'')}"></div><div class="row"><label>內容</label><textarea data-k="body" rows="3" style="flex:1;min-height:54px" placeholder="可按 Enter 換行">${esc(c.body||'')}</textarea></div>`}
     if(c.type==='qr'){for(const q of [0,1]){const v=(c.qr||[])[q]||{};b+=`<div class="row"><label>QR ${q+1} 網址</label><input type="text" data-k="qr.${q}.url" style="flex:1" value="${esc(v.url||'')}" placeholder="${q?'例：官方 LINE 加好友連結':'例：Google 地圖分享連結'}"></div><div class="row"><label>QR ${q+1} 說明</label><textarea data-k="qr.${q}.cap" rows="2" style="flex:1;min-height:34px">${esc(v.cap||'')}</textarea></div>`}
       b+=`<div class="row"><label>QR 大小 mm</label><input type="range" data-k="qs" min="12" max="40" step="1" value="${c.qs||22}"><span class="val">${c.qs||22}</span></div><div class="hint" style="margin-top:0">只想放一個就把第二個留空；格子太小時 QR 碼會自動縮小（建議至少 15 mm）。</div>`}
@@ -3037,6 +3064,7 @@ function initLayoutUI(){
   $('ttOn').onchange=()=>{tt().on=$('ttOn').checked;commit();refresh()};$('ttBg').onchange=()=>{tt().bg=$('ttBg').checked;commit();refresh()};
   for(const [id,k] of [['ttText','text'],['ttSub','sub'],['ttColor','color']]){$(id).oninput=()=>{tt()[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
   $('crOn').onchange=()=>{cr().on=$('crOn').checked;commit();refresh()};$('crFmt').onchange=()=>{cr().fmt=$('crFmt').value;commit();refresh()};
+  $('crMaker').oninput=()=>{cr().maker=$('crMaker').value;refresh()};$('crMaker').onchange=()=>commit();
   for(const [id,k] of [['crText','text'],['crDate','date']]){$(id).oninput=()=>{cr()[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
   $('bTtReset').onclick=()=>{tt().x=tt().y=null;commit();refresh()};$('bCrReset').onclick=()=>{cr().x=cr().y=null;commit();refresh()};
   $('cmpOn').onchange=()=>{l().compass.on=$('cmpOn').checked;commit();refresh()};
@@ -3063,6 +3091,7 @@ function printTest(){
 initZoneUI();initArrowUI();initStickerUI();
 window.__mm={arrowById,zoneById,buildZoneAuto,zoneRing,poolFrom,matchWish,addFromPool,exportPreviewString,get S(){return S},get F(){return F},loadOsm,ingest,computeGeom,exportSVGString,setMode,fitTo,frameRect,bboxLocal,commit,refreshAll};
 init();
+$('bLitePdf').onclick=()=>exportPDF();$('bLiteSelf').onclick=()=>exportPDF({self:true});$('bLitePng').onclick=()=>$('bPreviewPng').click();
 </script>
 </body>
 </html>
