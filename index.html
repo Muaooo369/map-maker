@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.30</title>
+<title>地圖製作 v2.31</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -93,7 +93,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.30</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.31</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -325,9 +325,9 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">資訊區底色會延伸到出血邊。</div>
   <div id="cellBox" style="border:1px solid var(--acc);border-radius:8px;padding:8px;margin:6px 0">
     <div style="font-weight:700;margin-bottom:4px">資訊區的格子（1～4 格）</div>
-    <div class="hint" style="margin-top:0">由左到右排列（資訊區在左右兩側時由上到下）。每格的寬度直接填 mm，或在工具列「🗂 版面」模式拖曳格子之間的黃色把手；最後一格自動填滿。同一種內容可以放好幾格。</div>
+    <div class="hint" style="margin-top:0">由左到右排列（資訊區在左右兩側時由上到下）。每格的寬度直接填 mm，或在工具列「🗂 版面」模式拖曳每格右邊的黃色把手（只改那一格）；格子靠左排，右側沒用到的地方就留白，按「排滿」讓最後一格補滿。同一種內容可以放好幾格。</div>
     <div id="cellList"></div>
-    <div class="row"><button data-add="plan">＋平面圖</button><button data-add="text">＋文字</button><button data-add="photo">＋照片</button><button data-add="qr">＋QR 碼</button><button id="bCellEven">平均分配</button></div>
+    <div class="row"><button data-add="plan">＋平面圖</button><button data-add="text">＋文字</button><button data-add="photo">＋照片</button><button data-add="qr">＋QR 碼</button><button id="bCellEven">平均分配</button><button id="bCellFill">排滿</button><span class="stat" id="cellLeft"></span></div>
     <input type="file" id="cellPhotoFile" accept="image/*" hidden>
   </div>
   <div id="ttlBox" style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0">
@@ -482,7 +482,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.30',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.31',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -1385,9 +1385,9 @@ svg.addEventListener('pointermove',e=>{
   if(drag.type==='arrowMove'||drag.type==='arrowTxt'){const u=upm();const dx=(w[0]-drag.w0[0])/u,dy=(w[1]-drag.w0[1])/u;if(drag.type==='arrowMove'){drag.a.x=drag.o0[0]+dx;drag.a.y=drag.o0[1]+dy}else{drag.a.tdx=drag.o0[0]+dx;drag.a.tdy=drag.o0[1]+dy}drag.moved=true;refresh();return}
   if(drag.type==='arrowHead'){const P=pgMM();const mx=(w[0]-P.f.x)/P.u,my=(w[1]-P.f.y)/P.u;const a=drag.a;a.len=Math.max(4,Math.round(Math.hypot(mx-a.x,my-a.y)*2)/2);a.ang=Math.round(Math.atan2(my-a.y,mx-a.x)*180/Math.PI);if(a.ang<0)a.ang+=360;drag.moved=true;syncArrowPanel();refresh();return}
   if(drag.type==='arrowNew'||drag.type==='stkNew')return;
-  if(drag.type==='cdiv'){const P=pgMM();const cells=L().cells;if(P&&cells&&cellSpan){const d=((cellSpan.horiz?w[0]-drag.w0[0]:w[1]-drag.w0[1]))/P.u;const last=drag.i+1===cells.length-1;
-      let a=Math.max(12,drag.a0+d);if(!last){let b=drag.b0-(a-drag.a0);if(b<12){a-=12-b;b=12}cells[drag.i+1].mm=+b.toFixed(1)}else{const others=cells.slice(0,-1).reduce((s2,c,k)=>s2+(k===drag.i?0:c.mm),0);a=Math.min(a,cellSpan.span-others-12)}
-      cells[drag.i].mm=+a.toFixed(1);drag.moved=true;refresh();try{syncCellMM()}catch(e){}}return}
+  if(drag.type==='cdiv'){const P=pgMM();const cells=L().cells;if(P&&cells&&cellSpan){const d=((cellSpan.horiz?w[0]-drag.w0[0]:w[1]-drag.w0[1]))/P.u;
+      const others=cells.reduce((s2,c,k)=>s2+(k===drag.i?0:Math.max(12,c.mm)),0);const a2=Math.max(12,Math.min(drag.a0+d,cellSpan.span-others));
+      cells[drag.i].mm=+a2.toFixed(1);drag.moved=true;refresh();try{syncCellMM()}catch(e){}}return}
   if(drag.type==='peMove'){const P=pgMM();const it=PER().fixed[drag.i];const g=lastGeom;if(P&&it&&g){const sn=perchSnap(perchSegs(g),w);if(sn){it.x=+((sn.q[0]-P.X(0))/P.u).toFixed(2);it.y=+((sn.q[1]-P.Y(0))/P.u).toFixed(2);let an=sn.ang;if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;it.ang=+an.toFixed(4);it.hw=+(sn.hw/P.u).toFixed(3);it.hang=sn.hang;drag.moved=true;refresh()}}return}
   if(drag.type==='moMove'){const P=pgMM();const it=MOT().fixed[drag.i];if(P&&it){it.x=+(drag.o0[0]+(w[0]-drag.w0[0])/P.u).toFixed(2);it.y=+(drag.o0[1]+(w[1]-drag.w0[1])/P.u).toFixed(2);drag.moved=true;refresh()}return}
   if(drag.type==='stkMove'){const u=upm();drag.k.x=drag.o0[0]+(w[0]-drag.w0[0])/u;drag.k.y=drag.o0[1]+(w[1]-drag.w0[1])/u;drag.moved=true;refresh();return}
@@ -2897,11 +2897,11 @@ function cellRects(){const l=L();const cells=ensureCells();const pr=panelRect();
   if(side==='bottom'){x0=B+5;x1=PAGE.bw-B-5;y0=pr.y+4;y1=PAGE.bh-B-4}
   else if(side==='left'){x0=B+4;x1=pr.w-4;y0=B+30;y1=PAGE.bh-B-5}else{x0=pr.x+4;x1=PAGE.bw-B-4;y0=B+30;y1=PAGE.bh-B-5}
   const horiz=side==='bottom';const span=(horiz?x1-x0:y1-y0)-gap*(cells.length-1);let pos=horiz?x0:y0;
-  // v2.30：每格存實際長度 mm（最後一格自動填滿剩下的空間）
-  if(cells.slice(0,-1).some(c=>!(c.mm>0))){const tot=cells.reduce((a,c)=>a+(c.wt||1),0);cells.forEach(c=>{if(!(c.mm>0))c.mm=+(span*(c.wt||1)/tot).toFixed(1)})}
-  const MIN=12;let lens=cells.map((c,i)=>i<cells.length-1?Math.max(MIN,c.mm):0);let used=lens.reduce((a,b)=>a+b,0);
-  if(cells.length>1&&span-used<MIN){const k=(span-MIN)/used;lens=lens.map((v,i)=>i<cells.length-1?v*k:0);used=span-MIN}
-  lens[cells.length-1]=span-used;cellSpan={span,horiz,x0,y0,gap};
+  // v2.31：每一格都存自己的長度 mm；格子靠左（上）排，剩下的空間留白；總長超過時才等比例縮小
+  if(cells.some(c=>!(c.mm>0))){const known=cells.filter(c=>c.mm>0).reduce((a,c)=>a+c.mm,0);const rest=cells.filter(c=>!(c.mm>0));const tot=rest.reduce((a,c)=>a+(c.wt||1),0);
+    rest.forEach(c=>{c.mm=+Math.max(12,(span-known)*(c.wt||1)/tot).toFixed(1)})}
+  const MIN=12;let lens=cells.map(c=>Math.max(MIN,c.mm));const used=lens.reduce((a,b)=>a+b,0);
+  if(used>span){const k=span/used;lens=lens.map(v=>v*k)}cellSpan={span,horiz,x0,y0,gap,used:Math.min(used,span)};
   return cells.map((c,i)=>{const len=lens[i];const r=horiz?{x:pos,y:y0,w:len,h:y1-y0}:{x:x0,y:pos,w:x1-x0,h:len};pos+=len+gap;return Object.assign(r,{cell:c})})}
 let cellSpan=null;
 function cardSVG(P,r){return `<rect x="${P.X(r.x)}" y="${P.Y(r.y)}" width="${r.w*P.u}" height="${r.h*P.u}" rx="${3*P.u*SX('cardR',1)}" fill="${PC.card}" stroke="${PC.frame}" stroke-width="${0.4*P.u*SX('cardW',1)}"/>`}
@@ -2954,7 +2954,7 @@ function cellsSVG(P,g,interactive){const l=L();const rs=cellRects();if(!rs.lengt
     else if(ce.type==='qr')h+=qrCellSVG(P,ce,r);else if(ce.type==='photo')h+=photoCellSVG(P,ce,r);
     h+='</g>'}
   if(!c.on){if(!tgt)tgt=rs.find(r=>r.cell.type==='text')||rs[0];coShopRect=null;ld=leaderSVG(Object.assign({},c,{x:tgt.x,y:tgt.y,w:tgt.w,h:tgt.h,toShop:false}),P,g)}
-  if(interactive){for(let i=0;i<rs.length-1;i++){const a=rs[i],H=cellSpan&&cellSpan.horiz;const cx=H?a.x+a.w+2:a.x+a.w/2,cy=H?a.y+a.h/2:a.y+a.h+2;
+  if(interactive){for(let i=0;i<rs.length;i++){const a=rs[i],H=cellSpan&&cellSpan.horiz;const cx=H?a.x+a.w+2:a.x+a.w/2,cy=H?a.y+a.h/2:a.y+a.h+2;
       h+=`<g data-cdiv="${i}" style="cursor:${H?'ew':'ns'}-resize"><rect x="${P.X(H?cx-1.6:a.x)}" y="${P.Y(H?a.y:cy-1.6)}" width="${(H?3.2:a.w)*P.u}" height="${(H?a.h:3.2)*P.u}" fill="rgba(255,209,102,.18)" stroke="none"/>
         <rect x="${P.X(H?cx-0.7:cx-7)}" y="${P.Y(H?cy-7:cy-0.7)}" width="${(H?1.4:14)*P.u}" height="${(H?14:1.4)*P.u}" rx="${0.7*P.u}" fill="#ffd166" stroke="#222" stroke-width="${0.15*P.u}"/></g>`}}
   return h+`<g pointer-events="none">${ld}</g>`}
@@ -2985,7 +2985,7 @@ function syncLayoutUI(){const l=L();syncInfoUI();try{renderCellsUI()}catch(e){}$
 function renderCellsUI(){const el=$('cellList');if(!el)return;const cells=ensureCells();
   el.innerHTML=cells.map((c,i)=>{let b=`<div class="cellItem" data-id="${c.id}" style="border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:6px 0;background:#14161a">
     <div class="row" style="margin:2px 0"><b style="flex:1">${i+1}. ${CELL_NAMES[c.type]}</b><button data-act="up" ${i?'':'disabled'}>▲</button><button data-act="down" ${i<cells.length-1?'':'disabled'}>▼</button><button data-act="del" ${cells.length>1?'':'disabled'} style="color:var(--danger)">✕</button></div>
-    ${i<cells.length-1?`<div class="row"><label>${L().panel.side==='bottom'?'寬度':'高度'} mm</label><input type="number" data-k="mm" min="12" step="1" style="width:70px" value="${Math.round(c.mm||0)}"><span class="stat">也可以在「🗂 版面」模式拖曳格子之間的黃色把手</span></div>`:`<div class="row"><span class="stat">${L().panel.side==='bottom'?'寬度':'高度'}：自動填滿剩下的空間</span></div>`}`;
+    <div class="row"><label>${L().panel.side==='bottom'?'寬度':'高度'} mm</label><input type="number" data-k="mm" min="12" step="1" style="width:70px" value="${Math.round(c.mm||0)}"></div>`;
     if(c.type==='plan')b+=`<div class="hint">平面圖的內容在下方「平面圖格的內容」設定。</div>`;
     if(c.type==='text'){b+=`<div class="row"><label><input type="checkbox" data-k="shop" ${c.shop?'checked':''}> 使用店家資料（店名、地址、電話、營業時間、介紹）</label></div>`;
       if(!c.shop)b+=`<div class="row"><label>標題</label><input type="text" data-k="title" style="flex:1" value="${esc(c.title||'')}"></div><div class="row"><label>內容</label><textarea data-k="body" rows="3" style="flex:1;min-height:54px" placeholder="可按 Enter 換行">${esc(c.body||'')}</textarea></div>`}
@@ -2994,14 +2994,15 @@ function renderCellsUI(){const el=$('cellList');if(!el)return;const cells=ensure
     if(c.type==='photo'){b+=`<div class="row"><button data-act="pick" class="pri">${c.img?'換一張照片':'選擇照片'}</button><select data-k="fit"><option value="cover" ${c.fit!=='contain'?'selected':''}>填滿裁切</option><option value="contain" ${c.fit==='contain'?'selected':''}>完整顯示</option></select>${c.img?'<button data-act="clear">移除照片</button>':''}</div>
       <div class="row"><label>說明</label><input type="text" data-k="cap" style="flex:1" value="${esc(c.cap||'')}" placeholder="可留空，例：店門口"></div>`}
     return b+'</div>'}).join('');
-  document.querySelectorAll('#cellBox [data-add]').forEach(bt=>bt.disabled=cells.length>=4)}
+  document.querySelectorAll('#cellBox [data-add]').forEach(bt=>bt.disabled=cells.length>=4);updCellLeft()}
+function updCellLeft(){const el=$('cellLeft');if(!el)return;cellRects();if(!cellSpan){el.textContent='';return}const left=cellSpan.span-cellSpan.used;el.textContent=left>0.5?`右側留白 ${Math.round(left)} mm`:'已排滿';if(!cellSpan.horiz)el.textContent=left>0.5?`下方留白 ${Math.round(left)} mm`:'已排滿'}
 function cellById(id){return (L().cells||[]).find(c=>c.id===id)}
 function setCellKey(c,k,v){if(k.startsWith('qr.')){const [,i,f]=k.split('.');c.qr=c.qr||[{},{}];c.qr[+i]=c.qr[+i]||{};c.qr[+i][f]=v}else c[k]=v}
 let cellPhotoTarget=null;
-function syncCellMM(){document.querySelectorAll('#cellList .cellItem').forEach(it=>{const c=cellById(it.dataset.id);const inp=it.querySelector('input[data-k=mm]');if(c&&inp&&document.activeElement!==inp)inp.value=Math.round(c.mm||0)})}
+function syncCellMM(){document.querySelectorAll('#cellList .cellItem').forEach(it=>{const c=cellById(it.dataset.id);const inp=it.querySelector('input[data-k=mm]');if(c&&inp&&document.activeElement!==inp)inp.value=Math.round(c.mm||0)});updCellLeft()}
 function initCellsUI(){const el=$('cellList');
   el.addEventListener('input',e=>{const it=e.target.closest('.cellItem');const k=e.target.dataset.k;if(!it||!k||e.target.type==='checkbox'||e.target.tagName==='SELECT')return;const c=cellById(it.dataset.id);if(!c)return;
-    const v=(e.target.type==='range'||e.target.type==='number')?+e.target.value:e.target.value;if(k==='mm'&&!(v>=12))return;setCellKey(c,k,v);if(e.target.type==='range'){const sp=e.target.nextElementSibling;if(sp)sp.textContent=String(v)}refresh()});
+    const v=(e.target.type==='range'||e.target.type==='number')?+e.target.value:e.target.value;if(k==='mm'&&!(v>=12))return;setCellKey(c,k,v);if(k==='mm')setTimeout(updCellLeft,0);if(e.target.type==='range'){const sp=e.target.nextElementSibling;if(sp)sp.textContent=String(v)}refresh()});
   el.addEventListener('change',e=>{const it=e.target.closest('.cellItem');const k=e.target.dataset.k;if(!it||!k)return;const c=cellById(it.dataset.id);if(!c)return;
     if(e.target.type==='checkbox'){setCellKey(c,k,e.target.checked);renderCellsUI()}else if(e.target.tagName==='SELECT')setCellKey(c,k,e.target.value);commit();refresh()});
   el.addEventListener('click',e=>{const bt=e.target.closest('button[data-act]');if(!bt)return;const it=bt.closest('.cellItem');const cells=L().cells;const i=cells.findIndex(c=>c.id===it.dataset.id);if(i<0)return;const a=bt.dataset.act;
@@ -3010,6 +3011,7 @@ function initCellsUI(){const el=$('cellList');
     else if(a==='pick'){cellPhotoTarget=cells[i].id;$('cellPhotoFile').click();return}else if(a==='clear'){cells[i].img=null}
     commit();renderCellsUI();refresh()});
   document.querySelectorAll('#cellBox [data-add]').forEach(bt=>bt.onclick=()=>{const cells=ensureCells();if(cells.length>=4){msg('最多 4 格',true);return}cells.push(newCell(bt.dataset.add));commit();renderCellsUI();refresh();if(bt.dataset.add==='photo')msg('已新增照片格，按「選擇照片」放入照片')});
+  $('bCellFill').onclick=()=>{const cs=ensureCells();cellRects();if(!cellSpan)return;const left=cellSpan.span-cellSpan.used;if(left<=0.5)return;const last=cs[cs.length-1];last.mm=+(last.mm+left).toFixed(1);commit();renderCellsUI();refresh()};
   $('bCellEven').onclick=()=>{const cs=ensureCells();cellRects();const sp=cellSpan?cellSpan.span:200;cs.forEach(c=>{c.wt=1;c.mm=+(sp/cs.length).toFixed(1)});commit();renderCellsUI();refresh()};
   $('cellPhotoFile').onchange=async()=>{const f=$('cellPhotoFile').files[0];$('cellPhotoFile').value='';const c=cellById(cellPhotoTarget);if(!f||!c)return;busy(true,'處理照片中…');
     try{const url=await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=ng;r.readAsDataURL(f)});
