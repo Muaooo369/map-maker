@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.34</title>
+<title>地圖製作 v2.35</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -97,7 +97,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.34</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.35</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -375,10 +375,13 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>左側備註</label><input type="text" id="coLNote" style="flex:1" placeholder="例：出電梯左轉"></div>
   <div class="hint">店名都可以按 Enter 換行。左側店家畫在平面圖最左邊的長條區（出電梯左轉）。</div>
   <div class="row"><label>餐廳備註</label><input type="text" id="coRestNote" style="flex:1" placeholder="例：推薦・周二公休"></div>
-  <div class="row"><label>右上店家</label><textarea id="coRName" rows="2" style="flex:1;min-height:34px" placeholder="留空＝不加右側"></textarea></div>
-  <div class="row"><label>右上備註</label><input type="text" id="coRNote" style="flex:1"></div>
-  <div class="row"><label>右下店家</label><textarea id="coR2Name" rows="2" style="flex:1;min-height:34px"></textarea></div>
-  <div class="row"><label>右下備註</label><input type="text" id="coR2Note" style="flex:1"></div>
+  <div class="row"><label>右上 1</label><textarea id="coRName" rows="2" style="flex:1;min-height:34px" placeholder="我的店右邊第一間；留空＝不加右側"></textarea></div>
+  <div class="row"><label>右上 1 備註</label><input type="text" id="coRNote" style="flex:1"></div>
+  <div class="row"><label>右上 2</label><textarea id="coR2Name" rows="2" style="flex:1;min-height:34px" placeholder="右邊第二間"></textarea></div>
+  <div class="row"><label>右上 2 備註</label><input type="text" id="coR2Note" style="flex:1"></div>
+  <div class="row"><label><input type="checkbox" id="coWcOn"> 餐廳右邊</label><input type="text" id="coWcName" style="flex:1" placeholder="洗手間"></div>
+  <div class="row"><label>右下店家</label><textarea id="coR3Name" rows="2" style="flex:1;min-height:34px" placeholder="洗手間再右邊那間"></textarea></div>
+  <div class="row"><label>右下備註</label><input type="text" id="coR3Note" style="flex:1"></div>
   <div class="row"><label>重點店家</label><select id="coKey" style="flex:1"></select></div>
   <div class="hint" style="margin-top:0">重點店家會用深紅底（勾「強調」時）或粉紅底標出，招牌文字、「我們在這裡」和箭頭、地圖上的引線都會指到它；其他店家是淡色。</div>
   <div class="row"><label>電梯</label><input type="text" id="coElev" style="flex:1"></div>
@@ -500,7 +503,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.34',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.35',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -2207,7 +2210,7 @@ let trMissing=null;
 function trWrapName(t){const n=S.trWrap==null?14:S.trWrap;t=String(t==null?'':t);if(!n||t.includes('\n')||!/[A-Za-z]/.test(t)||t.length<=n)return t;
   const words=t.split(/ +/);const lines=[];let cur='';for(const w of words){if(cur&&(cur+' '+w).length>n){lines.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)lines.push(cur);return lines.join('\n')}
 function TR(key,zh){const L=curLang();if(L==='zh'||zh==null||String(zh).trim()==='')return zh;const t=((S.tr||{})[L]||{})[key];if(t!=null&&String(t).trim()!=='')return t;if(trMissing)trMissing.set(key,zh);return S.trHide?'':zh}
-const CO_TR_FIELDS=[['title','老街陶館 2F'],['shop',''],['here','我們在這裡'],['rest',''],['restNote',''],['rName',''],['rNote',''],['r2Name',''],['r2Note',''],['elev','電梯'],['cor','走廊'],['lName','肉桂捲'],['lNote',''],['guide','']];
+const CO_TR_FIELDS=[['title','老街陶館 2F'],['shop',''],['here','我們在這裡'],['rest',''],['restNote',''],['rName',''],['rNote',''],['r2Name',''],['r2Note',''],['r3Name',''],['r3Note',''],['wcName','洗手間'],['elev','電梯'],['cor','走廊'],['lName','肉桂捲'],['lNote',''],['guide','']];
 const INF_TR_FIELDS=[['name',''],['addr',''],['hours',''],['intro',''],['lblA','地址｜'],['lblP','電話｜'],['lblH','營業｜']];
 function coVal(c,f,d){return c[f]!=null?c[f]:d}
 // every translatable text currently in use: {key, zh, grp}
@@ -2865,19 +2868,26 @@ function calloutSVG(c,P){coShopRect=null;
     const elevNeed=Math.min(txtW(c.elev,fs*0.8)+2.4,lpw*0.3);const eV=[...String(c.elev||'')].length>1&&txtW(c.elev,fs*0.8)+2.4>lpw*0.2;
     const eW=Math.max(lpw*0.13,Math.min(lpw*0.3,eV?fs*0.8+2.6:elevNeed));
     const ml=t=>Math.max(0,...String(t||'').split('\n').map(l=>txtW(l,1)));
-    // v2.34：右側可再加兩間（右上 C、右下 D），重點店家 key 可以是 A（我的店）、B（對面餐廳）、C、D 任一間
-    const key=['A','B','C','D'].includes(c.key)?c.key:'A';const hereT=c.here!=null?c.here:'我們在這裡';
-    const hasR=String(c.rName||'').trim()!==''||String(c.r2Name||'').trim()!=='';
+    // v2.35：我的店右邊可再加兩間（右上1 C、右上2 E）；甕仔麵右邊是洗手間（W），再右邊是一間店（右下 D）。重點店家 key 可選 A／B／C／E／D
+    const key=['A','B','C','D','E'].includes(c.key)?c.key:'A';const hereT=c.here!=null?c.here:'我們在這裡';
+    const tr=t=>String(t||'').trim()!=='';const wcOn=c.wcOn!==false;const wcT=c.wcName!=null?c.wcName:'洗手間';
+    const col3=tr(c.r2Name)||tr(c.r3Name),col2=col3||tr(c.rName);
     const needOf=(nm,nt,k)=>Math.max(ml(nm)*fs+3,txtW(nt||'',fs*0.7)+3,k===key?txtW(hereT,fs*0.7)+3:0);
-    let mW,rW=0;const mainNeed=Math.max(needOf(c.shop,'','A'),needOf(c.rest,c.restNote,'B'));
-    if(hasR){const T=lpw-eW-gap*2;const rNeed=Math.max(needOf(c.rName,c.rNote,'C'),needOf(c.r2Name,c.r2Note,'D'));const f=Math.max(0.38,Math.min(0.62,mainNeed/(mainNeed+rNeed||1)));mW=T*f;rW=T-mW}
-    else mW=Math.max(lpw*0.34,Math.min(lpw-eW-gap,mainNeed));
-    const mx=lx+eW+gap,rx=mx+mW+gap;
+    const ncol=1+(col2?1:0)+(col3?1:0);const T=col2?lpw-eW-gap*ncol:0;
+    const nd=[Math.max(needOf(c.shop,'','A'),needOf(c.rest,c.restNote,'B')),col2?Math.max(needOf(c.rName,c.rNote,'C'),wcOn?txtW(wcT,fs*0.85)+3:0):0,col3?Math.max(needOf(c.r2Name,c.r2Note,'E'),needOf(c.r3Name,c.r3Note,'D')):0];
+    let mW,w2=0,w3=0;
+    if(col2){const tot=nd.reduce((x,y)=>x+y,0)||1;let ws=nd.slice(0,ncol).map(v=>Math.max(T*0.2,T*v/tot));const sm=ws.reduce((x,y)=>x+y,0);ws=ws.map(v=>v*T/sm);[mW,w2,w3]=[ws[0],ws[1]||0,ws[2]||0]}
+    else mW=Math.max(lpw*0.34,Math.min(lpw-eW-gap,nd[0]));
+    const mx=lx+eW+gap,x2=mx+mW+gap,x3=x2+w2+gap;
     const plqOn=c.plq!==false&&String(c.plqText!=null?c.plqText:'居中福').trim()!=='';const topH=ph*(plqOn?0.46:0.36),corY=py+ph*(plqOn?0.49:0.40),corH=ph*(plqOn?0.15:0.18),botY=py+ph*(plqOn?0.66:0.62),botH=ph*(plqOn?0.34:0.38);
     h+=E?R(lx,corY,lpw,corH,PC.fpDimCorFill,PC.fpDimCorLine):R(lx,corY,lpw,corH,PC.fpCorFill,PC.fpCorLine);
-    {const used=mx+mW+(hasR?gap+rW:0);const free=lx+lpw-used;const ct=coVal(c,'cor','走廊');if(free>txtW(ct,fs*0.8)+1)h+=txtSVG(X,Y,u,used+free/2,corY+corH/2,ct,fs*0.8,E?PC.fpDimCorText:PC.fpCorText,600,free-1,corH-0.6,false)}
-    const slots={A:{x:mx,y:py,w:mW,h:topH,nm:c.shop,nt:''},B:{x:mx,y:botY,w:mW,h:botH,nm:c.rest,nt:c.restNote},C:{x:rx,y:py,w:rW,h:topH,nm:c.rName,nt:c.rNote},D:{x:rx,y:botY,w:rW,h:botH,nm:c.r2Name,nt:c.r2Note}};
-    for(const id of ['A','B','C','D']){const S0=slots[id];if(S0.w<=0)continue;if((id==='C'||id==='D')&&!String(S0.nm||'').trim()&&key!==id){h+=R(S0.x,S0.y,S0.w,S0.h,E?PC.fpDimFill:PC.fpCorFill,E?PC.fpDimLine:PC.fpCorLine,0.35);continue}
+    {const used=mx+mW+(col2?gap+w2:0)+(col3?gap+w3:0);const free=lx+lpw-used;const ct=coVal(c,'cor','走廊');if(free>txtW(ct,fs*0.8)+1)h+=txtSVG(X,Y,u,used+free/2,corY+corH/2,ct,fs*0.8,E?PC.fpDimCorText:PC.fpCorText,600,free-1,corH-0.6,false)}
+    const slots={A:{x:mx,y:py,w:mW,h:topH,nm:c.shop,nt:''},B:{x:mx,y:botY,w:mW,h:botH,nm:c.rest,nt:c.restNote},
+      C:{x:x2,y:py,w:w2,h:topH,nm:c.rName,nt:c.rNote},W:{x:x2,y:botY,w:w2,h:botH,nm:wcOn?wcT:'',nt:''},
+      E:{x:x3,y:py,w:w3,h:topH,nm:c.r2Name,nt:c.r2Note},D:{x:x3,y:botY,w:w3,h:botH,nm:c.r3Name,nt:c.r3Note}};
+    for(const id of ['A','B','C','W','E','D']){const S0=slots[id];if(S0.w<=0)continue;
+      if(id==='W'){h+=E?R(S0.x,S0.y,S0.w,S0.h,PC.fpDimElevFill,PC.fpDimElevLine):R(S0.x,S0.y,S0.w,S0.h,PC.fpElevFill,PC.fpElevLine);if(tr(S0.nm))h+=mtxtSVG(X,Y,u,S0.x+S0.w/2,S0.y+S0.h/2,S0.nm,fs*0.85,E?PC.fpDimElevText:PC.fpElevText,700,S0.w-1.2,S0.h-1.2,false);continue}
+      if(id!=='A'&&id!=='B'&&!tr(S0.nm)&&key!==id){h+=R(S0.x,S0.y,S0.w,S0.h,E?PC.fpDimFill:PC.fpCorFill,E?PC.fpDimLine:PC.fpCorLine,0.35);continue}
       if(id===key){
         if(c.shadow&&SX('shadow',true))h+=`<rect x="${X(S0.x+0.9)}" y="${Y(S0.y+0.9)}" width="${S0.w*u}" height="${S0.h*u}" rx="${1.2*u}" fill="${PC.shadow}" opacity="0.2"/>`;
         h+=E?R(S0.x,S0.y,S0.w,S0.h,PC.fpShopEFill,PC.fpShopELine,0.6):R(S0.x,S0.y,S0.w,S0.h,PC.fpShopFill,PC.fpShopLine,0.6);
@@ -2912,7 +2922,7 @@ function leaderSVG(c,P,g){
   const u=P.u,p=it.pos;const r=S.poiStyle.icon/2*1.6*u;const col=c.lColor||PC.mine,lw=(c.lw||0.9)*u;
   if(c.leader==='mark'){const mx=p[0]+r*1.1,my=p[1]+r*1.1;return `<circle cx="${mx}" cy="${my}" r="${2.6*u}" fill="${PC.mineText}" stroke="${PC.iconRim}" stroke-width="${0.4*u}"/><text x="${mx}" y="${my+1.1*u}" text-anchor="middle" font-size="${3.2*u}" font-weight="900" fill="${PC.onIcon}">${esc(c.mark||'A')}</text>`}
   const T=(c.toShop!==false&&coShopRect)?coShopRect:c;const bx=P.X(T.x),by=P.Y(T.y),bw=T.w*u,bh=T.h*u;
-  let ex,ey;if(p[0]<bx||p[0]>bx+bw){ex=p[0]<bx?bx:bx+bw;ey=Math.max(by+bh*0.15,Math.min(by+bh*0.85,p[1]))}else{ex=Math.max(bx,Math.min(bx+bw,p[0]));ey=p[1]<by?by:by+bh}
+  let ex,ey;if(c.entryTop&&p[1]<by){ex=Math.max(bx+bw*0.15,Math.min(bx+bw*0.85,p[0]<bx?bx+bw*0.2:p[0]>bx+bw?bx+bw*0.8:p[0]));ey=by}else if(p[0]<bx||p[0]>bx+bw){ex=p[0]<bx?bx:bx+bw;ey=Math.max(by+bh*0.15,Math.min(by+bh*0.85,p[1]))}else{ex=Math.max(bx,Math.min(bx+bw,p[0]));ey=p[1]<by?by:by+bh}
   const dx=ex-p[0],dy=ey-p[1];const d=Math.hypot(dx,dy)||1;const sx=p[0]+dx/d*r*1.05,sy=p[1]+dy/d*r*1.05;
   let path,tx,ty;
   if(c.leader==='curve'){const bend=(c.bend!=null?c.bend:0.35);const mx=(sx+ex)/2,my=(sy+ey)/2;const L=Math.hypot(ex-sx,ey-sy);const cx=mx+(-(ey-sy)/L)*bend*L,cy=my+((ex-sx)/L)*bend*L;
@@ -3001,6 +3011,8 @@ function cellsSVG(P,g,interactive){const l=L();const rs=cellRects();if(!rs.lengt
     else if(ce.type==='qr')h+=qrCellSVG(P,ce,r);else if(ce.type==='photo')h+=photoCellSVG(P,ce,r);
     h+='</g>'}
   if(!c.on){if(!tgt)tgt=rs.find(r=>r.cell.type==='text')||rs[0];coShopRect=null;ld=leaderSVG(Object.assign({},c,{x:tgt.x,y:tgt.y,w:tgt.w,h:tgt.h,toShop:false}),P,g)}
+  // v2.35：格子可以各自有一條引線，從指定的景點（例如分店）連過來
+  for(const r of rs){const ce=r.cell;if(ce.type==='plan'||!ce.lead)continue;ld+=leaderSVG(Object.assign({},c,{anchor:ce.lead,x:r.x,y:r.y,w:r.w,h:r.h,toShop:false,entryTop:true,bend:ce.bend!=null?ce.bend:-0.3,leader:c.leader==='mark'||c.leader==='none'?'curve':c.leader}),P,g)}
   if(interactive){for(let i=0;i<rs.length;i++){const a=rs[i],H=cellSpan&&cellSpan.horiz;const cx=H?a.x+a.w+2:a.x+a.w/2,cy=H?a.y+a.h/2:a.y+a.h+2;
       h+=`<g data-cdiv="${i}" style="cursor:${H?'ew':'ns'}-resize"><rect x="${P.X(H?cx-1.6:a.x)}" y="${P.Y(H?a.y:cy-1.6)}" width="${(H?3.2:a.w)*P.u}" height="${(H?a.h:3.2)*P.u}" fill="rgba(255,209,102,.18)" stroke="none"/>
         <rect x="${P.X(H?cx-0.7:cx-7)}" y="${P.Y(H?cy-7:cy-0.7)}" width="${(H?1.4:14)*P.u}" height="${(H?14:1.4)*P.u}" rx="${0.7*P.u}" fill="#ffd166" stroke="#222" stroke-width="${0.15*P.u}"/></g>`}}
@@ -3027,12 +3039,13 @@ function layoutSVG(g,interactive){
 function syncLayoutUI(){const l=L();syncInfoUI();try{renderCellsUI()}catch(e){}$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
   {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crMaker').value=c2.maker!=null?c2.maker:'地圖製作：仙道木雕坊';$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
-  const c=l.callout;syncCoKey();$('coRName').value=c.rName||'';$('coRNote').value=c.rNote||'';$('coR2Name').value=c.r2Name||'';$('coR2Note').value=c.r2Note||'';$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coPlqText').value=c.plqText!=null?c.plqText:'居中福';$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coToShop').checked=c.toShop!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
+  const c=l.callout;syncCoKey();$('coRName').value=c.rName||'';$('coRNote').value=c.rNote||'';$('coR2Name').value=c.r2Name||'';$('coR2Note').value=c.r2Note||'';$('coR3Name').value=c.r3Name||'';$('coR3Note').value=c.r3Note||'';$('coWcOn').checked=c.wcOn!==false;$('coWcName').value=c.wcName!=null?c.wcName:'洗手間';$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coPlqText').value=c.plqText!=null?c.plqText:'居中福';$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coToShop').checked=c.toShop!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 // ---- 資訊區格子 UI ----
 function renderCellsUI(){const el=$('cellList');if(!el)return;const cells=ensureCells();const lite=typeof isLite==='function'&&isLite();document.querySelectorAll('#cellBox [data-add],#bCellEven,#bCellFill').forEach(b=>b.style.display=lite?'none':'');$('cellHint').style.display=lite?'none':'';
   el.innerHTML=cells.map((c,i)=>{let b=`<div class="cellItem" data-id="${c.id}" style="border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:6px 0;background:#14161a">
     <div class="row" style="margin:2px 0"><b style="flex:1">${i+1}. ${CELL_NAMES[c.type]}</b>${lite?'':`<button data-act="up" ${i?'':'disabled'}>▲</button><button data-act="down" ${i<cells.length-1?'':'disabled'}>▼</button><button data-act="del" ${cells.length>1?'':'disabled'} style="color:var(--danger)">✕</button>`}</div>
     <div class="row"><label>${L().panel.side==='bottom'?'寬度':'高度'} mm</label><input type="number" data-k="mm" min="12" step="1" style="width:70px" value="${Math.round(c.mm||0)}"></div>`;
+    if(c.type!=='plan'&&!lite){const ps=(S.pois||[]).filter(q=>String(q.name||'').trim());b+=`<div class="row"><label>引線來自</label><select data-k="lead" style="flex:1"><option value="">無</option>${ps.map(q=>`<option value="${q.id}" ${c.lead===q.id?'selected':''}>${esc(String(q.name).replace(/\n/g,''))}</option>`).join('')}</select></div>`+(c.lead?`<div class="row"><label>彎曲</label><input type="range" data-k="bend" min="-1" max="1" step="0.05" value="${c.bend!=null?c.bend:-0.35}"><span class="val">${(c.bend!=null?c.bend:-0.35).toFixed(2)}</span></div>`:'')}
     if(c.type==='plan')b+=`<div class="hint">${lite?'平面圖由地圖製作者設定。':'平面圖的內容在下方「平面圖格的內容」設定。'}</div>`;
     if(c.type==='text'){b+=lite?(c.shop?`<div class="hint">這格顯示下方「店家資料」的內容。</div>`:''):`<div class="row"><label><input type="checkbox" data-k="shop" ${c.shop?'checked':''}> 使用店家資料（店名、地址、電話、營業時間、介紹）</label></div>`;
       if(!c.shop)b+=`<div class="row"><label>標題</label><input type="text" data-k="title" style="flex:1" value="${esc(c.title||'')}"></div><div class="row"><label>內容</label><textarea data-k="body" rows="3" style="flex:1;min-height:54px" placeholder="可按 Enter 換行">${esc(c.body||'')}</textarea></div>`}
@@ -3051,7 +3064,7 @@ function initCellsUI(){const el=$('cellList');
   el.addEventListener('input',e=>{const it=e.target.closest('.cellItem');const k=e.target.dataset.k;if(!it||!k||e.target.type==='checkbox'||e.target.tagName==='SELECT')return;const c=cellById(it.dataset.id);if(!c)return;
     const v=(e.target.type==='range'||e.target.type==='number')?+e.target.value:e.target.value;if(k==='mm'&&!(v>=12))return;setCellKey(c,k,v);if(k==='mm')setTimeout(updCellLeft,0);if(e.target.type==='range'){const sp=e.target.nextElementSibling;if(sp)sp.textContent=String(v)}refresh()});
   el.addEventListener('change',e=>{const it=e.target.closest('.cellItem');const k=e.target.dataset.k;if(!it||!k)return;const c=cellById(it.dataset.id);if(!c)return;
-    if(e.target.type==='checkbox'){setCellKey(c,k,e.target.checked);renderCellsUI()}else if(e.target.tagName==='SELECT')setCellKey(c,k,e.target.value);commit();refresh()});
+    if(e.target.type==='checkbox'){setCellKey(c,k,e.target.checked);renderCellsUI()}else if(e.target.tagName==='SELECT'){setCellKey(c,k,e.target.value);if(k==='lead')renderCellsUI()}commit();refresh()});
   el.addEventListener('click',e=>{const bt=e.target.closest('button[data-act]');if(!bt)return;const it=bt.closest('.cellItem');const cells=L().cells;const i=cells.findIndex(c=>c.id===it.dataset.id);if(i<0)return;const a=bt.dataset.act;
     if(a==='up'&&i>0)[cells[i-1],cells[i]]=[cells[i],cells[i-1]];else if(a==='down'&&i<cells.length-1)[cells[i+1],cells[i]]=[cells[i],cells[i+1]];
     else if(a==='del'){if(cells.length<=1)return;if(!confirm('刪除第 '+(i+1)+' 格（'+CELL_NAMES[cells[i].type]+'）？'))return;cells.splice(i,1)}
@@ -3067,7 +3080,7 @@ function initCellsUI(){const el=$('cellList');
       const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);c.img=cv.toDataURL('image/jpeg',0.88);
       photoCache.clear();commit();renderCellsUI();refresh();msg('已放入照片（'+cv.width+'×'+cv.height+'）')}catch(err){msg('照片放入失敗：'+err.message,true)}busy(false)}}
 function syncCoKey(){const c=L().callout;const nm=(t,d)=>String(t||'').replace(/\n/g,'')||d;
-  $('coKey').innerHTML=[['A','左上・'+nm(c.shop,'我的店')],['B','左下・'+nm(c.rest,'對面')],['C','右上・'+nm(c.rName,'（未填）')],['D','右下・'+nm(c.r2Name,'（未填）')]].map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');$('coKey').value=c.key||'A'}
+  $('coKey').innerHTML=[['A','我的店位置・'+nm(c.shop,'我的店')],['B','對面餐廳・'+nm(c.rest,'餐廳')],['C','右上 1・'+nm(c.rName,'（未填）')],['E','右上 2・'+nm(c.r2Name,'（未填）')],['D','右下・'+nm(c.r3Name,'（未填）')]].map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');$('coKey').value=c.key||'A'}
 function initLayoutUI(){
   const l=()=>L();
   $('lpOn').onchange=()=>{l().panel.on=$('lpOn').checked;commit();refresh()};
@@ -3091,8 +3104,9 @@ function initLayoutUI(){
   $('bTtReset').onclick=()=>{tt().x=tt().y=null;commit();refresh()};$('bCrReset').onclick=()=>{cr().x=cr().y=null;commit();refresh()};
   $('cmpOn').onchange=()=>{l().compass.on=$('cmpOn').checked;commit();refresh()};
   $('bCmpReset').onclick=()=>{l().compass.x=l().compass.y=null;commit();refresh()};
+  $('coWcOn').onchange=()=>{L().callout.wcOn=$('coWcOn').checked;commit();refresh()};
   $('coKey').onchange=()=>{L().callout.key=$('coKey').value;commit();refresh()};
-  for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coHere','here'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark'],['coLName','lName'],['coLNote','lNote'],['coRName','rName'],['coRNote','rNote'],['coR2Name','r2Name'],['coR2Note','r2Note']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>{commit();syncCoKey()}}
+  for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coHere','here'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark'],['coLName','lName'],['coLNote','lNote'],['coRName','rName'],['coRNote','rNote'],['coR2Name','r2Name'],['coR2Note','r2Note'],['coR3Name','r3Name'],['coR3Note','r3Note'],['coWcName','wcName']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>{commit();syncCoKey()}}
   $('coLeader').onchange=()=>{l().callout.leader=$('coLeader').value;commit();refresh()};
   $('coLColor').oninput=()=>{l().callout.lColor=$('coLColor').value;refresh()};$('coLColor').onchange=()=>commit();
   $('coToShop').onchange=()=>{l().callout.toShop=$('coToShop').checked;commit();refresh()};
