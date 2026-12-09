@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.33</title>
+<title>地圖製作 v2.34</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -97,7 +97,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.33</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.34</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -366,7 +366,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>標題</label><input type="text" id="coTitle" style="flex:1"></div>
   <div class="row"><label>我的店</label><textarea id="coShop" rows="2" style="flex:1;min-height:34px"></textarea></div>
   <div class="row"><label>標題字級</label><input type="range" id="coTfs" min="0.6" max="1.8" step="0.05"><span class="val" id="coTfsV"></span></div>
-  <div class="row"><label><input type="checkbox" id="coEmph"> 強調我的店（深紅底、其他淡灰）</label><label><input type="checkbox" id="coShadow"> 陰影</label></div>
+  <div class="row"><label><input type="checkbox" id="coEmph"> 強調重點店家（深紅底、其他淡灰）</label><label><input type="checkbox" id="coShadow"> 陰影</label></div>
   <div class="row"><label>匾額底</label><select id="coPlqBg"><option value="band">米白橫帶（像掛在門口上方）</option><option value="red">直接放在紅底上</option></select></div>
   <div class="row"><label><input type="checkbox" id="coPlq"> 招牌文字</label><input type="text" id="coPlqText" style="width:80px" placeholder="居中福"><input type="range" id="coPlqS" min="0.6" max="1.6" step="0.05" style="width:80px"><span class="val" id="coPlqSV"></span></div>
   <div class="row"><label>店名下小字</label><input type="text" id="coHere" style="flex:1" placeholder="清空就不顯示"></div>
@@ -375,6 +375,12 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>左側備註</label><input type="text" id="coLNote" style="flex:1" placeholder="例：出電梯左轉"></div>
   <div class="hint">店名都可以按 Enter 換行。左側店家畫在平面圖最左邊的長條區（出電梯左轉）。</div>
   <div class="row"><label>餐廳備註</label><input type="text" id="coRestNote" style="flex:1" placeholder="例：推薦・周二公休"></div>
+  <div class="row"><label>右上店家</label><textarea id="coRName" rows="2" style="flex:1;min-height:34px" placeholder="留空＝不加右側"></textarea></div>
+  <div class="row"><label>右上備註</label><input type="text" id="coRNote" style="flex:1"></div>
+  <div class="row"><label>右下店家</label><textarea id="coR2Name" rows="2" style="flex:1;min-height:34px"></textarea></div>
+  <div class="row"><label>右下備註</label><input type="text" id="coR2Note" style="flex:1"></div>
+  <div class="row"><label>重點店家</label><select id="coKey" style="flex:1"></select></div>
+  <div class="hint" style="margin-top:0">重點店家會用深紅底（勾「強調」時）或粉紅底標出，招牌文字、「我們在這裡」和箭頭、地圖上的引線都會指到它；其他店家是淡色。</div>
   <div class="row"><label>電梯</label><input type="text" id="coElev" style="flex:1"></div>
   <div class="row"><label>指引文字</label><textarea id="coGuide" style="min-height:60px"></textarea></div>
   <div class="row"><label>指引字級</label><input type="range" id="coGfs" min="0.6" max="1.4" step="0.05"><span class="val" id="coGfsV"></span></div>
@@ -494,7 +500,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.33',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.34',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -2201,7 +2207,7 @@ let trMissing=null;
 function trWrapName(t){const n=S.trWrap==null?14:S.trWrap;t=String(t==null?'':t);if(!n||t.includes('\n')||!/[A-Za-z]/.test(t)||t.length<=n)return t;
   const words=t.split(/ +/);const lines=[];let cur='';for(const w of words){if(cur&&(cur+' '+w).length>n){lines.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)lines.push(cur);return lines.join('\n')}
 function TR(key,zh){const L=curLang();if(L==='zh'||zh==null||String(zh).trim()==='')return zh;const t=((S.tr||{})[L]||{})[key];if(t!=null&&String(t).trim()!=='')return t;if(trMissing)trMissing.set(key,zh);return S.trHide?'':zh}
-const CO_TR_FIELDS=[['title','老街陶館 2F'],['shop',''],['here','我們在這裡'],['rest',''],['restNote',''],['elev','電梯'],['cor','走廊'],['lName','肉桂捲'],['lNote',''],['guide','']];
+const CO_TR_FIELDS=[['title','老街陶館 2F'],['shop',''],['here','我們在這裡'],['rest',''],['restNote',''],['rName',''],['rNote',''],['r2Name',''],['r2Note',''],['elev','電梯'],['cor','走廊'],['lName','肉桂捲'],['lNote',''],['guide','']];
 const INF_TR_FIELDS=[['name',''],['addr',''],['hours',''],['intro',''],['lblA','地址｜'],['lblP','電話｜'],['lblH','營業｜']];
 function coVal(c,f,d){return c[f]!=null?c[f]:d}
 // every translatable text currently in use: {key, zh, grp}
@@ -2858,29 +2864,40 @@ function calloutSVG(c,P){coShopRect=null;
       lx=px+lW+gap;lpw=pw-lW-gap}
     const elevNeed=Math.min(txtW(c.elev,fs*0.8)+2.4,lpw*0.3);const eV=[...String(c.elev||'')].length>1&&txtW(c.elev,fs*0.8)+2.4>lpw*0.2;
     const eW=Math.max(lpw*0.13,Math.min(lpw*0.3,eV?fs*0.8+2.6:elevNeed));
-    const nW=0;
-    const ml=t=>Math.max(...String(t||'').split('\n').map(l=>txtW(l,1)));
-    const mainNeed=Math.max(ml(c.shop)*fs+3,txtW(c.here!=null?c.here:'我們在這裡',fs*0.7)+3,ml(c.rest)*fs*0.95+3,txtW(c.restNote||'',fs*0.7)+3);
-    const mW=Math.max(lpw*0.34,Math.min(lpw-eW-gap-nW,mainNeed));const mx=lx+eW+gap;
+    const ml=t=>Math.max(0,...String(t||'').split('\n').map(l=>txtW(l,1)));
+    // v2.34：右側可再加兩間（右上 C、右下 D），重點店家 key 可以是 A（我的店）、B（對面餐廳）、C、D 任一間
+    const key=['A','B','C','D'].includes(c.key)?c.key:'A';const hereT=c.here!=null?c.here:'我們在這裡';
+    const hasR=String(c.rName||'').trim()!==''||String(c.r2Name||'').trim()!=='';
+    const needOf=(nm,nt,k)=>Math.max(ml(nm)*fs+3,txtW(nt||'',fs*0.7)+3,k===key?txtW(hereT,fs*0.7)+3:0);
+    let mW,rW=0;const mainNeed=Math.max(needOf(c.shop,'','A'),needOf(c.rest,c.restNote,'B'));
+    if(hasR){const T=lpw-eW-gap*2;const rNeed=Math.max(needOf(c.rName,c.rNote,'C'),needOf(c.r2Name,c.r2Note,'D'));const f=Math.max(0.38,Math.min(0.62,mainNeed/(mainNeed+rNeed||1)));mW=T*f;rW=T-mW}
+    else mW=Math.max(lpw*0.34,Math.min(lpw-eW-gap,mainNeed));
+    const mx=lx+eW+gap,rx=mx+mW+gap;
     const plqOn=c.plq!==false&&String(c.plqText!=null?c.plqText:'居中福').trim()!=='';const topH=ph*(plqOn?0.46:0.36),corY=py+ph*(plqOn?0.49:0.40),corH=ph*(plqOn?0.15:0.18),botY=py+ph*(plqOn?0.66:0.62),botH=ph*(plqOn?0.34:0.38);
     h+=E?R(lx,corY,lpw,corH,PC.fpDimCorFill,PC.fpDimCorLine):R(lx,corY,lpw,corH,PC.fpCorFill,PC.fpCorLine);
-    const corLabelX=mx+mW+(lpw-(mx-lx)-mW)/2;if(lpw-(mx-lx)-mW>txtW(coVal(c,'cor','走廊'),fs*0.8)+1)h+=txtSVG(X,Y,u,Math.min(corLabelX,lx+lpw-txtW(coVal(c,'cor','走廊'),fs*0.8)/2-1),corY+corH/2,coVal(c,'cor','走廊'),fs*0.8,E?PC.fpDimCorText:PC.fpCorText,500,lpw,corH,false);
-    if(c.shadow&&SX('shadow',true))h+=`<rect x="${X(mx+0.9)}" y="${Y(py+0.9)}" width="${mW*u}" height="${topH*u}" rx="${1.2*u}" fill="${PC.shadow}" opacity="0.2"/>`;
-    h+=E?R(mx,py,mW,topH,PC.fpShopEFill,PC.fpShopELine,0.6):R(mx,py,mW,topH,PC.fpShopFill,PC.fpShopLine,0.6);
-    coShopRect={x:mx,y:py,w:mW,h:topH};let t0=py,tH=topH;
-    if(plqOn){let pH=Math.max(2,Math.min(topH*0.36*(c.plqS||1),topH*0.6,topH-fs*1.25-2.4));let pW=pH*100/40;if(pW>mW-2){pW=mW-2;pH=pW*0.40}const sc=pW/100;
-      if(E&&c.plqBg!=='red')h+=`<rect x="${X(mx+0.35)}" y="${Y(py+0.35)}" width="${(mW-0.7)*u}" height="${(pH+1.2)*u}" rx="${0.9*u}" fill="${PC.fpPlaque}"/>`;
-      {const ptxt=c.plqText!=null?c.plqText:'居中福';const onBand=!E||c.plqBg!=='red';const pf=Math.min(pH*0.82,(mW-2)/Math.max(1,ptxt.length)*0.95);
-       h+=`<text x="${X(mx+mW/2)}" y="${Y(py+0.6+pH/2+pf*0.36)}" text-anchor="middle" font-size="${f1(pf*u)}" font-weight="800" letter-spacing="${f1(pf*0.25*u)}" fill="${onBand?PC.mineText:PC.fpShopEText}">${esc(ptxt)}</text>`}
-      t0=py+pH+(E&&c.plqBg!=='red'?2:1);tH=py+topH-t0}
-    const hereT=c.here!=null?c.here:'我們在這裡';const hasHere=String(hereT).trim().length>0;
-    h+=mtxtSVG(X,Y,u,mx+mW/2,t0+tH*(hasHere?0.4:0.5),c.shop,fs,E?PC.fpShopEText:PC.fpShopText,800,mW-1.5,tH*(hasHere?0.6:0.85),false);
-    if(hasHere)h+=txtSVG(X,Y,u,mx+mW/2,t0+tH*0.82,hereT,fs*0.7,E?PC.fpHereEText:PC.fpHereText,600,mW-1.5,tH*0.3,false);
+    {const used=mx+mW+(hasR?gap+rW:0);const free=lx+lpw-used;const ct=coVal(c,'cor','走廊');if(free>txtW(ct,fs*0.8)+1)h+=txtSVG(X,Y,u,used+free/2,corY+corH/2,ct,fs*0.8,E?PC.fpDimCorText:PC.fpCorText,600,free-1,corH-0.6,false)}
+    const slots={A:{x:mx,y:py,w:mW,h:topH,nm:c.shop,nt:''},B:{x:mx,y:botY,w:mW,h:botH,nm:c.rest,nt:c.restNote},C:{x:rx,y:py,w:rW,h:topH,nm:c.rName,nt:c.rNote},D:{x:rx,y:botY,w:rW,h:botH,nm:c.r2Name,nt:c.r2Note}};
+    for(const id of ['A','B','C','D']){const S0=slots[id];if(S0.w<=0)continue;if((id==='C'||id==='D')&&!String(S0.nm||'').trim()&&key!==id){h+=R(S0.x,S0.y,S0.w,S0.h,E?PC.fpDimFill:PC.fpCorFill,E?PC.fpDimLine:PC.fpCorLine,0.35);continue}
+      if(id===key){
+        if(c.shadow&&SX('shadow',true))h+=`<rect x="${X(S0.x+0.9)}" y="${Y(S0.y+0.9)}" width="${S0.w*u}" height="${S0.h*u}" rx="${1.2*u}" fill="${PC.shadow}" opacity="0.2"/>`;
+        h+=E?R(S0.x,S0.y,S0.w,S0.h,PC.fpShopEFill,PC.fpShopELine,0.6):R(S0.x,S0.y,S0.w,S0.h,PC.fpShopFill,PC.fpShopLine,0.6);
+        coShopRect={x:S0.x,y:S0.y,w:S0.w,h:S0.h};let t0=S0.y,tH=S0.h;
+        if(plqOn){let pH=Math.max(2,Math.min(S0.h*0.36*(c.plqS||1),S0.h*0.6,S0.h-fs*1.25-2.4));let pW=pH*100/40;if(pW>S0.w-2){pW=S0.w-2;pH=pW*0.40}
+          if(E&&c.plqBg!=='red')h+=`<rect x="${X(S0.x+0.35)}" y="${Y(S0.y+0.35)}" width="${(S0.w-0.7)*u}" height="${(pH+1.2)*u}" rx="${0.9*u}" fill="${PC.fpPlaque}"/>`;
+          {const ptxt=c.plqText!=null?c.plqText:'居中福';const onBand=!E||c.plqBg!=='red';const pf=Math.min(pH*0.82,(S0.w-2)/Math.max(1,ptxt.length)*0.95);
+           h+=`<text x="${X(S0.x+S0.w/2)}" y="${Y(S0.y+0.6+pH/2+pf*0.36)}" text-anchor="middle" font-size="${f1(pf*u)}" font-weight="800" letter-spacing="${f1(pf*0.25*u)}" fill="${onBand?PC.mineText:PC.fpShopEText}">${esc(ptxt)}</text>`}
+          t0=S0.y+pH+(E&&c.plqBg!=='red'?2:1);tH=S0.y+S0.h-t0}
+        const sub=String(hereT).trim()?hereT:(S0.nt||'');const hasSub=String(sub).trim().length>0;
+        h+=mtxtSVG(X,Y,u,S0.x+S0.w/2,t0+tH*(hasSub?0.4:0.5),S0.nm,fs,E?PC.fpShopEText:PC.fpShopText,800,S0.w-1.5,tH*(hasSub?0.6:0.85),false);
+        if(hasSub)h+=txtSVG(X,Y,u,S0.x+S0.w/2,t0+tH*0.82,sub,fs*0.7,E?PC.fpHereEText:PC.fpHereText,600,S0.w-1.5,tH*0.3,false);
+        continue}
+      const isRest=id==='B';const fill=isRest?PC.fpRestFill:(E?PC.fpDimFill:PC.fpCorFill),line=isRest?PC.fpRestLine:(E?PC.fpDimLine:PC.fpCorLine);
+      const tcol=isRest?PC.fpRestText:(E?PC.fpDimText:PC.fpCorText),ncol=isRest?PC.fpRestNote:(E?PC.fpDimNote:PC.fpCorText);const big=id==='A'||id==='C'?1:0.95;
+      h+=R(S0.x,S0.y,S0.w,S0.h,fill,line,isRest?0.35:0.4);
+      h+=mtxtSVG(X,Y,u,S0.x+S0.w/2,S0.y+S0.h*(S0.nt?0.38:0.5),S0.nm,fs*big,tcol,800,S0.w-1.5,S0.h*(S0.nt?0.55:0.8),false);
+      if(S0.nt)h+=txtSVG(X,Y,u,S0.x+S0.w/2,S0.y+S0.h*0.8,S0.nt,fs*0.7,ncol,600,S0.w-1.5,S0.h*0.3,false)}
     h+=E?R(lx,botY,eW,botH*0.8,PC.fpDimElevFill,PC.fpDimElevLine):R(lx,botY,eW,botH*0.8,PC.fpElevFill,PC.fpElevLine);h+=txtSVG(X,Y,u,lx+eW/2,botY+botH*0.4,c.elev,fs*0.8,E?PC.fpDimElevText:PC.fpElevText,700,eW-1.2,botH*0.8-1.2,true);
-    h+=R(mx,botY,mW,botH,PC.fpRestFill,PC.fpRestLine);
-    h+=mtxtSVG(X,Y,u,mx+mW/2,botY+botH*(c.restNote?0.38:0.5),c.rest,fs*0.95,PC.fpRestText,800,mW-1.5,botH*(c.restNote?0.55:0.8),false);
-    if(c.restNote)h+=txtSVG(X,Y,u,mx+mW/2,botY+botH*0.8,c.restNote,fs*0.7,PC.fpRestNote,600,mW-1.5,botH*0.3,false);
-    const ax=lx+eW/2,ay0=botY,ay1=corY+corH/2,ax1=mx+mW*0.35;const hs=E?2.2:1.6,ac=E?PC.fpArrowE:PC.fpArrow;
+    const KS=slots[key];const ax=lx+eW/2,ay0=botY,ay1=corY+corH/2,ax1=KS.x+KS.w*0.35;const hs=E?2.2:1.6,ac=E?PC.fpArrowE:PC.fpArrow;
     h+=`<path d="M${X(ax)} ${Y(ay0)}V${Y(ay1)}H${X(ax1-(E?hs*0.6:0))}" fill="none" stroke="${ac}" stroke-width="${(E?0.85:0.5)*u}" stroke-linejoin="round"/><path d="M${X(ax1)} ${Y(ay1)}l${-hs*u} ${-hs*0.7*u}v${hs*1.4*u}z" fill="${ac}"/>`;
   }
   if(GL){const L=GL.lines,gs=GL.size,lh=gs*1.35;
@@ -3010,7 +3027,7 @@ function layoutSVG(g,interactive){
 function syncLayoutUI(){const l=L();syncInfoUI();try{renderCellsUI()}catch(e){}$('lpWLabel').textContent=l.panel.side==='bottom'?'資訊區高 mm':'資訊區寬 mm';$('lpOn').checked=l.panel.on;$('lpSide').value=l.panel.side;$('lpColor').value=l.panel.color;$('lpW')._sync();
   {const t=l.title,c2=l.credit;$('ttOn').checked=!!t.on;$('ttText').value=t.text||'';$('ttSub').value=t.sub||'';$('ttColor').value=t.color||'#4a3424';$('ttBg').checked=t.bg!==false;$('ttFs')._sync();$('crOn').checked=!!c2.on;$('crMaker').value=c2.maker!=null?c2.maker:'地圖製作：仙道木雕坊';$('crText').value=c2.text||'';$('crFmt').value=c2.fmt||'ym';$('crDate').value=c2.date||'';$('crFs')._sync()}
   $('cmpOn').checked=l.compass.on;$('cmpSize')._sync();
-  const c=l.callout;$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coPlqText').value=c.plqText!=null?c.plqText:'居中福';$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coToShop').checked=c.toShop!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
+  const c=l.callout;syncCoKey();$('coRName').value=c.rName||'';$('coRNote').value=c.rNote||'';$('coR2Name').value=c.r2Name||'';$('coR2Note').value=c.r2Note||'';$('coOn').checked=c.on;$('coLOn').checked=c.lOn!==false;$('coLName').value=c.lName!=null?c.lName:'肉桂捲';$('coLNote').value=c.lNote||'';$('coGAlign').value=c.galign||'start';$('coGfs')._sync();$('coGw')._sync();$('coTitle').value=c.title;$('coShop').value=c.shop;$('coPlq').checked=c.plq!==false;$('coPlqText').value=c.plqText!=null?c.plqText:'居中福';$('coEmph').checked=c.emph!==false;$('coShadow').checked=!!c.shadow;$('coPlqBg').value=c.plqBg||'band';$('coTfs')._sync();$('coPlqS')._sync();$('coHere').value=c.here!=null?c.here:'我們在這裡';$('coRest').value=c.rest;$('coRestNote').value=c.restNote||'';$('coElev').value=c.elev;$('coGuide').value=c.guide;$('coLeader').value=c.leader;$('coLColor').value=c.lColor||'#c0392b';$('coArrow').checked=c.arrow!==false;$('coToShop').checked=c.toShop!==false;$('coLw')._sync();$('coBend')._sync();$('coMark').value=c.mark||'';$('coFs')._sync()}
 // ---- 資訊區格子 UI ----
 function renderCellsUI(){const el=$('cellList');if(!el)return;const cells=ensureCells();const lite=typeof isLite==='function'&&isLite();document.querySelectorAll('#cellBox [data-add],#bCellEven,#bCellFill').forEach(b=>b.style.display=lite?'none':'');$('cellHint').style.display=lite?'none':'';
   el.innerHTML=cells.map((c,i)=>{let b=`<div class="cellItem" data-id="${c.id}" style="border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:6px 0;background:#14161a">
@@ -3049,6 +3066,8 @@ function initCellsUI(){const el=$('cellList');
       const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);
       const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);c.img=cv.toDataURL('image/jpeg',0.88);
       photoCache.clear();commit();renderCellsUI();refresh();msg('已放入照片（'+cv.width+'×'+cv.height+'）')}catch(err){msg('照片放入失敗：'+err.message,true)}busy(false)}}
+function syncCoKey(){const c=L().callout;const nm=(t,d)=>String(t||'').replace(/\n/g,'')||d;
+  $('coKey').innerHTML=[['A','左上・'+nm(c.shop,'我的店')],['B','左下・'+nm(c.rest,'對面')],['C','右上・'+nm(c.rName,'（未填）')],['D','右下・'+nm(c.r2Name,'（未填）')]].map(([k,t])=>`<option value="${k}">${esc(t)}</option>`).join('');$('coKey').value=c.key||'A'}
 function initLayoutUI(){
   const l=()=>L();
   $('lpOn').onchange=()=>{l().panel.on=$('lpOn').checked;commit();refresh()};
@@ -3072,7 +3091,8 @@ function initLayoutUI(){
   $('bTtReset').onclick=()=>{tt().x=tt().y=null;commit();refresh()};$('bCrReset').onclick=()=>{cr().x=cr().y=null;commit();refresh()};
   $('cmpOn').onchange=()=>{l().compass.on=$('cmpOn').checked;commit();refresh()};
   $('bCmpReset').onclick=()=>{l().compass.x=l().compass.y=null;commit();refresh()};
-  for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coHere','here'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark'],['coLName','lName'],['coLNote','lNote']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>commit()}
+  $('coKey').onchange=()=>{L().callout.key=$('coKey').value;commit();refresh()};
+  for(const [id,k] of [['coTitle','title'],['coShop','shop'],['coHere','here'],['coRest','rest'],['coRestNote','restNote'],['coElev','elev'],['coGuide','guide'],['coMark','mark'],['coLName','lName'],['coLNote','lNote'],['coRName','rName'],['coRNote','rNote'],['coR2Name','r2Name'],['coR2Note','r2Note']]){$(id).oninput=()=>{l().callout[k]=$(id).value;refresh()};$(id).onchange=()=>{commit();syncCoKey()}}
   $('coLeader').onchange=()=>{l().callout.leader=$('coLeader').value;commit();refresh()};
   $('coLColor').oninput=()=>{l().callout.lColor=$('coLColor').value;refresh()};$('coLColor').onchange=()=>commit();
   $('coToShop').onchange=()=>{l().callout.toShop=$('coToShop').checked;commit();refresh()};
