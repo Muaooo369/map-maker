@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.38</title>
+<title>地圖製作 v2.39</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
 header h1{font-size:18px;margin:0 12px 0 0;font-weight:700;color:var(--acc)}
 .hgrp{position:relative}
+body:not(.nopanel) .infBoxOnly{display:none}
 body:not(.backside) .backOnly{display:none}
 #sideSw{display:flex}#sideSw button{border-radius:0;margin:0}#sideSw button:first-child{border-radius:6px 0 0 6px}#sideSw button:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
 body.lite #sideSw{display:none}
@@ -101,7 +102,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.38</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.39</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -413,20 +414,27 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>彎曲程度</label><input type="range" id="coBend" min="-0.8" max="0.8" step="0.05"><span class="val" id="coBendV"></span></div>
   <div class="row"><label><input type="checkbox" id="coArrow"> 弧線末端加箭頭</label><label><input type="checkbox" id="coToShop"> 引線直接接到平面圖裡的店</label></div>
   <div class="hint">引線會連到勾選「我的店」的景點（老街陶館）。彎曲程度往負值是反方向彎。</div>
-  <div class="subh">店家資料（給勾選「使用店家資料」的文字格）</div>
-  <div class="row" style="display:none"><label><input type="checkbox" id="infOn"> 店家資訊＋QR Code 框</label><button id="bInfReset">放回預設位置</button></div>
+  <div class="subh">店家資料（正面、背面共用）</div>
+  <div class="hint">給資訊區裡勾選「使用店家資料」的文字格用；關掉資訊區時，也是「店家資訊框」的內容。</div>
+  <div class="row infBoxOnly"><label><input type="checkbox" id="infOn"> 顯示店家資訊框</label><button id="bInfReset">放回預設位置</button></div>
+  <div class="hint infBoxOnly">資訊區關閉時才會用到這個框：在「版面」模式拖曳框移動、拖右下角圓點縮放。</div>
   <div class="row"><label>店名</label><input type="text" id="infName" style="flex:1"></div>
   <div class="row"><label>地址</label><input type="text" id="infAddr" style="flex:1"></div>
   <div class="row"><label>電話</label><input type="text" id="infPhone" style="flex:1" placeholder="例：02-2678-xxxx"></div>
   <div class="row"><label>營業時間</label><input type="text" id="infHours" style="flex:1"></div>
   <div class="row"><label>介紹</label><textarea id="infIntro" rows="3" style="flex:1;min-height:54px" placeholder="幾句話的店家介紹，可按 Enter 換行"></textarea></div>
-  <div class="row" style="display:none"><label>QR 1 網址</label><input type="text" id="infQ0Url" style="flex:1" placeholder="Google 地圖分享連結"></div>
-  <div class="row" style="display:none"><label>QR 1 說明</label><textarea id="infQ0Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
-  <div class="row" style="display:none"><label>QR 2 網址</label><input type="text" id="infQ1Url" style="flex:1" placeholder="官方 LINE 加好友連結"></div>
-  <div class="row" style="display:none"><label>QR 2 說明</label><textarea id="infQ1Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
+  <div class="row infBoxOnly"><label>QR 1 網址</label><input type="text" id="infQ0Url" style="flex:1" placeholder="Google 地圖分享連結"></div>
+  <div class="row infBoxOnly"><label>QR 1 說明</label><textarea id="infQ0Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
+  <div class="row infBoxOnly"><label>QR 2 網址</label><input type="text" id="infQ1Url" style="flex:1" placeholder="官方 LINE 加好友連結"></div>
+  <div class="row infBoxOnly"><label>QR 2 說明</label><textarea id="infQ1Cap" rows="2" style="flex:1;min-height:34px"></textarea></div>
   <div class="row"><label>文字 mm</label><input type="range" id="infFs" min="2.6" max="5" step="0.1"><span class="val" id="infFsV"></span></div>
   <div class="row"><label>QR 位置</label><select id="infQrAlign"><option value="left">緊接在文字右邊（右側留空）</option><option value="right">靠框的右邊</option></select></div>
   <div class="row"><label>QR 大小</label><input type="range" id="infQs" min="18" max="32" step="1"><span class="val" id="infQsV"></span></div>
+  <div class="subh infBoxOnly">店家資訊框的引線</div>
+  <div class="row infBoxOnly"><label><input type="checkbox" id="ilOn"> 顯示引線</label><label>從</label><select id="ilFrom" style="flex:1"></select></div>
+  <div class="row infBoxOnly"><label>樣式</label><select id="ilStyle"><option value="curve">弧線</option><option value="line">直線</option><option value="elbow">折線</option></select><label><input type="checkbox" id="ilArrow"> 末端箭頭</label><input type="color" id="ilColor" title="引線顏色"></div>
+  <div class="row infBoxOnly"><label>引線粗 mm</label><input type="range" id="ilW" min="0.3" max="2" step="0.1"><span class="val" id="ilWV"></span></div>
+  <div class="row infBoxOnly"><label>彎曲程度</label><input type="range" id="ilBend" min="-0.8" max="0.8" step="0.05"><span class="val" id="ilBendV"></span></div>
   <div class="hint">「🗂 版面」模式可拖曳這個框、拖右下角圓點縮放。QR Code 建議至少 20 mm；網址空白時顯示虛線框。說明文字第一行是粗體。</div>
   <div class="row"><button id="bPrint" class="pri" style="flex:1">列印測試（A4）</button><button id="bPreviewPng2" style="flex:1">成品預覽 PNG</button></div>
   <div class="row"><button id="bPdf" class="pri" style="flex:1">📄 輸出正式 PDF（送印）</button><label><input type="checkbox" id="pdfMarks" checked> 加裁切線</label></div>
@@ -522,7 +530,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.38',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.39',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -1763,8 +1771,10 @@ function clearBack(){if((S.side|0)!==1)return;if(!confirm('清空背面？景點
   const o={};SIDE_KEYS.forEach(k=>o[k]=S[k]);const c=cleanSide(JSON.parse(JSON.stringify(Object.assign({},o,{osm:null,poiPool:null}))));c.osm=o.osm;c.poiPool=o.poiPool;
   SIDE_KEYS.forEach(k=>S[k]=c[k]);selKey=null;poiSel=null;lblSel=null;zoneSel=null;arrowSel=null;stickerSel=null;geomCache=null;commit();syncUI();refreshAll();msg('背面已清空，可以從頭加入想要的資訊')}
 function swapSide(i){const cur=S.side|0;if(i===cur)return;const o={};SIDE_KEYS.forEach(k=>o[k]=S[k]);
+  const shI=JSON.parse(JSON.stringify((o.layout&&o.layout.info)||{}));
   S.sides=Array.isArray(S.sides)?S.sides:[null,null];S.sides[cur]=o;
   const n=S.sides[i]||makeBack(o);const d=defaultState();SIDE_KEYS.forEach(k=>S[k]=n[k]!==undefined?n[k]:d[k]);S.sides[i]=null;S.side=i;
+  if(S.layout){const ni=S.layout.info||(S.layout.info=infoDefaults());for(const k of INF_SHARED)if(shI[k]!==undefined)ni[k]=JSON.parse(JSON.stringify(shI[k]))}
   featuresFor=null;F=null;geomCache=null;jCache={k:null,v:null};fillCache=new Map();lastGeom=null;buildFeaturesIfNeeded()}
 function withSide(i,fn){const cur=S.side|0;if(i===cur)return fn();swapSide(i);try{return fn()}finally{swapSide(cur)}}
 function updSideUI(){document.querySelectorAll('#sideSw button').forEach(b=>b.classList.toggle('on',+b.dataset.side===(S.side|0)));document.body.classList.toggle('backside',(S.side|0)===1)}
@@ -2176,7 +2186,7 @@ function matchWish(){
   $('wishResult').innerHTML=`已加入 ${added} 個。`+(miss.length?`<br>OSM 上找不到：<b>${miss.map(esc).join('、')}</b><br>請用工具列「📍 景點」在地圖上點選位置手動新增。`:'');
 }
 // ----- POI list & panel -----
-function renderPoiList(){try{renderCatCtl()}catch(e){}
+function renderPoiList(){try{renderCatCtl()}catch(e){}try{fillIlFrom()}catch(e){}
   const el=$('poiList');if(!el)return;const q=$('qPoi').value.trim();
   const ps=(S.pois||[]).filter(p=>!q||(p.name||'').includes(q));
   $('poiCount').textContent=`${(S.pois||[]).length} 個`;
@@ -2305,7 +2315,13 @@ function infoSVG(P,interactive){const I=INF();if(!I.on)return '';if(I.x==null)Ob
   h+='</g>';
   if(interactive)h+=`<circle cx="${X(bx+bw)}" cy="${Y(by+bh)}" r="${8/view.s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-inf="resize" style="cursor:nwse-resize"/>`;
   return h}
-function syncInfoUI(){if(!$('infOn'))return;const I=INF();$('infOn').checked=!!I.on;$('infName').value=I.name||'';$('infQrAlign').value=I.qrAlign||'left';$('infAddr').value=I.addr||'';$('infPhone').value=I.phone||'';$('infHours').value=I.hours||'';$('infIntro').value=I.intro||'';
+function IL(){const I=INF();if(!I.lead)I.lead={on:false,from:'',style:'curve',color:'',w:0.9,bend:0.35,arrow:true};return I.lead}
+function infoLeaderSVG(P,g){const I=INF();if(!I.on||I.x==null)return '';const l=IL();if(!l.on)return '';
+  return `<g pointer-events="none">`+leaderSVG({leader:l.style||'curve',anchor:l.from||null,x:I.x,y:I.y,w:I.w,h:I.h,lColor:l.color||'',lw:l.w||0.9,bend:l.bend,arrow:l.arrow!==false,toShop:false},P,g)+'</g>'}
+function fillIlFrom(){const el=$('ilFrom');if(!el)return;const l=IL();const ps=(S.pois||[]).filter(p=>!p.station);
+  el.innerHTML='<option value="">勾選「我的店」的景點</option>'+ps.map(p=>`<option value="${p.id}">${esc(String(p.name||'').replace(/\n/g,''))}</option>`).join('');el.value=ps.some(p=>p.id===l.from)?l.from:''}
+const INF_SHARED=['name','addr','phone','hours','intro','qr','lblA','lblP','lblH'];
+function syncInfoUI(){try{fillIlFrom();const l=IL();$('ilOn').checked=!!l.on;$('ilStyle').value=l.style||'curve';$('ilArrow').checked=l.arrow!==false;$('ilColor').value=l.color||PC.mine||'#c0392b';$('ilW')._sync&&$('ilW')._sync();$('ilBend')._sync&&$('ilBend')._sync()}catch(e){}if(!$('infOn'))return;const I=INF();$('infOn').checked=!!I.on;$('infName').value=I.name||'';$('infQrAlign').value=I.qrAlign||'left';$('infAddr').value=I.addr||'';$('infPhone').value=I.phone||'';$('infHours').value=I.hours||'';$('infIntro').value=I.intro||'';
   for(const i of [0,1]){const q=(I.qr||[])[i]||{};$('infQ'+i+'Url').value=q.url||'';$('infQ'+i+'Cap').value=q.cap||''}$('infFs')._sync&&$('infFs')._sync();$('infQs')._sync&&$('infQs')._sync()}
 function initInfoUI(){const I=()=>INF();
   $('infOn').onchange=()=>{I().on=$('infOn').checked;commit();refresh()};
@@ -2313,6 +2329,10 @@ function initInfoUI(){const I=()=>INF();
   for(const i of [0,1])for(const [s,k] of [['Url','url'],['Cap','cap']]){const id='infQ'+i+s;$(id).oninput=()=>{const q=I().qr=I().qr||[{},{}];q[i]=q[i]||{};q[i][k]=k==='url'?$(id).value.trim():$(id).value;refresh()};$(id).onchange=()=>commit()}
   $('infQrAlign').onchange=()=>{I().qrAlign=$('infQrAlign').value;commit();refresh()};
   $('bInfReset').onclick=()=>{Object.assign(I(),defaultInfoBox());commit();refresh()};
+  $('ilOn').onchange=()=>{IL().on=$('ilOn').checked;if(IL().on&&!INF().on){INF().on=true;$('infOn').checked=true}commit();refresh()};
+  $('ilFrom').onchange=()=>{IL().from=$('ilFrom').value;commit();refresh()};$('ilStyle').onchange=()=>{IL().style=$('ilStyle').value;commit();refresh()};
+  $('ilArrow').onchange=()=>{IL().arrow=$('ilArrow').checked;commit();refresh()};$('ilColor').oninput=()=>{IL().color=$('ilColor').value;refresh()};$('ilColor').onchange=()=>commit();
+  bindRange('ilW',()=>IL().w||0.9,x=>IL().w=x,x=>x.toFixed(1));bindRange('ilBend',()=>IL().bend!=null?IL().bend:0.35,x=>IL().bend=x,x=>x.toFixed(2));
   bindRange('infFs',()=>I().fs||3.6,x=>I().fs=x,x=>x.toFixed(1)+' ≈'+Math.round(x/0.3528)+'pt');
   bindRange('infQs',()=>I().qs||22,x=>I().qs=x,x=>x.toFixed(0)+' mm')}
 
@@ -3153,7 +3173,8 @@ function layoutSVG(g,interactive){
     if(c.toShop!==false)h+=`<g pointer-events="none">${ld}</g>`;
     if(interactive)h+=`<circle cx="${P.X(c.x+c.w)}" cy="${P.Y(c.y+c.h)}" r="${8/view.s}" fill="#e0a45c" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" data-co="resize" style="cursor:nwse-resize"/>`;
   }
-  if(!panelRect())h+=infoSVG(P,interactive);
+  document.body.classList.toggle('nopanel',!panelRect());
+  if(!panelRect()){h+=infoLeaderSVG(P,g);h+=infoSVG(P,interactive)}
   h+=arrowsSVG(P,lite);
   return h+'</g>';
 }
