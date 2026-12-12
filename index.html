@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.36</title>
+<title>地圖製作 v2.37</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -12,6 +12,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
 header h1{font-size:18px;margin:0 12px 0 0;font-weight:700;color:var(--acc)}
 .hgrp{position:relative}
+#sideSw{display:flex}#sideSw button{border-radius:0;margin:0}#sideSw button:first-child{border-radius:6px 0 0 6px}#sideSw button:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
+body.lite #sideSw{display:none}
+.cc{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13px}.cc .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cc input[type=range]{width:80px}.cc .val{min-width:44px;font-size:12px;color:var(--muted)}.cc button{padding:2px 6px;font-size:12px}
 body.lite aside>details:not(#dLite){display:none}
 body.lite #tools .tgrp[data-grp=road],body.lite #tools .tgrp[data-grp=mark],body.lite #tools .tgrp[data-grp=page]{display:none}
 body.lite #fileMenu button[data-f=new],body.lite #fileMenu button[data-f=savelite]{display:none}
@@ -97,13 +100,14 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.36</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.37</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
     <button data-f="saveas">📝 另存專案（命名）<small>自己取名字存一份；之後「儲存專案」都存到這個名字</small></button>
     <button data-f="savelite">🔒 另存給朋友（精簡版）<small>對方打開後只能編輯資訊區的文字、照片和 QR 碼</small></button>
     <div class="fmName" id="fmName"></div></div></div>
+  <div id="sideSw" title="地圖分正面與背面，各自有範圍、道路、景點與資訊區；配色字型共用"><button data-side="0" class="on">正面</button><button data-side="1">背面</button></div>
   <button id="bNew" hidden>開新專案</button>
   <button id="bSave" class="pri">儲存專案</button>
   <button id="bUndo" title="復原上一步（Ctrl＋Z）">復原</button>
@@ -222,6 +226,9 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <textarea id="wishList" style="min-height:120px"></textarea>
   <div class="hint" id="wishResult"></div>
   <div class="hint">工具列「📍 景點」：點空白處新增景點、點圖示編輯、拖曳圖示或文字微調位置、雙擊圖示還原。</div>
+  <div class="subh">分類顯示與疏密</div>
+  <div class="hint">勾選＝顯示整個分類；滑桿＝同分類圖示之間至少隔幾 mm，太密時自動略過一些（手動移動過、推薦或我的店優先保留）；✕＝移除整個分類（可復原）。</div>
+  <div id="catCtl"></div>
   <div class="row"><input type="text" id="qPoi" placeholder="篩選景點" style="flex:1"><span class="stat" id="poiCount"></span></div>
   <div id="poiList" style="max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#14161a"></div>
   <div id="stPanel" style="border:1px dashed var(--acc);border-radius:8px;padding:8px;margin-top:8px;display:none">
@@ -412,6 +419,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="hint">「🗂 版面」模式可拖曳這個框、拖右下角圓點縮放。QR Code 建議至少 20 mm；網址空白時顯示虛線框。說明文字第一行是粗體。</div>
   <div class="row"><button id="bPrint" class="pri" style="flex:1">列印測試（A4）</button><button id="bPreviewPng2" style="flex:1">成品預覽 PNG</button></div>
   <div class="row"><button id="bPdf" class="pri" style="flex:1">📄 輸出正式 PDF（送印）</button><label><input type="checkbox" id="pdfMarks" checked> 加裁切線</label></div>
+  <div class="row"><label><input type="checkbox" id="pdfBoth" checked> PDF 含背面（有背面時輸出 2 頁）</label></div>
   <div class="row"><button id="bPdfSelf" style="flex:1">🖨 輸出自印 PDF（A4，無出血、無裁切線）</button></div>
   <div class="hint">PDF：向量、含 3mm 出血、字型內嵌（思源黑體＋霞鶩文楷，可商用）。勾「加裁切線」時頁面四周各多 10mm 放裁切線；印刷店若只要 303×216mm 的出血檔，就取消勾選。</div>
   <div class="hint">列印測試會開新視窗：選 A4、橫向、邊界「無」、比例 100%。也能選「另存為 PDF」。</div>
@@ -503,7 +511,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.36',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.37',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -654,7 +662,7 @@ function defaultState(){
     style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#2b7fc4',railOp:0.7,railW:1.5,metroW:1.4,metroStyle:'dash',wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
-    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],theme:{pal:'orig'},fills:[],motifs:null,perch:null,
+    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],theme:{pal:'orig'},fills:[],motifs:null,perch:null,catCfg:{},side:0,sides:null,
     layout:{panel:{on:true,side:'left',w:78,color:'#e8d9bf'},callout:{on:true,x:null,y:null,w:null,h:null,fs:3.2,title:'老街陶館 2F',shop:'仙道木雕坊',rest:'甕仔麵',restNote:'推薦・周二公休',elev:'電梯',guide:'出電梯右轉，左手邊就是我們，\n對面是甕仔麵。',lOn:true,lName:'肉桂捲',lNote:'',gfs:1,gw:0.42,galign:'start',leader:'curve',mark:'A',anchor:null,lColor:'#c0392b',lw:0.9,bend:0.35,arrow:true},compass:{on:true,size:14,x:null,y:null},title:{on:true,text:'鶯歌散步地圖',sub:'',fs:9,color:'#4a3424',bg:true,x:null,y:null},credit:{on:true,text:'地圖資料 © OpenStreetMap contributors\nopenstreetmap.org/copyright｜{日期}更新',fs:2,fmt:'ym',date:'',x:null,y:null}},
     zones:defaultZones(),
     stationCfg:{},stationStyle:{size:1.25,zhan:true,en:false,ref:true},
@@ -697,7 +705,7 @@ async function pickDir(){if(!window.showDirectoryPicker){alert('這個瀏覽器�
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 
 // ---------- undo ----------
-const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers','theme','fills','motifs','perch'];
+const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers','theme','fills','motifs','perch','catCfg'];
 let undoStack=[],redoStack=[];
 function snap(){const o={};UNDO_KEYS.forEach(k=>o[k]=S[k]);return JSON.stringify(o)}
 let lastSnap=null;
@@ -1655,11 +1663,11 @@ function saveProject(){S.savedAt=new Date().toISOString();const nm=S.projName?S.
 function loadProject(obj){
   if(!obj||obj.app!=='mapmaker')throw new Error('不是地圖製作的專案檔');
   const d=defaultState();S=Object.assign(d,obj);S.style=Object.assign(d.style,obj.style||{});S.simplify=Object.assign(defaultState().simplify,obj.simplify||{});S.core=Object.assign(defaultState().core,obj.core||{});S.poiStyle=Object.assign(defaultState().poiStyle,obj.poiStyle||{});S.labelStyle=Object.assign(defaultState().labelStyle,obj.labelStyle||{});S.labels=obj.labels||{};{const dl=defaultState().layout;const ol=obj.layout||{};S.layout=Object.assign({},ol,{panel:Object.assign(dl.panel,ol.panel||{}),callout:Object.assign(dl.callout,ol.callout||{}),compass:Object.assign(dl.compass,ol.compass||{}),title:Object.assign(dl.title,ol.title||{}),credit:Object.assign(dl.credit,ol.credit||{}),info:ol.info?Object.assign(infoDefaults(),ol.info):infoDefaults()})}if(!Array.isArray(S.zones))S.zones=defaultZones();S.stationCfg=obj.stationCfg||{};S.arrows=Array.isArray(obj.arrows)?obj.arrows:[];S.stickers=Array.isArray(obj.stickers)?obj.stickers:[];S.stationStyle=Object.assign(defaultState().stationStyle,obj.stationStyle||{});{const dg=defaultGuides();const og=obj.outGuides||{};S.outGuides=Object.assign(dg,og,{items:Array.isArray(og.items)?og.items:dg.items})}S.pois=obj.pois||[];S.pois.forEach(p=>{if(p.wc===undefined)p.wc=/^(老街陶館|鶯歌光點美學館)$/.test(p.name||'')});S.offsets=Object.assign({raw:{},light:{},strong:{}},obj.offsets||{});
-  featuresFor=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
+  featuresFor=null;undoStack=[];redoStack=[];if(isLite()&&(S.side|0)!==0)swapSide(0);updSideUI();lastSnap=snap();syncUI();refreshAll();updUndo();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});
 }
 $('bSave').onclick=saveProject;
 $('fProject').onchange=async()=>{const f=$('fProject').files[0];if(!f)return;$('fProject').value='';try{loadProject(JSON.parse(await f.text()));scheduleSave();msg('已開啟專案：'+f.name)}catch(e){msg('開啟失敗：'+e.message,true)}};
-$('bNew').onclick=()=>{if(!confirm('開新專案？目前的進度若未儲存將會遺失（自動暫存也會被覆蓋）。'))return;S=defaultState();featuresFor=null;F=null;selKey=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();scheduleSave();initView();msg('已開新專案')};
+$('bNew').onclick=()=>{if(!confirm('開新專案？目前的進度若未儲存將會遺失（自動暫存也會被覆蓋）。'))return;S=defaultState();featuresFor=null;F=null;updSideUI();selKey=null;undoStack=[];redoStack=[];lastSnap=snap();syncUI();refreshAll();updUndo();scheduleSave();initView();msg('已開新專案')};
 $('bGray').onclick=()=>{const on=!$('bGray').classList.contains('on');$('bGray').classList.toggle('on',on);svg.style.filter=on?'grayscale(1)':'';$('bGray').textContent=on?'灰階預覽：開':'灰階預覽';msg(on?'灰階預覽中：模擬黑白印表機的效果（只影響畫面，不影響輸出）':'已回到彩色')};
 $('bDir').onclick=pickDir;
 (async()=>{try{const h=await idbGet('dirHandle');if(h){dirHandle=h;updDirBtn()}}catch(e){}})();
@@ -1708,6 +1716,35 @@ function applyLiteUI(){const on=isLite();document.body.classList.toggle('lite',o
   else if(!on&&liteMoved){for(const [el,par,nx] of liteMoved.reverse())par.insertBefore(el,nx);liteMoved=null}
   if(on&&mode!=='view')setMode('view');try{renderCellsUI()}catch(e){}
   const hasShop=(L().cells||[]).some(c=>c.type==='text'&&c.shop);$('liteShopH').style.display=$('liteShop').style.display=hasShop?'':'none'}
+// ---- 正面／背面（v2.37）：S 上層放目前這一面，另一面收在 S.sides[i]；配色、字型、翻譯等共用 ----
+const SIDE_KEYS=['origin','bbox','osm','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','bboxLock','pois','poiPool','wish','labels','layout','zones','stationCfg','outGuides','arrows','stickers','fills','motifs','perch','catCfg'];
+function hasBack(){return !!(S.sides&&S.sides[1]&&S.sides[1].osm)||((S.side|0)===1&&!!S.osm)}
+function makeBack(fr){const o=JSON.parse(JSON.stringify(Object.assign({},fr,{osm:null,poiPool:null})));o.osm=fr.osm;o.poiPool=fr.poiPool;
+  o.maxLevel=2;o.groupState={};o.wayState={};o.offsets={raw:{},light:{},strong:{}};o.fills=[];o.labels={};
+  if(o.perch)delete o.perch.fixed;if(o.motifs)delete o.motifs.fixed;
+  o.pois=(o.pois||[]).filter(p=>p.mine||DEFAULT_ON_BACK.has(p.cat));o.catCfg={};
+  const l=o.layout||{};if(l.callout){l.callout.on=false;l.callout.leader='none'}
+  l.cells=[{id:'b'+Date.now().toString(36),type:'text',wt:1.4,shop:false,title:'',body:''}];o.layout=l;return o}
+function swapSide(i){const cur=S.side|0;if(i===cur)return;const o={};SIDE_KEYS.forEach(k=>o[k]=S[k]);
+  S.sides=Array.isArray(S.sides)?S.sides:[null,null];S.sides[cur]=o;
+  const n=S.sides[i]||makeBack(o);const d=defaultState();SIDE_KEYS.forEach(k=>S[k]=n[k]!==undefined?n[k]:d[k]);S.sides[i]=null;S.side=i;
+  featuresFor=null;F=null;geomCache=null;jCache={k:null,v:null};fillCache=new Map();lastGeom=null;buildFeaturesIfNeeded()}
+function withSide(i,fn){const cur=S.side|0;if(i===cur)return fn();swapSide(i);try{return fn()}finally{swapSide(cur)}}
+function updSideUI(){document.querySelectorAll('#sideSw button').forEach(b=>b.classList.toggle('on',+b.dataset.side===(S.side|0)));document.body.classList.toggle('backside',(S.side|0)===1)}
+function switchSide(i){if(i===(S.side|0))return;if(mode!=='view')setMode('view');const first=!(S.sides&&S.sides[i]);
+  swapSide(i);selKey=null;poiSel=null;lblSel=null;zoneSel=null;arrowSel=null;stickerSel=null;
+  undoStack=[];redoStack=[];lastSnap=snap();updUndo();syncUI();refreshAll();updSideUI();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});scheduleSave();
+  msg(i?(first?'已建立背面：先複製正面的範圍，只顯示主要道路。到「1. 底圖設定」框選大範圍後重新下載地圖資料。':'切換到背面'):'切換到正面')}
+document.querySelectorAll('#sideSw button').forEach(b=>b.onclick=()=>switchSide(+b.dataset.side));
+// ---- 分類顯示與疏密（v2.37）----
+function renderCatCtl(){const el=$('catCtl');if(!el)return;const cnt={};(S.pois||[]).forEach(p=>cnt[p.cat]=(cnt[p.cat]||0)+1);
+  const ks=Object.keys(CATS).filter(k=>cnt[k]);if(!ks.length){el.innerHTML='<div class="hint">（還沒有景點）</div>';return}
+  el.innerHTML=ks.map(k=>{const c=catCfg(k),g=+c.gap||0;return `<div class="cc" data-c="${k}"><input type="checkbox" ${c.hide?'':'checked'}><span class="nm"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CATS[k].color};margin-right:4px"></span>${CATS[k].n} ${cnt[k]}</span><input type="range" min="0" max="30" step="1" value="${g}"><span class="val">${g?'隔 '+g+' mm':'全部'}</span><button title="移除整個分類">✕</button></div>`}).join('')}
+$('catCtl').addEventListener('input',e=>{const row=e.target.closest('.cc');if(!row)return;const k=row.dataset.c;S.catCfg=S.catCfg||{};const c=S.catCfg[k]=Object.assign({},S.catCfg[k]);
+  if(e.target.type==='checkbox')c.hide=!e.target.checked;else if(e.target.type==='range'){c.gap=+e.target.value;row.querySelector('.val').textContent=c.gap?'隔 '+c.gap+' mm':'全部'}refresh()});
+$('catCtl').addEventListener('change',()=>commit());
+$('catCtl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.closest('.cc').dataset.c;const n=(S.pois||[]).filter(p=>p.cat===k).length;
+  if(!confirm(`移除全部「${CATS[k].n}」（${n} 個）？可以按「復原」救回來。`))return;S.pois=S.pois.filter(p=>p.cat!==k);if(S.catCfg)delete S.catCfg[k];poiSel=null;commit();refreshAll();msg(`已移除 ${n} 個「${CATS[k].n}」`)});
 function saveProjectAs(){const def=S.projName||('鶯歌地圖_'+ymd());const n=cleanName(prompt('專案名稱（存成「名稱.json」；之後按「儲存專案」都會存到這個名稱）',def));if(!n){msg('已取消另存');return}
   S.projName=n;saveProject()}
 
@@ -1790,7 +1827,9 @@ function poiShell(k,r,col,sw){
 const POI_FONT="'MMSans','Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei','PingFang TC',sans-serif";
 const WISH_DEFAULT=['老街陶館','鶯歌陶瓷博物館','新北市美術館','阿婆壽司','八條壽司','晶業越南料理','章記包子','日利素食','厚道飲食店','喝茶天','甕仔麵','星巴克','7-ELEVEN','全家','光點','古鐘樓公園','鶯歌國小','鶯歌郵局'].join('\n');
 const DRAFT_POIS=[{"name": "老街陶館", "cat": "taoguan", "lat": 24.9522004, "lon": 121.3480395, "note": "仙道木雕坊在2樓", "mine": true, "wc": true}, {"name": "甕仔麵", "cat": "food", "lat": 24.9522004, "lon": 121.3480395, "note": "老街陶館2樓・周二公休", "rec": true, "hidden": true}, {"name": "鶯歌陶瓷博物館", "cat": "museum", "lat": 24.9492281, "lon": 121.3520952, "note": ""}, {"name": "新北市美術館", "cat": "art", "lat": 24.9525351, "lon": 121.3574905, "note": ""}, {"name": "阿婆壽司", "cat": "sushi", "lat": 24.954429, "lon": 121.35222, "note": "24小時營業"}, {"name": "鶯歌郵局", "cat": "post", "lat": 24.9537949, "lon": 121.3522682, "note": ""}, {"name": "星巴克", "cat": "cafe", "lat": 24.9521743, "lon": 121.3473163, "note": ""}, {"name": "鶯歌光點美學館", "cat": "sight", "lat": 24.9517707, "lon": 121.3486522, "note": "", "wc": true}, {"name": "三號公園", "cat": "park", "lat": 24.9526286, "lon": 121.3493209, "note": ""}, {"name": "古鐘樓公園", "cat": "park", "lat": 24.9518261, "lon": 121.3534415, "note": "很高的溜滑梯"}, {"name": "鶯歌國小", "cat": "school", "lat": 24.9516302, "lon": 121.3458361, "note": ""}, {"name": "八條壽司", "cat": "sushi", "lat": 24.9552, "lon": 121.3465, "note": "周一公休", "verify": true}, {"name": "晶業越南料理", "cat": "food", "lat": 24.9552, "lon": 121.3475, "note": "", "verify": true}, {"name": "章記包子", "cat": "food", "lat": 24.9547, "lon": 121.3531, "note": "", "verify": true}, {"name": "喝茶天", "cat": "food", "lat": 24.95195, "lon": 121.34905, "note": "", "verify": true}, {"name": "厚道飲食店", "cat": "food", "lat": 24.951, "lon": 121.3476, "note": "", "verify": true}, {"name": "日利素食", "cat": "food", "lat": 24.9503, "lon": 121.3447, "note": "周一公休", "verify": true}, {"name": "7-ELEVEN", "cat": "conv", "lat": 24.95125, "lon": 121.34745, "note": "", "verify": true}, {"name": "全家", "cat": "conv", "lat": 24.9539, "lon": 121.3461, "note": "", "verify": true}, {"name": "穿越隧道", "cat": "tunnel", "lat": 24.9523, "lon": 121.3516, "note": "有行人專用道", "verify": true}, {"name": "鐵橋（拍火車／夕陽）", "cat": "sight", "lat": 24.9502, "lon": 121.3478, "note": "", "verify": true}];
-const DEFAULT_ON=new Set(['ubike','toilet','conv','museum','art','school','park','sight','post','taoguan']);
+const DEFAULT_ON_FRONT=new Set(['toilet','conv','museum','art','school','park','sight','post','taoguan']);
+const DEFAULT_ON_BACK=new Set(['ubike','metro','train','museum','art','sight','taoguan']);
+const DEFAULT_ON={has:k=>((S.side|0)?DEFAULT_ON_BACK:DEFAULT_ON_FRONT).has(k)};
 function catOf(t,name){
   const n=name||'';t=t||{};
   if(/陶館/.test(n))return 'taoguan';
@@ -1846,7 +1885,7 @@ function invFish(q){const f=makeFish();if(!f)return q;const p=q.slice();for(let 
 function placePois(c,fin,fish){
   const u=upm(),maxD=40/mPerUnit();
   const segs=[];c.kept.forEach(ids=>{for(let i=0;i<ids.length-1;i++)if(ids[i]!==ids[i+1])segs.push([ids[i],ids[i+1]])});
-  const all=(S.pois||[]).filter(p=>!p.hidden).map(p=>p);
+  const all=(S.pois||[]).filter(p=>!poiOff(p));
   for(const t of (S.osm&&S.osm.stations)||[])all.push(stationObj(t));
   const out=[];
   for(const p of all){
@@ -1863,8 +1902,17 @@ function placePois(c,fin,fish){
     pos=[pos[0]+(p.dx||0)*u,pos[1]+(p.dy||0)*u];
     out.push({p,pos});
   }
-  return out;
+  return thinPois(out);
 }
+function catCfg(c){S.catCfg=S.catCfg||{};return S.catCfg[c]||{}}
+function poiOff(p){return !!p.hidden||(!p.station&&!!catCfg(p.cat).hide)}
+function thinPois(out){const u=upm();const keep=[],byCat={};
+  for(const o of out){if(o.p.station){keep.push(o);continue}const g=+catCfg(o.p.cat).gap||0;if(!g){keep.push(o);continue}(byCat[o.p.cat]||(byCat[o.p.cat]=[])).push(o)}
+  for(const c in byCat){const g=(+catCfg(c).gap)*u;const pri=o=>(o.p.mine||o.p.rec?2:0)+((o.p.dx||o.p.dy||o.p.lx!=null)?1:0);
+    const L=byCat[c].map((o,i)=>[o,i]).sort((a,b)=>pri(b[0])-pri(a[0])||a[1]-b[1]).map(a=>a[0]);const got=[];
+    for(const o of L){if(got.some(k=>Math.hypot(k.pos[0]-o.pos[0],k.pos[1]-o.pos[1])<g))continue;got.push(o)}
+    keep.push(...got)}
+  return keep}
 function txtW(s,size){let w=0;for(const ch of String(s||''))w+=/[\u0000-ɏ]/.test(ch)?(/[A-Z0-9MW]/.test(ch)?0.64:0.55):/[\u2000-\u206F]/.test(ch)?0.5:1.0;return w*size}
 const SIDES=['r','l','b','t','tr','br','tl','bl'];
 function atmPill(cx,cy,h,u){const w=h*2.3;return `<g transform="translate(${f1(cx)} ${f1(cy)})"><rect x="${f1(-w/2)}" y="${f1(-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(h/2)}" fill="${PC.atm}" stroke="${PC.iconRim}" stroke-width="${f1(0.3*u)}"/><text y="${f1(h*0.24)}" text-anchor="middle" font-size="${f1(h*0.66)}" font-weight="900" fill="${PC.onIcon}" font-family="${POI_FONT}">ATM</text></g>`}
@@ -2063,7 +2111,7 @@ function matchWish(){
   $('wishResult').innerHTML=`已加入 ${added} 個。`+(miss.length?`<br>OSM 上找不到：<b>${miss.map(esc).join('、')}</b><br>請用工具列「📍 景點」在地圖上點選位置手動新增。`:'');
 }
 // ----- POI list & panel -----
-function renderPoiList(){
+function renderPoiList(){try{renderCatCtl()}catch(e){}
   const el=$('poiList');if(!el)return;const q=$('qPoi').value.trim();
   const ps=(S.pois||[]).filter(p=>!q||(p.name||'').includes(q));
   $('poiCount').textContent=`${(S.pois||[]).length} 個`;
@@ -2221,7 +2269,7 @@ function coVal(c,f,d){return c[f]!=null?c[f]:d}
 function trItems(){const out=[];const add=(key,zh,grp,base)=>{if(zh!=null&&String(zh).trim()!=='')out.push({key,zh:String(zh),grp,base})};
   const t=L().title;if(t&&t.on){add('title',t.text,'other');add('title:sub',t.sub,'other')}
   if(F)for(const key in F.groups){const g=F.groups[key];if(!lblShown(g)||!g.ways.some(isVisible))continue;const c=lblCfg(key);add('road:'+key,(c.zh!=null&&c.zh!=='')?c.zh:g.name,'road',g.name)}
-  for(const p of S.pois||[]){if(p.hidden)continue;add('poi:'+p.id+':name',p.name,'poi');add('poi:'+p.id+':note',p.note,'poi');if(out.length&&out[out.length-1].key==='poi:'+p.id+':note')out[out.length-1].ctx=String(p.name||'').replace(/\n/g,'')+'｜備註'}
+  for(const p of S.pois||[]){if(poiOff(p))continue;add('poi:'+p.id+':name',p.name,'poi');add('poi:'+p.id+':note',p.note,'poi');if(out.length&&out[out.length-1].key==='poi:'+p.id+':note')out[out.length-1].ctx=String(p.name||'').replace(/\n/g,'')+'｜備註'}
   for(const st of (S.osm&&S.osm.stations)||[]){const c=stationCfgOf(st),si=stationInfo(st);add('st:'+st.id,(c.zh!=null&&c.zh!=='')?c.zh:si.label,'other')}
   for(const z of S.zones||[])if(z.on!==false&&z.lbl!==false)add('zone:'+z.id,z.name,'other');
   const c=L().callout;if(c&&c.on)for(const [f,d] of CO_TR_FIELDS)add('co:'+f,coVal(c,f,d),'other');
@@ -2234,7 +2282,7 @@ function trItems(){const out=[];const add=(key,zh,grp,base)=>{if(zh!=null&&Strin
 function withLang(fn){const Lg=curLang();if(Lg==='zh')return fn();trMissing=new Map();const undo=[];
   const set=(o,k,v)=>{undo.push([o,k,o[k],Object.prototype.hasOwnProperty.call(o,k)]);o[k]=v};
   try{
-    for(const p of S.pois||[]){if(p.hidden)continue;set(p,'name',trWrapName(TR('poi:'+p.id+':name',p.name)));if(p.note)set(p,'note',TR('poi:'+p.id+':note',p.note))}
+    for(const p of S.pois||[]){if(poiOff(p))continue;set(p,'name',trWrapName(TR('poi:'+p.id+':name',p.name)));if(p.note)set(p,'note',TR('poi:'+p.id+':note',p.note))}
     S.labels=S.labels||{};
     if(F)for(const key in F.groups){const g=F.groups[key];if(!lblShown(g))continue;const c0=S.labels[key];const zh=(c0&&c0.zh!=null&&c0.zh!=='')?c0.zh:g.name;const v=TR('road:'+key,zh);
       if(v!==zh){if(!c0){undo.push([S.labels,key,undefined,false]);S.labels[key]={}}set(S.labels[key],'zh',v)}}
@@ -2364,24 +2412,27 @@ function pdfHalos(svgEl,pxW){const mmPerPx=PAGE.bw/pxW;const groups=new Map();
   svgEl.querySelectorAll('[paint-order]').forEach(e=>e.removeAttribute('paint-order'))}
 function pdfCropMarks(pdf,m){const B=PAGE.bleed,x0=m+B,y0=m+B,x1=x0+PAGE.tw,y1=y0+PAGE.th,a=B+1,b=m+B-0.5;pdf.setDrawColor(0,0,0,1);pdf.setLineWidth(0.1);
   for(const [x,sx] of [[x0,-1],[x1,1]])for(const [y,sy] of [[y0,-1],[y1,1]]){pdf.line(x+sx*a,y,x+sx*b,y);pdf.line(x,y+sy*a,x,y+sy*b)}}
-async function exportPDF(opt){opt=opt||{};await preloadPhotos();const str=exportPreviewString();if(!str){msg('請先載入資料',true);return}
+function pdfSideStrings(){const cur=S.side|0;const both=$('pdfBoth').checked&&hasBack();const out=[];
+  for(const i of both?[0,1]:[cur]){const st=withSide(i,()=>exportPreviewString());if(st)out.push(st)}return out}
+async function exportPDF(opt){opt=opt||{};await Promise.all([preloadPhotos(),hasBack()?withSide(1-(S.side|0),preloadPhotos):0]);const strs=pdfSideStrings();if(!strs.length){msg('請先載入資料',true);return}const str=strs[0];
   busy(true,'產生 PDF 中…（字型較大，第一次約需 10～30 秒）');let host=null;
   try{await loadScript('lib/jspdf.umd.min.js');await loadScript('lib/svg2pdf.umd.min.js');
-    const root=pdfPrepSVG(str);const fams=new Set(['MMSans',...[...root.querySelectorAll('[font-family]')].map(e=>e.getAttribute('font-family'))].filter(f=>PDF_FAMS[f]));
+    const roots=strs.map(pdfPrepSVG);const root=roots[0];const fams=new Set(['MMSans',...roots.flatMap(r=>[...r.querySelectorAll('[font-family]')].map(e=>e.getAttribute('font-family')))].filter(f=>PDF_FAMS[f]));
     const fonts=await getPdfFonts([...fams].flatMap(f=>PDF_FAMS[f]));if(!fonts){busy(false);return}
     const self=!!opt.self;const marks=!self&&$('pdfMarks').checked,m=marks?10:0,W=self?PAGE.tw:PAGE.bw+m*2,H=self?PAGE.th:PAGE.bh+m*2;const ox=self?-PAGE.bleed:m,oy=self?-PAGE.bleed:m;
     const pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H],compress:true,putOnlyUsedFonts:true});
     for(const [fam,style,file] of [...fams].flatMap(f=>[[f,'normal',PDF_FAMS[f][0]],[f,'bold',PDF_FAMS[f][1]]])){const v=fam+'-'+style+'.ttf';pdf.addFileToVFS(v,fonts[file]);pdf.addFont(v,fam,style,undefined,'Identity-H')}
     pdf.setFont('MMSans','normal');
     const miss=new Set();const has=(fam,ch)=>{try{const f=pdf.internal.getFont(fam,'normal');const cm=f&&f.metadata&&f.metadata.cmap&&f.metadata.cmap.unicode&&f.metadata.cmap.unicode.codeMap;return !cm||cm[ch.codePointAt(0)]!=null}catch(e){return true}};
-    root.querySelectorAll('text').forEach(t=>{const fam=(t.closest('[font-family]')||root).getAttribute('font-family');for(const ch of t.textContent)if(ch.trim()&&!has(fam,ch))miss.add(ch)});
+    for(const rt of roots)rt.querySelectorAll('text').forEach(t=>{const fam=(t.closest('[font-family]')||rt).getAttribute('font-family');for(const ch of t.textContent)if(ch.trim()&&!has(fam,ch))miss.add(ch)});
+    for(let pi=0;pi<roots.length;pi++){const rt=roots[pi];if(pi)pdf.addPage([W,H],'landscape');
     pdf.setFillColor(themeStyle().bg||'#ffffff');pdf.rect(self?0:m,self?0:m,self?W:PAGE.bw,self?H:PAGE.bh,'F');
-    host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:10px;height:10px;overflow:hidden';host.appendChild(document.importNode(root,true));document.body.appendChild(host);pdfHalos(host.firstChild,+root.getAttribute('width')||PAGE.pxW);
-    await pdf.svg(host.firstChild,{x:ox,y:oy,width:PAGE.bw,height:PAGE.bh});
-    if(marks)pdfCropMarks(pdf,m);
+    host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:10px;height:10px;overflow:hidden';host.appendChild(document.importNode(rt,true));document.body.appendChild(host);pdfHalos(host.firstChild,+rt.getAttribute('width')||PAGE.pxW);
+    await pdf.svg(host.firstChild,{x:ox,y:oy,width:PAGE.bw,height:PAGE.bh});host.remove();host=null;
+    if(marks)pdfCropMarks(pdf,m)}
     pdf.setProperties({title:'map-maker',creator:'map-maker v'+APP.ver});
     const blob=pdf.output('blob');busy(false);
-    await saveOut(blob,outName((curLang()==='zh'?'':curLang())+(self?(curLang()==='zh'?'':'_')+'A4':''),'pdf'),(self?'A4 自印 PDF':'PDF')+' 已輸出（'+(blob.size/1048576).toFixed(1)+' MB）');
+    await saveOut(blob,outName((curLang()==='zh'?'':curLang())+(self?(curLang()==='zh'?'':'_')+'A4':''),'pdf'),(self?'A4 自印 PDF':'PDF')+(roots.length>1?'（正反 2 頁）':'')+' 已輸出（'+(blob.size/1048576).toFixed(1)+' MB）');
     if(miss.size)msg('PDF 已輸出，但這些字內建字型沒有，PDF 裡會是空白：'+[...miss].join(' ')+'（請改用其他字）',true);
   }catch(e){busy(false);console.error(e);msg('PDF 產生失敗：'+e.message,true)}finally{if(host)host.remove()}}
 
