@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>地圖製作 v2.37</title>
+<title>地圖製作 v2.38</title>
 <style>
 :root{--bg:#16181c;--panel:#1f2228;--panel2:#272b33;--line:#363b45;--text:#e8e6e1;--muted:#9aa0aa;--acc:#e0a45c;--acc2:#5fb3a8;--danger:#e06c5c;}
 *{box-sizing:border-box}
@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 header{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
 header h1{font-size:18px;margin:0 12px 0 0;font-weight:700;color:var(--acc)}
 .hgrp{position:relative}
+body:not(.backside) .backOnly{display:none}
 #sideSw{display:flex}#sideSw button{border-radius:0;margin:0}#sideSw button:first-child{border-radius:6px 0 0 6px}#sideSw button:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
 body.lite #sideSw{display:none}
 .cc{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13px}.cc .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cc input[type=range]{width:80px}.cc .val{min-width:44px;font-size:12px;color:var(--muted)}.cc button{padding:2px 6px;font-size:12px}
@@ -100,7 +101,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <body>
 <div id="app">
 <header>
-  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.37</span>
+  <h1>地圖製作</h1><span class="ver" id="verTxt">v2.38</span>
   <div class="hgrp" id="fileMenu"><button id="bFile">📂 專案 ▾</button><div class="hmenu">
     <button data-f="new">📄 開新專案<small>清空目前的地圖，從頭開始</small></button>
     <button data-f="open">📂 開啟專案<small>讀取之前存的 .json 專案檔</small></button>
@@ -127,6 +128,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <details id="dBase"><summary>1. 底圖設定</summary><div class="sec">
   <div class="hint">一開始建立底圖時才需要：資料範圍、道路取捨、造型、核心放大、頁面。底圖做好後通常不用再打開。</div>
 <details id="d1"><summary>範圍與資料</summary><div class="sec">
+  <div class="row backOnly"><button id="bClearBack" style="flex:1">🧹 清空背面重新開始</button></div>
   <div class="row"><input type="text" id="qSearch" placeholder="搜尋地名，例：鶯歌老街" style="flex:1"><button id="bSearch">搜尋</button></div>
   <div class="row"><button id="bPreset">使用預設範圍：鶯歌老街周邊</button></div>
   <div class="hint">或按上方工具列「框選範圍」，在地圖上拖出一個方框。範圍建議 2 公里以內。</div>
@@ -142,6 +144,11 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><label>底圖透明度</label><input type="range" id="tileOp" min="0" max="1" step="0.05"><span class="val" id="tileOpV"></span></div>
 </div></details>
 <details id="d2"><summary>道路挑選</summary><div class="sec">
+  <div class="subh" style="margin-top:0">🚲 單車路線</div>
+  <div class="row"><label><input type="checkbox" id="bkOn"> 顯示單車路線</label><label><input type="checkbox" id="bkDash"> 虛線</label><label><input type="checkbox" id="bkLbl"> 路線名稱</label><input type="color" id="bkColor"></div>
+  <div class="row"><label>線寬 mm</label><input type="range" id="bkW" min="0.4" max="3" step="0.1"><span class="val" id="bkWV"></span></div>
+  <div class="row"><label>名稱字級</label><input type="range" id="bkFs" min="1.6" max="5" step="0.1"><span class="val" id="bkFsV"></span></div>
+  <div class="hint" id="bkStat"></div>
   <div class="row"><label>顯示到</label><input type="range" id="maxLevel" min="1" max="6" step="1"><span class="val" id="maxLevelV" style="min-width:90px"></span></div>
   <div class="hint">先用滑桿決定大概要顯示到哪一級，再用工具列的「點選道路」逐條保留或刪除。<br>點一下＝整條同名道路；按住 <kbd>Alt</kbd> 點＝只切換那一小段。</div>
   <div class="row"><input type="text" id="qRoad" placeholder="篩選路名" style="flex:1"><button id="bRoadReset" title="清除所有手動挑選">全部重設</button></div>
@@ -221,6 +228,10 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
   <div class="row"><button id="bDraftPois" class="pri" style="flex:1">載入草稿店家</button></div>
   <div class="hint">一次載入草稿上的店家與景點（含公休備註）。標 ⚠ 的位置是推估的，請在地圖上確認或拖曳修正，再取消「位置待確認」。</div>
   <div class="row"><button id="bPoisIn" style="flex:1">匯入景點清單</button><button id="bPoisOut" style="flex:1">匯出景點清單</button><input type="file" id="fPois" accept=".json" hidden></div>
+  <div class="subh">🔎 搜尋景點</div>
+  <div class="row"><input type="text" id="qFind" placeholder="輸入名稱，例：鶯歌石、三鶯大橋" style="flex:1"><button id="bFind">搜尋</button></div>
+  <div class="hint">在目前的地圖範圍裡搜尋開放街圖的所有資料（不限分類），點「加入」放到地圖上；分類可以之後再改。找不到就用工具列「📍 景點」直接在地圖上點位置新增。</div>
+  <div id="findRes"></div>
   <div class="row" style="justify-content:space-between"><b>店家清單比對</b><button id="bWish">比對並加入</button></div>
   <div class="hint">一行一個名稱。連鎖店（7-ELEVEN、全家、星巴克）會加入範圍內所有分店。</div>
   <textarea id="wishList" style="min-height:120px"></textarea>
@@ -511,7 +522,7 @@ kbd{background:#2d3139;border:1px solid #444;border-radius:4px;padding:0 4px;fon
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
-const APP={name:'地圖製作',ver:'2.37',file:'mapmaker'};
+const APP={name:'地圖製作',ver:'2.38',file:'mapmaker'};
 // ---- 色票（v2.17）：印在地圖上的固定顏色集中在這裡；之後的「風格」只要換這張表 ----
 // 底圖主色（底色、道路、公園、河、鐵路、捷運）仍在 S.style，可在側欄調整
 const PAL0={
@@ -662,7 +673,7 @@ function defaultState(){
     style:{bg:'#f2ead9',road:'#ffffff',casing:'#8f8172',park:'#b7d59c',water:'#9fcbd8',rail:'#4a4a4a',metro:'#2b7fc4',railOp:0.7,railW:1.5,metroW:1.4,metroStyle:'dash',wL:2.6,wM:1.7,wS:1.0,wC:0.35,outRail:false,marks:true},
     tiles:'osm',tileOp:0.45,
     prompt:DEFAULT_PROMPT,
-    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],theme:{pal:'orig'},fills:[],motifs:null,perch:null,catCfg:{},side:0,sides:null,
+    pois:[],poiPool:null,wish:null,poiStyle:{icon:5.5,font:3.2,notes:true,wcSize:0.65,wcMode:'badge'},arrows:[],stickers:[],theme:{pal:'orig'},fills:[],motifs:null,perch:null,catCfg:{},bike:null,side:0,sides:null,
     layout:{panel:{on:true,side:'left',w:78,color:'#e8d9bf'},callout:{on:true,x:null,y:null,w:null,h:null,fs:3.2,title:'老街陶館 2F',shop:'仙道木雕坊',rest:'甕仔麵',restNote:'推薦・周二公休',elev:'電梯',guide:'出電梯右轉，左手邊就是我們，\n對面是甕仔麵。',lOn:true,lName:'肉桂捲',lNote:'',gfs:1,gw:0.42,galign:'start',leader:'curve',mark:'A',anchor:null,lColor:'#c0392b',lw:0.9,bend:0.35,arrow:true},compass:{on:true,size:14,x:null,y:null},title:{on:true,text:'鶯歌散步地圖',sub:'',fs:9,color:'#4a3424',bg:true,x:null,y:null},credit:{on:true,text:'地圖資料 © OpenStreetMap contributors\nopenstreetmap.org/copyright｜{日期}更新',fs:2,fmt:'ym',date:'',x:null,y:null}},
     zones:defaultZones(),
     stationCfg:{},stationStyle:{size:1.25,zhan:true,en:false,ref:true},
@@ -705,7 +716,7 @@ async function pickDir(){if(!window.showDirectoryPicker){alert('這個瀏覽器�
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 
 // ---------- undo ----------
-const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers','theme','fills','motifs','perch','catCfg'];
+const UNDO_KEYS=['bbox','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','style','pois','poiStyle','labels','labelStyle','layout','zones','stationCfg','stationStyle','outGuides','arrows','stickers','theme','fills','motifs','perch','catCfg','bike'];
 let undoStack=[],redoStack=[];
 function snap(){const o={};UNDO_KEYS.forEach(k=>o[k]=S[k]);return JSON.stringify(o)}
 let lastSnap=null;
@@ -723,7 +734,7 @@ let saveTimer=null;
 function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{S.savedAt=new Date().toISOString();await idbSet('autosave',JSON.stringify(S));}catch(e){console.warn(e)}},1500)}
 
 // ---------- data ingest ----------
-const KEEP_TAGS=['highway','name','name:en','name:zh','railway','leisure','landuse','natural','waterway','water','ref','layer','bridge','tunnel','area','public_transport','station','type','service'];
+const KEEP_TAGS=['highway','name','name:en','name:zh','railway','leisure','landuse','natural','waterway','water','ref','layer','bridge','tunnel','area','public_transport','station','type','service','bicycle','route'];
 function pickTags(t){if(!t)return undefined;const o={};let any=false;for(const k of KEEP_TAGS)if(t[k]!=null){o[k]=t[k];any=true}return any?o:undefined}
 function ingest(elements){
   const nodes={},ways=[],rels=[],stations=[];
@@ -782,12 +793,13 @@ function joinRings(parts){
   return rings;
 }
 function buildFeatures(){
-  F={roads:[],rails:[],areas:[],wlines:[],groups:{},byId:{}};
+  F={roads:[],rails:[],areas:[],wlines:[],bike:[],groups:{},byId:{}};const bikeSeen=new Set();
   if(!S.osm)return;
   const N=S.osm.nodes;const wayById={};
   const railCand=[];
   for(const w of S.osm.ways){
     wayById[w.id]=w;const t=w.tags||{};const nodes=w.nodes.filter(id=>N[id]);if(nodes.length<2)continue;
+    if(t.highway&&(t.highway==='cycleway'||(t.bicycle==='designated'&&/^(path|footway|track|pedestrian|service|unclassified|residential)$/.test(t.highway)))){F.bike.push({id:w.id,nodes,name:normName(t.name)});bikeSeen.add(w.id)}
     if(t.highway){
       const lv=HW[(t.highway||'').replace('_link','')]||0;
       if(lv&&t.area!=='yes'){
@@ -804,6 +816,8 @@ function buildFeatures(){
     if(at&&nodes[0]===nodes[nodes.length-1]&&nodes.length>3){F.areas.push({type:at,rings:[nodes]});continue}
     if(t.waterway&&/^(river|stream|canal|drain|ditch)$/.test(t.waterway))F.wlines.push({id:w.id,nodes,kind:t.waterway});
   }
+  for(const r of S.osm.rels){if(!r.tags||r.tags.route!=='bicycle')continue;const rn=normName(r.tags.name);
+    for(const m of r.members){const w=wayById[m.ref];if(!w)continue;if(bikeSeen.has(w.id)){if(rn){const b=F.bike.find(x=>x.id===w.id);if(b&&!b.name)b.name=rn}continue}const nd=w.nodes.filter(id=>N[id]);if(nd.length<2)continue;bikeSeen.add(w.id);F.bike.push({id:w.id,nodes:nd,name:rn||normName((w.tags||{}).name)})}}
   for(const r of S.osm.rels){
     const at=areaType(r.tags);if(!at||!(r.tags.type==='multipolygon'||r.tags.type==='boundary'||!r.tags.type))continue;
     const outer=[],inner=[];
@@ -922,12 +936,13 @@ function computeGeom(opt={}){
       hidden:c.hiddenP.map(h=>({r:h.r,d:polyD(mv(h.pts))})),
       areas:c.areasP.map(a=>({type:a.type,d:a.rings.map(r=>polyD(mv(r),true)).join('')})),
       wl:c.wlP.map(w=>({kind:w.kind,d:polyD(mv(w.pts))})),
+      bike:(c.bikeP||[]).map(w=>{const pts=mv(w.pts);return {name:w.name,a:w.a,b:w.b,pts,d:polyD(pts)}}),
       rails:c.railsP.map(w=>{const pts=mv(w.pts);return {kind:w.kind,bridge:w.bridge,pts,d:polyD(pts)}}),
       stations:c.stationsP.map(t=>({s:t.s,p:D?D(t.p[0],t.p[1]):t.p}))
     };
   }
   const o=c.out;
-  return {roads,hidden:o.hidden,areas:o.areas,wl:o.wl,rails:o.rails,stations:o.stations,pois:placePois(c,fin,fish),labels:placeLabels(c,fin),pre:c.pre,fin,imp:c.imp,kept:c.kept,fish};
+  return {roads,hidden:o.hidden,areas:o.areas,wl:o.wl,bike:o.bike||[],rails:o.rails,stations:o.stations,pois:placePois(c,fin,fish),labels:placeLabels(c,fin),pre:c.pre,fin,imp:c.imp,kept:c.kept,fish};
 }
 function computeBase(opt,fish,md){
   const N=S.osm.nodes,mpu=mPerUnit();
@@ -957,9 +972,10 @@ function computeBase(opt,fish,md){
   const hiddenP=opt.noHidden?[]:hid.map(r=>({r,pts:simp(r.nodes,lightTol)}));
   const areasP=F.areas.map(a=>({type:a.type,rings:a.rings.map(ring=>simp(ring,lightTol))}));
   const wlP=F.wlines.map(w=>({kind:w.kind,pts:simp(w.nodes,lightTol)}));
+  const bikeP=(F.bike||[]).map(w=>({name:w.name,a:w.nodes[0],b:w.nodes[w.nodes.length-1],pts:simp(w.nodes,lightTol)}));
   const railsP=F.rails.map(w=>({kind:w.kind,bridge:w.bridge,pts:simp(w.nodes,lightTol*2)}));
   const stationsP=(S.osm.stations||[]).map(s=>{let p=proj(s.lat,s.lon);if(fish)p=fish(p[0],p[1]);return {s,p}});
-  return {vis,hiddenP,areasP,wlP,railsP,stationsP,pre,imp,kept,B,dsig:null};
+  return {vis,hiddenP,areasP,wlP,bikeP,railsP,stationsP,pre,imp,kept,B,dsig:null};
 }
 
 // ---------- frame ----------
@@ -1159,6 +1175,21 @@ function perchFix(){const m=PER();if(Array.isArray(m.fixed))return;const P=pgMM(
 let lastMotifs=[];
 function motifsSVG(g,interactive){const m=MOT();if(!m.on||!g){lastMotifs=[];return ''}const acc=motifPlace(g);lastMotifs=acc;return motifRender(acc,interactive)}
 function motifFix(){const m=MOT();if(Array.isArray(m.fixed))return;const P=pgMM();if(!P)return;m.fixed=lastMotifs.map(a=>({x:+((a.p[0]-P.X(0))/P.u).toFixed(2),y:+((a.p[1]-P.Y(0))/P.u).toFixed(2),k:a.k,sc:+a.sc.toFixed(3),rot:+(+a.rot).toFixed(1),fl:a.fl,pc:a.pc}))}
+// ---- 單車路線（v2.38）：專用自行車道＋自行車路線，獨立一層，不受道路等級影響 ----
+function BK(){if(!S.bike)S.bike={on:false,color:'#2e9e4f',w:1.0,dash:true,label:true,fs:2.6};return S.bike}
+function bikeChains(list){const by={};for(const w of list){if(!w.name)continue;(by[w.name]||(by[w.name]=[])).push(w)}const out=[];
+  for(const nm in by){let parts=by[nm].map(w=>({a:w.a,b:w.b,pts:w.pts.slice()}));let best=null,bl=0;
+    while(parts.length){let cur=parts.shift(),grew=true;while(grew){grew=false;for(let i=0;i<parts.length;i++){const p=parts[i];
+      if(p.a===cur.b){cur={a:cur.a,b:p.b,pts:cur.pts.concat(p.pts.slice(1))}}else if(p.b===cur.b){cur={a:cur.a,b:p.a,pts:cur.pts.concat(p.pts.slice(0,-1).reverse())}}
+      else if(p.b===cur.a){cur={a:p.a,b:cur.b,pts:p.pts.slice(0,-1).concat(cur.pts)}}else if(p.a===cur.a){cur={a:p.b,b:cur.b,pts:p.pts.slice(1).reverse().concat(cur.pts)}}else continue;parts.splice(i,1);grew=true;break}}
+      let L=0;for(let i=1;i<cur.pts.length;i++)L+=Math.hypot(cur.pts[i][0]-cur.pts[i-1][0],cur.pts[i][1]-cur.pts[i-1][1]);if(L>bl){bl=L;best=cur.pts}}
+    if(best)out.push({name:nm,pts:best,L:bl})}return out}
+function bikeSVG(g,u){const b=BK();if(!b.on||!g||!g.bike||!g.bike.length)return '';const d=g.bike.map(x=>x.d).join('');const w=(b.w||1)*u;
+  let h=`<g class="bike"><path d="${d}" fill="none" stroke="${PC.halo||'#fff'}" stroke-width="${f1(w+0.7*u)}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".85"/><path d="${d}" fill="none" stroke="${b.color}" stroke-width="${f1(w)}" stroke-linecap="round" stroke-linejoin="round"${b.dash?` stroke-dasharray="${f1(w*2.6)} ${f1(w*1.6)}"`:''}/>`;
+  if(b.label){const fs=(b.fs||2.6)*u;for(const c of bikeChains(g.bike)){const nm=TR('bike:'+c.name,c.name);if(c.L<txtW(nm,fs)*1.3)continue;const li=lineInfo(c.pts);const p=pointAt(li,li.L/2),q=pointAt(li,li.L/2+fs);let a=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;if(a>90)a-=180;if(a<-90)a+=180;
+    const nx=-Math.sin(a*Math.PI/180),ny=Math.cos(a*Math.PI/180),off=w/2+fs*0.75,X=p[0]+nx*off,Y=p[1]+ny*off;
+    h+=`<text x="${f1(X)}" y="${f1(Y)}" transform="rotate(${f1(a)} ${f1(X)} ${f1(Y)})" text-anchor="middle" dominant-baseline="middle" font-size="${f1(fs)}" font-weight="700" fill="${b.color}" stroke="${PC.halo||'#fff'}" stroke-width="${f1(fs*0.22)}" paint-order="stroke" stroke-linejoin="round" font-family="${POI_FONT}">${esc(nm)}</text>`}}
+  return h+'</g>'}
 function mapSVG(g,opt){
   const st=themeStyle(),u=upm(),th=curTheme(),wa=th.wash,rd=+SX('round',0)||0;
   const WR=d=>d,WA=d=>rd>0?roundD(d,rd*u):d;
@@ -1182,6 +1213,7 @@ function mapSVG(g,opt){
   const jr=+SX('jRound',0)||0;
   for(const c of order){const ds=WR(nor.filter(x=>x.cat===c).map(x=>x.d).join(''));if(ds)h+=`<path d="${ds}" fill="none" stroke="${c==='L'&&st.roadL?st.roadL:st.road}" stroke-width="${W[c]}" stroke-linecap="round" stroke-linejoin="round"/>`}
   if(jr>0)h+=junctionSVG(nor,st,W,C,jr*u,false);
+  h+=bikeSVG(g,u);
   if(opt.rails){
     const rr=g.rails.filter(r=>r.kind==='rail').map(r=>r.d).join(''),mm=g.rails.filter(r=>r.kind==='metro').map(r=>r.d).join('');
     h+=`<g opacity="${st.railOp}">`;
@@ -1201,7 +1233,7 @@ function mapSVG(g,opt){
 }
 let rafPending=false;
 function refresh(){if(rafPending)return;rafPending=true;requestAnimationFrame(()=>{rafPending=false;renderMap();renderOverlay()})}
-function refreshAll(){buildFeaturesIfNeeded();try{renderLangList()}catch(e){};renderRoadList();renderPoiList();renderLblList();renderZoneList();renderArrowList();renderStickerList();refresh();renderTiles();updStats()}
+function refreshAll(){buildFeaturesIfNeeded();try{syncBikeUI()}catch(e){}try{renderLangList()}catch(e){};renderRoadList();renderPoiList();renderLblList();renderZoneList();renderArrowList();renderStickerList();refresh();renderTiles();updStats()}
 let featuresFor=null;
 function buildFeaturesIfNeeded(){if(featuresFor!==S.osm){buildFeatures();featuresFor=S.osm}}
 function renderMap(){return withLang(()=>withUC(renderMap0))}
@@ -1577,6 +1609,7 @@ $('bFrameFit').onclick=()=>{fitFrame();commit();refresh();updStats();fitTo(frame
 $('aiPrompt').oninput=()=>{S.prompt=$('aiPrompt').value;scheduleSave()};
 $('bCopyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);msg('提示詞已複製')}catch(e){$('aiPrompt').select();document.execCommand('copy');msg('提示詞已複製')}};
 function syncUI(){
+  try{syncBikeUI()}catch(e){}
   try{if(typeof applyLiteUI==='function')applyLiteUI()}catch(e){}
   try{syncLangUI()}catch(e){}
   try{syncThemeUI()}catch(e){}
@@ -1594,7 +1627,7 @@ function syncUI(){
 // ---------- fetch data ----------
 function fetchT(url,opt,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(t))}
 function overpassQuery(b){const bb=`${b[0]},${b[1]},${b[2]},${b[3]}`;
-  return `[out:json][timeout:90];(way["highway"](${bb});way["railway"](${bb});way["leisure"~"^(park|garden|playground|pitch|recreation_ground)$"](${bb});way["landuse"~"^(grass|recreation_ground|forest|meadow|village_green|reservoir|basin)$"](${bb});way["natural"~"^(water|wood|scrub|grassland)$"](${bb});way["waterway"](${bb});relation["natural"="water"](${bb});relation["waterway"="riverbank"](${bb});relation["leisure"="park"](${bb});node["railway"~"^(station|halt)$"](${bb});node["public_transport"="station"](${bb}););(._;>;);out body qt;`}
+  return `[out:json][timeout:90];(way["highway"](${bb});way["railway"](${bb});way["leisure"~"^(park|garden|playground|pitch|recreation_ground)$"](${bb});way["landuse"~"^(grass|recreation_ground|forest|meadow|village_green|reservoir|basin)$"](${bb});way["natural"~"^(water|wood|scrub|grassland)$"](${bb});way["waterway"](${bb});relation["natural"="water"](${bb});relation["waterway"="riverbank"](${bb});relation["leisure"="park"](${bb});relation["route"="bicycle"](${bb});node["railway"~"^(station|halt)$"](${bb});node["public_transport"="station"](${bb}););(._;>;);out body qt;`}
 async function fetchData(){
   if(!S.bbox){msg('請先設定範圍（預設範圍或框選）',true);return}
   const b=S.bbox;const area=(b[2]-b[0])*(b[3]-b[1]);if(area>0.0016&&!confirm('範圍偏大，下載與操作可能較慢，確定繼續？'))return;
@@ -1717,14 +1750,18 @@ function applyLiteUI(){const on=isLite();document.body.classList.toggle('lite',o
   if(on&&mode!=='view')setMode('view');try{renderCellsUI()}catch(e){}
   const hasShop=(L().cells||[]).some(c=>c.type==='text'&&c.shop);$('liteShopH').style.display=$('liteShop').style.display=hasShop?'':'none'}
 // ---- 正面／背面（v2.37）：S 上層放目前這一面，另一面收在 S.sides[i]；配色、字型、翻譯等共用 ----
-const SIDE_KEYS=['origin','bbox','osm','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','bboxLock','pois','poiPool','wish','labels','layout','zones','stationCfg','outGuides','arrows','stickers','fills','motifs','perch','catCfg'];
+const SIDE_KEYS=['origin','bbox','osm','maxLevel','groupState','wayState','groupWidth','simplify','offsets','core','frame','bboxLock','pois','poiPool','wish','labels','layout','zones','stationCfg','outGuides','arrows','stickers','fills','motifs','perch','catCfg','bike'];
 function hasBack(){return !!(S.sides&&S.sides[1]&&S.sides[1].osm)||((S.side|0)===1&&!!S.osm)}
-function makeBack(fr){const o=JSON.parse(JSON.stringify(Object.assign({},fr,{osm:null,poiPool:null})));o.osm=fr.osm;o.poiPool=fr.poiPool;
-  o.maxLevel=2;o.groupState={};o.wayState={};o.offsets={raw:{},light:{},strong:{}};o.fills=[];o.labels={};
-  if(o.perch)delete o.perch.fixed;if(o.motifs)delete o.motifs.fixed;
-  o.pois=(o.pois||[]).filter(p=>p.mine||DEFAULT_ON_BACK.has(p.cat));o.catCfg={};
+function cleanSide(o){o.maxLevel=2;o.groupState={};o.wayState={};o.groupWidth={};o.offsets={raw:{},light:{},strong:{}};o.fills=[];o.labels={};
+  o.pois=[];o.stickers=[];o.arrows=[];o.zones=[];o.stationCfg={};o.catCfg={};o.outGuides=Object.assign({},o.outGuides||{},{items:[]});
+  o.motifs=Object.assign({},o.motifs||motifDefaults(),{on:false});delete o.motifs.fixed;o.perch=Object.assign({},o.perch||{},{on:false});delete o.perch.fixed;
+  o.bike={on:true,color:'#2e9e4f',w:1.0,dash:true,label:true,fs:2.6};
   const l=o.layout||{};if(l.callout){l.callout.on=false;l.callout.leader='none'}
   l.cells=[{id:'b'+Date.now().toString(36),type:'text',wt:1.4,shop:false,title:'',body:''}];o.layout=l;return o}
+function makeBack(fr){const o=JSON.parse(JSON.stringify(Object.assign({},fr,{osm:null,poiPool:null})));o.osm=fr.osm;o.poiPool=fr.poiPool;return cleanSide(o)}
+function clearBack(){if((S.side|0)!==1)return;if(!confirm('清空背面？景點、貼紙、箭頭、區域、外圍指引、路名設定、填色、資訊區都會清掉，只留下範圍、地圖資料與版面。\n（可以按「復原」救回來）'))return;
+  const o={};SIDE_KEYS.forEach(k=>o[k]=S[k]);const c=cleanSide(JSON.parse(JSON.stringify(Object.assign({},o,{osm:null,poiPool:null}))));c.osm=o.osm;c.poiPool=o.poiPool;
+  SIDE_KEYS.forEach(k=>S[k]=c[k]);selKey=null;poiSel=null;lblSel=null;zoneSel=null;arrowSel=null;stickerSel=null;geomCache=null;commit();syncUI();refreshAll();msg('背面已清空，可以從頭加入想要的資訊')}
 function swapSide(i){const cur=S.side|0;if(i===cur)return;const o={};SIDE_KEYS.forEach(k=>o[k]=S[k]);
   S.sides=Array.isArray(S.sides)?S.sides:[null,null];S.sides[cur]=o;
   const n=S.sides[i]||makeBack(o);const d=defaultState();SIDE_KEYS.forEach(k=>S[k]=n[k]!==undefined?n[k]:d[k]);S.sides[i]=null;S.side=i;
@@ -1736,6 +1773,34 @@ function switchSide(i){if(i===(S.side|0))return;if(mode!=='view')setMode('view')
   undoStack=[];redoStack=[];lastSnap=snap();updUndo();syncUI();refreshAll();updSideUI();fitTo(frameRect()||bboxLocal()||{x:-800,y:-600,w:1600,h:1200});scheduleSave();
   msg(i?(first?'已建立背面：先複製正面的範圍，只顯示主要道路。到「1. 底圖設定」框選大範圍後重新下載地圖資料。':'切換到背面'):'切換到正面')}
 document.querySelectorAll('#sideSw button').forEach(b=>b.onclick=()=>switchSide(+b.dataset.side));
+$('bClearBack').onclick=clearBack;
+// ---- 單車路線 UI ----
+function syncBikeUI(){const b=BK();$('bkOn').checked=!!b.on;$('bkDash').checked=b.dash!==false;$('bkLbl').checked=b.label!==false;$('bkColor').value=b.color||'#2e9e4f';$('bkW')._sync&&$('bkW')._sync();$('bkFs')._sync&&$('bkFs')._sync();
+  const n=(F&&F.bike)?F.bike.length:0;let km=0;if(n)for(const w of F.bike){const pts=w.nodes.map(id=>S.osm.nodes[id]).filter(Boolean);for(let i=1;i<pts.length;i++){const dy=(pts[i][0]-pts[i-1][0])*111.32,dx=(pts[i][1]-pts[i-1][1])*111.32*Math.cos(pts[i][0]*Math.PI/180);km+=Math.hypot(dx,dy)}}
+  $('bkStat').textContent=!S.osm?'下載地圖資料後才會有單車路線':n?`範圍內找到 ${n} 段單車道，約 ${km.toFixed(1)} 公里`:'目前的地圖資料裡沒有單車路線（v2.38 以前下載的資料請重新「下載地圖資料」）'}
+for(const [id,k] of [['bkOn','on'],['bkDash','dash'],['bkLbl','label']])$(id).onchange=()=>{BK()[k]=$(id).checked;commit();refresh()};
+$('bkColor').oninput=()=>{BK().color=$('bkColor').value;refresh()};$('bkColor').onchange=()=>commit();
+bindRange('bkW',()=>BK().w||1,x=>{BK().w=x},x=>x.toFixed(1));bindRange('bkFs',()=>BK().fs||2.6,x=>{BK().fs=x},x=>x.toFixed(1));
+// ---- 搜尋景點（v2.38）----
+let findRes=[];
+function reEsc(q){return q.replace(/[\\^$.*+?()[\]{}|"]/g,m=>'\\\\'+m)}
+async function findPlace(){const q=$('qFind').value.replace(/["\\]/g,'').trim();if(!q)return;if(!S.bbox){msg('請先設定範圍',true);return}const b=S.bbox,bb=`${b[0]},${b[1]},${b[2]},${b[3]}`;
+  const qq=`[out:json][timeout:25];nwr["name"~"${reEsc(q)}",i](${bb});out center 40;`;
+  $('findRes').innerHTML='<div class="hint">搜尋中…</div>';let data=null;
+  for(const ep of OVERPASS){try{const r=await fetchT(ep,{method:'POST',body:'data='+encodeURIComponent(qq),headers:{'Content-Type':'application/x-www-form-urlencoded'}},30000);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.elements)throw new Error('沒有資料');data=j.elements;break}catch(e){}}
+  if(!data){$('findRes').innerHTML='<div class="hint">搜尋失敗，伺服器可能忙碌，請稍後再試。</div>';return}
+  showFind(data)}
+function showFind(data){const seen=new Set();findRes=[];for(const e of data){const t=e.tags||{};if(!t.name)continue;const lat=e.lat!=null?e.lat:e.center&&e.center.lat,lon=e.lon!=null?e.lon:e.center&&e.center.lon;if(lat==null)continue;
+    const key=t.name+'|'+(+lat).toFixed(3)+','+(+lon).toFixed(3);if(seen.has(key))continue;seen.add(key);
+    const kind=t.highway?'道路':(t.amenity||t.tourism||t.leisure||t.shop||t.natural||t.historic||t.railway||t.public_transport||t.place||t.building||t.waterway||t.man_made||(t.bridge?'橋':''));
+    findRes.push({osm:e.type[0]+e.id,name:t.name,cat:catOf(t,t.name)||'sight',lat:+(+lat).toFixed(7),lon:+(+lon).toFixed(7),kind,road:!!t.highway})}
+  findRes.sort((a,b)=>a.road-b.road);
+  const have=new Set((S.pois||[]).map(p=>p.osm).filter(Boolean));
+  $('findRes').innerHTML=findRes.length?findRes.map((r,i)=>`<div class="cc"><span class="nm" title="${esc(r.kind)}">${esc(r.name)} <span style="color:var(--muted);font-size:11px">${esc(r.kind)}</span></span>${have.has(r.osm)?'<span class="val">已加入</span>':`<button data-fi="${i}">加入</button>`}</div>`).join(''):'<div class="hint">範圍內找不到這個名稱。</div>'}
+$('bFind').onclick=findPlace;$('qFind').onkeydown=e=>{if(e.key==='Enter')findPlace()};
+$('findRes').onclick=e=>{const bt=e.target.closest('[data-fi]');if(!bt)return;const r=findRes[+bt.dataset.fi];if(!r)return;S.pois=S.pois||[];
+  const p={id:newPid(),osm:r.osm,name:r.name,cat:r.cat,note:'',lat:r.lat,lon:r.lon,dx:0,dy:0,lx:null,ly:null,mine:false,rec:false,hidden:false};S.pois.push(p);poiSel=p.id;
+  bt.outerHTML='<span class="val">已加入</span>';commit();refreshAll();msg('已加入「'+r.name+'」（分類：'+(CATS[r.cat]||CATS.other).n+'，可在景點清單裡修改）')};
 // ---- 分類顯示與疏密（v2.37）----
 function renderCatCtl(){const el=$('catCtl');if(!el)return;const cnt={};(S.pois||[]).forEach(p=>cnt[p.cat]=(cnt[p.cat]||0)+1);
   const ks=Object.keys(CATS).filter(k=>cnt[k]);if(!ks.length){el.innerHTML='<div class="hint">（還沒有景點）</div>';return}
@@ -2275,6 +2340,7 @@ function trItems(){const out=[];const add=(key,zh,grp,base)=>{if(zh!=null&&Strin
   const c=L().callout;if(c&&c.on)for(const [f,d] of CO_TR_FIELDS)add('co:'+f,coVal(c,f,d),'other');
   const I=L().info;const cellsOn=!!(panelRect()&&L().cells);if(I&&(cellsOn?(L().cells||[]).some(x=>x.type==='text'&&x.shop):I.on)){for(const [f,d] of INF_TR_FIELDS)add('inf:'+f,coVal(I,f,d),'other');if(!cellsOn)(I.qr||[]).forEach((q,i)=>add('inf:qr'+i,q&&q.cap,'other'))}
   if(cellsOn)for(const ce of L().cells){if(ce.type==='text'&&!ce.shop){add('cell:'+ce.id+':title',ce.title,'other');add('cell:'+ce.id+':body',ce.body,'other')}if(ce.type==='qr')(ce.qr||[]).forEach((q,i)=>add('cell:'+ce.id+':qr'+i,q&&q.cap,'other'));if(ce.type==='photo')add('cell:'+ce.id+':cap',ce.cap,'other')}
+  if(BK().on&&BK().label&&F&&F.bike){const ns=new Set(F.bike.map(w=>w.name).filter(Boolean));ns.forEach(n=>add('bike:'+n,n,'other'))}
   const G=S.outGuides;if(G&&G.on){(G.items||[]).forEach((it,i)=>{if(!it.on)return;add('og:'+i+':name',it.name,'other');if(it.l2!=null)add('og:'+i+':l2',it.l2,'other')});add('og:auto','捷運 {n} 站','other')}
   for(const a of S.arrows||[]){add('ar:'+a.id+':t',a.text,'other');add('ar:'+a.id+':t2',a.text2,'other')}
   const cr=L().credit;if(cr&&cr.on)add('credit',cr.text,'other');
